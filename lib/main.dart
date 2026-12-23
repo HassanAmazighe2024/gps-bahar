@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:latlong2/latlong.dart' hide Path;
 
 void main() => runApp(const GpsBaharApp());
 
@@ -148,8 +148,8 @@ class _HomePageState extends State<HomePage> {
         final hours = duration.inHours;
         final minutes = duration.inMinutes.remainder(60);
         return hours > 0
-            ? '\${hours.toString().padLeft(2, '0')}:\${minutes.toString().padLeft(2, '0')}'
-            : '\${duration.inMinutes} min';
+            ? "${hours.toString().padLeft(2, '0')}:${minutes.toString().padLeft(2, '0')}"
+            : '${duration.inMinutes} min';
       case 'خط العرض':
         return currentPos == null
             ? '—'
@@ -214,8 +214,8 @@ class _HomePageState extends State<HomePage> {
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 14),
-              Text('حالة GPS: \${currentPos == null ? 'في انتظار الإشارة' : 'متصل'}'),
-              Text('عدد النقاط المحفوظة: \${points.length}'),
+              Text("حالة GPS: ${currentPos == null ? 'في انتظار الإشارة' : 'متصل'}"),
+              Text('عدد النقاط المحفوظة: ${points.length}'),
               const SizedBox(height: 12),
               FilledButton.icon(
                 onPressed: () {
