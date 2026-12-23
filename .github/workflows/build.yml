@@ -1,28 +1,39 @@
 name: build
+
 on:
   push:
     branches: [ main ]
   workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
+
+      # geolocator_android 4.6.2 uses Flutter's plugin-level Gradle
+      # extension, which is not available in Flutter 3.24.x.
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.5'
+          flutter-version: '3.27.4'
           channel: 'stable'
+          cache: true
+
       - run: cp lib/main.dart /tmp/main.dart
       - run: cp pubspec.yaml /tmp/pubspec.yaml
+
       - run: flutter create --platforms=android --org=com.bahar.gps --project-name=gps_bahar --overwrite .
       - run: cp /tmp/main.dart lib/main.dart
       - run: cp /tmp/pubspec.yaml pubspec.yaml
+
       - run: flutter pub get
       - run: flutter build apk --release
+
       - uses: actions/upload-artifact@v4
         with:
           name: gps-bahar-apk
