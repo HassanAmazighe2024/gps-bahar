@@ -12,6 +12,11 @@ jobs:
         with:
           flutter-version: '3.22.0'
           channel: 'stable'
+      - run: cp lib/main.dart /tmp/main.dart
+      - run: cp pubspec.yaml /tmp/pubspec.yaml
+      - run: flutter create --platforms=android --org=com.bahar.gps --project-name=gps_bahar --overwrite .
+      - run: cp /tmp/main.dart lib/main.dart
+      - run: cp /tmp/pubspec.yaml pubspec.yaml
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
