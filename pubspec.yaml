@@ -1,0 +1,13 @@
+name: gps_bahar
+description: تطبيق ملاحة البحر للصياد
+version: 1.0.0
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  geolocator: ^11.0.0
+  flutter_map: ^6.0.0
+  latlong2: ^0.9.0
+flutter:
+  uses-material-design: true
