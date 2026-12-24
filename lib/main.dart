@@ -310,10 +310,10 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildCompassPage() {
-    return Scaffold(
-      backgroundColor: const Color(0xFF223E44),
-      body: SafeArea(
+  Widget _buildCompassBody() {
+    return Container(
+      color: const Color(0xFF223E44),
+      child: SafeArea(
         child: Column(
           children: [
             Container(
@@ -436,140 +436,145 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildMapPage() {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('GPS Bahar - جي بي إس البحر'),
-        backgroundColor: Colors.teal,
-        foregroundColor: Colors.white,
-        actions: [
-          IconButton(
-            tooltip: 'Compass',
-            onPressed: () => setState(() => _showCompass = true),
-            icon: const Icon(Icons.explore_outlined),
+  Widget _buildMapBody() {
+    return Stack(
+      children: [
+        FlutterMap(
+          mapController: mapController,
+          options: MapOptions(
+            initialCenter: currentPos ?? const LatLng(29.9, -9.9),
+            initialZoom: 13,
           ),
-        ],
-      ),
-      body: Stack(
-        children: [
-          FlutterMap(
-            mapController: mapController,
-            options: MapOptions(
-              initialCenter: currentPos ?? const LatLng(29.9, -9.9),
-              initialZoom: 13,
+          children: [
+            TileLayer(
+              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              userAgentPackageName: 'com.example.gps_bahar',
             ),
-            children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.example.gps_bahar',
-              ),
-              MarkerLayer(
-                markers: [
-                  if (currentPos != null)
-                    Marker(
-                      point: currentPos!,
-                      width: 60,
-                      height: 60,
-                      child: const Icon(
-                        Icons.navigation,
-                        color: Colors.green,
-                        size: 40,
-                      ),
+            MarkerLayer(
+              markers: [
+                if (currentPos != null)
+                  Marker(
+                    point: currentPos!,
+                    width: 60,
+                    height: 60,
+                    child: const Icon(
+                      Icons.navigation,
+                      color: Colors.green,
+                      size: 40,
                     ),
-                  ...points,
+                  ),
+                ...points,
+              ],
+            ),
+            if (startPos != null && currentPos != null)
+              PolylineLayer(
+                polylines: [
+                  Polyline(
+                    points: [currentPos!, startPos!],
+                    color: Colors.red,
+                    strokeWidth: 3,
+                  ),
                 ],
               ),
-              if (startPos != null && currentPos != null)
-                PolylineLayer(
-                  polylines: [
-                    Polyline(
-                      points: [currentPos!, startPos!],
-                      color: Colors.red,
-                      strokeWidth: 3,
-                    ),
-                  ],
-                ),
-            ],
-          ),
-          Positioned(
-            top: 10,
-            left: 10,
-            right: 10,
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    Column(
-                      children: [
-                        const Text('السرعة'),
-                        Text(
-                          '${speed.toStringAsFixed(1)} km/h',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                    Column(
-                      children: [
-                        const Text('البعد عن البداية'),
-                        Text(
-                          '${distanceToStart.toStringAsFixed(0)} m',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                    Column(
-                      children: [
-                        const Text('الاتجاه'),
-                        Text(
-                          '${heading.toStringAsFixed(0)}°',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+          ],
+        ),
+        Positioned(
+          top: 10,
+          left: 10,
+          right: 10,
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  Column(
+                    children: [
+                      const Text('السرعة'),
+                      Text(
+                        '${speed.toStringAsFixed(1)} km/h',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                  Column(
+                    children: [
+                      const Text('البعد عن البداية'),
+                      Text(
+                        '${distanceToStart.toStringAsFixed(0)} m',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                  Column(
+                    children: [
+                      const Text('الاتجاه'),
+                      Text(
+                        '${heading.toStringAsFixed(0)}°',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
-        ],
-      ),
-      floatingActionButton: Column(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          FloatingActionButton.extended(
-            onPressed: _setStart,
-            label: const Text('نقطة البداية'),
-            icon: const Icon(Icons.flag),
-          ),
-          const SizedBox(height: 10),
-          FloatingActionButton.extended(
-            onPressed: _addPoint,
-            label: const Text('سجل نقطة صيد'),
-            icon: const Icon(Icons.add_location),
-          ),
-          const SizedBox(height: 10),
-          FloatingActionButton.extended(
-            onPressed: () {
-              if (startPos != null) mapController.move(startPos!, 14);
-            },
-            label: const Text('العودة للبداية'),
-            icon: const Icon(Icons.home),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return IndexedStack(
-      index: _showCompass ? 0 : 1,
-      children: [
-        _buildCompassPage(),
-        _buildMapPage(),
-      ],
+    return Scaffold(
+      backgroundColor: const Color(0xFF223E44),
+      appBar: _showCompass
+          ? null
+          : AppBar(
+              title: const Text('GPS Bahar - جي بي إس البحر'),
+              backgroundColor: Colors.teal,
+              foregroundColor: Colors.white,
+              actions: [
+                IconButton(
+                  tooltip: 'Compass',
+                  onPressed: () => setState(() => _showCompass = true),
+                  icon: const Icon(Icons.explore_outlined),
+                ),
+              ],
+            ),
+      body: IndexedStack(
+        index: _showCompass ? 0 : 1,
+        children: [
+          _buildCompassBody(),
+          _buildMapBody(),
+        ],
+      ),
+      floatingActionButton: _showCompass
+          ? null
+          : Column(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                FloatingActionButton.extended(
+                  onPressed: _setStart,
+                  label: const Text('نقطة البداية'),
+                  icon: const Icon(Icons.flag),
+                ),
+                const SizedBox(height: 10),
+                FloatingActionButton.extended(
+                  onPressed: _addPoint,
+                  label: const Text('سجل نقطة صيد'),
+                  icon: const Icon(Icons.add_location),
+                ),
+                const SizedBox(height: 10),
+                FloatingActionButton.extended(
+                  onPressed: () {
+                    if (startPos != null) mapController.move(startPos!, 14);
+                  },
+                  label: const Text('العودة للبداية'),
+                  icon: const Icon(Icons.home),
+                ),
+              ],
+            ),
     );
   }
 }
@@ -581,14 +586,13 @@ class CompassPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // حماية ملي كتخرج وكتعاود تدخل: إلا الحجم مازال صغير، ما نرسموش
     if (size.width < 50 || size.height < 50) return;
 
     final safeHeading =
         heading.isFinite && heading >= 0 ? heading % 360 : 0.0;
     final center = Offset(size.width / 2, size.height / 2);
     final radius = math.max(
-      10,
+      10.0,
       math.min(size.width, size.height) / 2 - 12,
     );
 
@@ -606,7 +610,6 @@ class CompassPainter extends CustomPainter {
         ..strokeWidth = 2,
     );
 
-    // الكومباس كتدور باش N تبقى ديما نحو الشمال
     canvas.save();
     canvas.translate(center.dx, center.dy);
     canvas.rotate(-safeHeading * math.pi / 180);
@@ -645,8 +648,6 @@ class CompassPainter extends CustomPainter {
 
     canvas.restore();
 
-    // المثلث ثابت دابا، ما كيدورش مع الكومباس
-    // من بعد غادي يتوجه للنقطة اللي يختارها الربان
     canvas.save();
     canvas.translate(center.dx, center.dy);
     final triangle = Path()
