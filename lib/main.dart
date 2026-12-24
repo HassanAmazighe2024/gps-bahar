@@ -955,8 +955,8 @@ class CompassPainter extends CustomPainter {
       ..strokeWidth = 1.5;
     for (int i = 0; i < 360; i += 10) {
       final angle = i * math.pi / 180;
-      final outer = radius - 5;
-      final inner = radius - (i % 30 == 0 ? 18 : 11);
+      final outer = radius - 2;
+      final inner = radius - (i % 30 == 0 ? 14 : 9);
       canvas.drawLine(
         Offset(math.sin(angle) * inner, -math.cos(angle) * inner),
         Offset(math.sin(angle) * outer, -math.cos(angle) * outer),
@@ -964,20 +964,20 @@ class CompassPainter extends CustomPainter {
       );
     }
 
-    _drawLabel(canvas, 'N', const Offset(0, -1), radius - 18,
+    _drawLabel(canvas, 'N', const Offset(0, -1), radius - 40,
         color: Colors.red, fontSize: 22);
-    _drawLabel(canvas, 'E', const Offset(1, 0), radius - 18,
+    _drawLabel(canvas, 'E', const Offset(1, 0), radius - 40,
         color: Colors.black, fontSize: 22);
-    _drawLabel(canvas, 'S', const Offset(0, 1), radius - 18,
+    _drawLabel(canvas, 'S', const Offset(0, 1), radius - 40,
         color: Colors.black, fontSize: 22);
-    _drawLabel(canvas, 'W', const Offset(-1, 0), radius - 18,
+    _drawLabel(canvas, 'W', const Offset(-1, 0), radius - 40,
         color: Colors.black, fontSize: 22);
 
     for (final degree in [45, 135, 225, 315]) {
       final angle = degree * math.pi / 180;
       final position = Offset(
-        math.sin(angle) * (radius - 18),
-        -math.cos(angle) * (radius - 18),
+        math.sin(angle) * (radius - 72),
+        -math.cos(angle) * (radius - 72),
       );
       _drawText(canvas, '$degree', position, 22, Colors.black);
     }
