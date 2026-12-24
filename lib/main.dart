@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart' hide Path;
+import 'pages/map_page.dart';
 
 void main() {
   FlutterError.onError = (details) {
@@ -685,108 +686,25 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Widget _buildMapBody() {
-    return Stack(
-      children: [
-        FlutterMap(
-          mapController: mapController,
-          options: MapOptions(
-            initialCenter: currentPos ?? const LatLng(23.7136, -15.9355),
-            initialZoom: 13,
-            onTap: (tapPosition, point) => _setDestination(point),
-          ),
-          children: [
-            TileLayer(
-              urlTemplate: 'https://openstreetmap.org{z}/{x}/{y}.png',
-              userAgentPackageName: 'com.bahar.gps.gps_bahar',
-            ),
-            MarkerLayer(
-              markers: [
-                if (currentPos != null)
-                  Marker(
-                    point: currentPos!,
-                    width: 60,
-                    height: 60,
-                    child: const Icon(
-                      Icons.navigation,
-                      color: Colors.green,
-                      size: 40,
-                    ),
-                  ),
-                ...points.map((marker) => Marker(
-                      point: marker.point,
-                      width: marker.width,
-                      height: marker.height,
-                      child: GestureDetector(
-                        onTap: () => _setDestination(marker.point),
-                        child: marker.child,
-                      ),
-                    )),
-                if (destinationPos != null)
-                  Marker(
-                    point: destinationPos!,
-                    width: 52,
-                    height: 52,
-                    child: const Icon(Icons.flag, color: Colors.red, size: 42),
-                  ),
-              ],
-            ),
-            if (destinationPos != null && currentPos != null)
-              PolylineLayer(
-                polylines: [
-                  Polyline(
-                    points: [currentPos!, destinationPos!],
-                    color: Colors.red,
-                    strokeWidth: 3,
-                  ),
-                ],
-              ),
-          ],
-        ),
-        Positioned(
-          top: 10,
-          left: 10,
-          right: 10,
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  Column(
-                    children: [
-                      const Text('السرعة'),
-                      Text(
-                        '${speed.toStringAsFixed(1)} km/h',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ),
-                  Column(
-                    children: [
-                      const Text('DIST / ETA'),
-                      Text(
-                        destinationPos == null
-                            ? '—'
-                            : '${(distanceToDestination / 1852).toStringAsFixed(2)} nm / ${_etaToDestination()}',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ),
-                  Column(
-                    children: [
-                      const Text('الاتجاه'),
-                      Text(
-                        '${heading.toStringAsFixed(0)}°',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
+    return MapPage(
+      mapController: mapController,
+      currentPos: currentPos,
+      destinationPos: destinationPos,
+      points: points,
+      heading: heading,
+      valueForField: _fieldValue,
+      onMapTap: _setDestination,
+      onPage: () => setState(() => _showCompass = true),
+      onMenu: _showMenu,
+      onEnter: _showGpsDetails,
+      onMark: _addPoint,
+      onMyLocation: () {
+        if (currentPos != null) {
+          mapController.move(currentPos!, 13);
+        } else {
+          _onGpsStatusTap();
+        }
+      },
     );
   }
 
@@ -794,20 +712,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF2F2F2),
-      appBar: _showCompass
-          ? null
-          : AppBar(
-              title: const Text('GPS Bahar - جي بي إس البحر'),
-              backgroundColor: Colors.teal,
-              foregroundColor: Colors.white,
-              actions: [
-                IconButton(
-                  tooltip: 'Compass',
-                  onPressed: () => setState(() => _showCompass = true),
-                  icon: const Icon(Icons.explore_outlined),
-                ),
-              ],
-            ),
+      appBar: null,
       body: Stack(
         children: [
           _showCompass ? _buildCompassBody() : _buildMapBody(),
@@ -867,50 +772,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ),
         ],
       ),
-      floatingActionButton: _showCompass
-          ? null
-          : Column(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                FloatingActionButton.extended(
-                  heroTag: 'fab_start',
-                  onPressed: _setStart,
-                  label: const Text('نقطة البداية'),
-                  icon: const Icon(Icons.flag),
-                ),
-                const SizedBox(height: 10),
-                FloatingActionButton.extended(
-                  heroTag: 'fab_dest',
-                  onPressed: _chooseDestination,
-                  label: const Text('اختيار الوجهة'),
-                  icon: const Icon(Icons.flag_outlined),
-                ),
-                const SizedBox(height: 10),
-                FloatingActionButton.extended(
-                  heroTag: 'fab_add_point',
-                  onPressed: _addPoint,
-                  label: const Text('سجل نقطة صيد'),
-                  icon: const Icon(Icons.add_location),
-                ),
-                const SizedBox(height: 10),
-                FloatingActionButton.extended(
-                  heroTag: 'fab_back_start',
-                  onPressed: () {
-                    if (startPos != null) {
-                      mapController.move(startPos!, 14);
-                    } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('لم يتم تسجيل نقطة البداية بعد'),
-                        ),
-                      );
-                    }
-                  },
-                  label: const Text('العودة للبداية'),
-                  icon: const Icon(Icons.home),
-                ),
-              ],
-            ),
+      floatingActionButton: null,
     );
   }
 }
