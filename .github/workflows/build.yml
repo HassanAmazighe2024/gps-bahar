@@ -31,8 +31,8 @@ jobs:
       - run: cp /tmp/main.dart lib/main.dart
       - run: cp /tmp/pubspec.yaml pubspec.yaml
 
-      # Geolocator requires Android location permissions in the generated manifest.
-      - name: Add foreground location permissions
+      # Geolocator requires Android location permissions and disable Impeller to prevent black screen issues.
+      - name: Configure AndroidManifest permissions and disable Impeller
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -47,7 +47,17 @@ jobs:
               if marker not in content:
                   raise SystemExit("AndroidManifest.xml application tag not found")
               content = content.replace(marker, permissions + marker, 1)
-              manifest.write_text(content)
+
+          impeller_meta = (
+              '        <meta-data\n'
+              '            android:name="io.flutter.embedding.android.EnableImpeller"\n'
+              '            android:value="false" />\n'
+              '    </application>'
+          )
+          if "io.flutter.embedding.android.EnableImpeller" not in content:
+              content = content.replace("    </application>", impeller_meta, 1)
+
+          manifest.write_text(content)
           PY
 
       - run: flutter pub get
