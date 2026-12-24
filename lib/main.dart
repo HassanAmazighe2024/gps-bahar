@@ -964,20 +964,20 @@ class CompassPainter extends CustomPainter {
       );
     }
 
-    _drawLabel(canvas, 'N', const Offset(0, -1), radius - 40,
+    _drawLabel(canvas, 'N', const Offset(0, -1), radius - 28,
         color: Colors.red, fontSize: 22);
-    _drawLabel(canvas, 'E', const Offset(1, 0), radius - 40,
+    _drawLabel(canvas, 'E', const Offset(1, 0), radius - 28,
         color: Colors.black, fontSize: 22);
-    _drawLabel(canvas, 'S', const Offset(0, 1), radius - 40,
+    _drawLabel(canvas, 'S', const Offset(0, 1), radius - 28,
         color: Colors.black, fontSize: 22);
-    _drawLabel(canvas, 'W', const Offset(-1, 0), radius - 40,
+    _drawLabel(canvas, 'W', const Offset(-1, 0), radius - 28,
         color: Colors.black, fontSize: 22);
 
     for (final degree in [45, 135, 225, 315]) {
       final angle = degree * math.pi / 180;
       final position = Offset(
-        math.sin(angle) * (radius - 72),
-        -math.cos(angle) * (radius - 72),
+        math.sin(angle) * (radius - 35),
+        -math.cos(angle) * (radius - 35),
       );
       _drawText(canvas, '$degree', position, 22, Colors.black);
     }
@@ -987,7 +987,7 @@ class CompassPainter extends CustomPainter {
     canvas.save();
     canvas.translate(center.dx, center.dy);
     final triangle = Path()
-      ..moveTo(0, -radius + 38)
+      ..moveTo(0, -radius + 48)
       ..lineTo(30, 20)
       ..quadraticBezierTo(30, 28, 22, 28)
       ..lineTo(-22, 28)
