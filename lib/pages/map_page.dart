@@ -110,6 +110,13 @@ class _MapPageState extends State<MapPage> {
     );
   }
 
+  String _value(String field) {
+    final value = widget.valueForField(field);
+    if (field == 'المسافة' && value == '—') return '— nm';
+    if (field == 'الاتجاه' && widget.currentPos == null) return '0°';
+    return value;
+  }
+
   Widget _box(int index) {
     return Expanded(
       child: GestureDetector(
@@ -130,7 +137,7 @@ class _MapPageState extends State<MapPage> {
               ),
               const SizedBox(height: 5),
               Text(
-                widget.valueForField(fields[index]),
+                _value(fields[index]),
                 style: const TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
