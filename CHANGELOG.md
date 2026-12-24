@@ -4,6 +4,13 @@ This file records meaningful repository changes in reverse chronological order. 
 
 ## 2026-12-24
 
+### تأكيد حل الشاشة السوداء بتعطيل Impeller
+- وثّقنا أن المستخدم أكد اختفاء العَرَض على جهازه بعد تعطيل Impeller في Android.
+- تحققنا من أن `.github/workflows/build.yml` يضيف `io.flutter.embedding.android.EnableImpeller=false` إلى Manifest الذي يُولّد أثناء CI.
+- أضفنا تقرير `ANDROID_RENDERING_FIX.md` وربطناه من README وARCHITECTURE وDEVELOPMENT_HISTORY.
+- توثيق فقط: لم يتغير كود Dart أو تصميم الواجهة أو حزم المشروع، ولا ندعي أن هذا التحديث التوثيقي أجرى بناء APK أو اختبار جهاز جديد.
+
+
 ### تشخيص مؤقت لرسم البوصلة
 - أزيل رسم `CompassPainter` و`CustomPaint` مؤقتًا من مساحة البوصلة، مع إبقاء بقية واجهة التطبيق وسلوك أزرار التنقل دون تغيير.
 - هذا تغيير تشخيصي وليس حالة نهائية للواجهة؛ يجب إعادة رسم البوصلة بعد تحديد السبب.

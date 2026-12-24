@@ -42,6 +42,7 @@
 - [ARCHITECTURE.md](ARCHITECTURE.md) — بنية الكود الحالية وتدفق البيانات والفرق بين المنفّذ والمخطط.
 - [DEVELOPMENT_HISTORY.md](DEVELOPMENT_HISTORY.md) — سجل التطوير والأخطاء والإصلاحات ومتطلبات صاحب المشروع المعتمدة.
 - [CHANGELOG.md](CHANGELOG.md) — ملخص التغييرات حسب التاريخ.
+- [ANDROID_RENDERING_FIX.md](ANDROID_RENDERING_FIX.md) — سجل تشخيص الشاشة السوداء والحل المؤكد على جهاز المستخدم بتعطيل Impeller.
 
 ## مهارات Flutter وDart للمساعدات البرمجية
 

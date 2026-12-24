@@ -147,11 +147,23 @@ The current `.github/workflows/build.yml`:
 4. Temporarily saves `lib/main.dart` and `pubspec.yaml`.
 5. Runs `flutter create --platforms=android --org=com.bahar.gps --project-name=gps_bahar --overwrite .`.
 6. Restores the saved Dart entry file and package manifest.
-7. Runs `flutter pub get`.
-8. Runs `flutter build apk --release`.
-9. Uploads `build/app/outputs/flutter-apk/app-release.apk` as the `gps-bahar-apk` artifact.
+7. Runs a Python step that adds foreground coarse/fine location permissions and inserts the Android application metadata `io.flutter.embedding.android.EnableImpeller=false` into the newly generated `AndroidManifest.xml`.
+8. Runs `flutter pub get`.
+9. Runs `flutter build apk --release`.
+10. Uploads `build/app/outputs/flutter-apk/app-release.apk` as the `gps-bahar-apk` artifact.
 
-Because Android project files are regenerated in CI, inspect this workflow before adding Android-specific configuration. The workflow currently preserves only the two files named above; other generated Android changes may not survive that process.
+Because Android project files are regenerated in CI, Android-specific settings must be inserted by the workflow after `flutter create`. The Impeller setting is deliberately injected at this point so every CI-generated Android manifest receives it; do not rely on a hand-edited generated manifest that is not preserved in the repository.
+
+## 9. Android rendering issue: Impeller workaround — 2026-12-24
+
+- The owner reported a solid black portion of the screen and rendering problems around app resume and opening/closing UI overlays.
+- Removing `CompassPainter`/`CustomPaint` temporarily did not remove the black area on the owner's device; the custom compass painter was therefore not the cause of that observed symptom.
+- The owner confirmed that the black-screen problem disappeared after disabling Flutter's Impeller renderer for Android.
+- The CI workflow implements this by inserting `<meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false" />` inside the generated application's `<application>` element.
+- This is a device-confirmed workaround for the reported problem, not a guarantee about every Android GPU/device. If the symptom returns, capture Android logcat and verify that the generated manifest still contains the metadata.
+- The application code still contains its normal dialog/bottom-sheet navigation. Replacing all dialogs with custom in-page overlays is not the recorded final fix.
+
+For the chronological investigation and test distinctions, see [ANDROID_RENDERING_FIX.md](ANDROID_RENDERING_FIX.md) and [DEVELOPMENT_HISTORY.md](DEVELOPMENT_HISTORY.md).
 
 ## 8. Suggested future code organization
 
