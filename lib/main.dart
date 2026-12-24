@@ -46,6 +46,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   MapController mapController = MapController();
   StreamSubscription<Position>? _positionSubscription;
   bool _gpsStarting = false;
+  bool _appIsActive = true;
+  int _gpsLifecycleGeneration = 0;
   String _gpsStatus = 'جارٍ طلب إذن الموقع';
   LatLng? currentPos;
   LatLng? startPos;
@@ -80,32 +82,47 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      _appIsActive = true;
       if (mounted) setState(() => _renderEpoch++);
       _startGps();
     } else if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.hidden ||
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
+      _appIsActive = false;
       _stopGps();
     }
   }
 
   Future<void> _stopGps() async {
+    _gpsLifecycleGeneration++;
     final subscription = _positionSubscription;
     _positionSubscription = null;
     await subscription?.cancel();
   }
 
+  bool _isGpsStartCurrent(int generation) {
+    return mounted &&
+        _appIsActive &&
+        generation == _gpsLifecycleGeneration;
+  }
+
   Future<void> _startGps() async {
-    if (!mounted || _gpsStarting || _positionSubscription != null) return;
+    if (!mounted ||
+        !_appIsActive ||
+        _gpsStarting ||
+        _positionSubscription != null) {
+      return;
+    }
     _gpsStarting = true;
+    final generation = _gpsLifecycleGeneration;
     try {
       var permission = await Geolocator.checkPermission();
-      if (!mounted) return;
+      if (!_isGpsStartCurrent(generation)) return;
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
       }
-      if (!mounted) return;
+      if (!_isGpsStartCurrent(generation)) return;
 
       if (permission == LocationPermission.denied) {
         setState(() => _gpsStatus = 'إذن الموقع مرفوض');
@@ -117,7 +134,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       }
 
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!mounted) return;
+      if (!_isGpsStartCurrent(generation)) return;
       if (!serviceEnabled) {
         setState(() => _gpsStatus = 'شغّل GPS من إعدادات الهاتف');
         return;
@@ -167,7 +184,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         },
         onError: (Object error, StackTrace stackTrace) {
           debugPrint('GPS position stream error: $error');
+          _positionSubscription = null;
           if (mounted) setState(() => _gpsStatus = 'خطأ في استقبال GPS');
+        },
+        onDone: () {
+          _positionSubscription = null;
+          if (mounted && _appIsActive) {
+            setState(() => _gpsStatus = 'انقطع تدفق GPS؛ اضغط لإعادة المحاولة');
+          }
         },
       );
     } catch (error, stackTrace) {
@@ -176,6 +200,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (mounted) setState(() => _gpsStatus = 'تعذر تشغيل GPS');
     } finally {
       _gpsStarting = false;
+      if (mounted &&
+          _appIsActive &&
+          generation != _gpsLifecycleGeneration &&
+          _positionSubscription == null) {
+        unawaited(_startGps());
+      }
     }
   }
 
@@ -664,7 +694,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           children: [
             TileLayer(
               urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'com.example.gps_bahar',
+              userAgentPackageName: 'com.bahar.gps.gps_bahar',
             ),
             MarkerLayer(
               markers: [
