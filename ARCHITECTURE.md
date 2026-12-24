@@ -170,3 +170,12 @@ Only create the folders/files needed by an approved feature. Keep each refactor 
 - The Android project is generated in CI. The build workflow now inserts foreground coarse and fine location permissions into the generated manifest after `flutter create` and before `flutter pub get`/build.
 - Compass layout uses available height from `LayoutBuilder` for the title, data fields, button height and spacing. The compass drawing is constrained to a square using the smaller available width/height; text can shrink within its allocated box.
 - These are code-level changes; device rendering and permission-prompt behavior still require APK installation and real-device verification.
+
+
+## Navigation destination and lifecycle diagnostics — 2026-12-24
+
+- GPS COG remains the movement direction.
+- A separate destination waypoint can be selected by tapping the map or choosing a saved point. Distance is calculated geodesically from current GPS position; ETA uses current GPS speed over ground and is an estimate, not a route-aware prediction.
+- GPS stream is cancelled while app is inactive/hidden/paused/detached and restarted on resume.
+- Compass painting is isolated in a keyed RepaintBoundary refreshed on resume. CompassPainter.shouldRepaint compares heading and is already implemented correctly.
+- Flutter framework/platform errors are logged for Android logcat. This does not itself fix Android surface/texture loss; device logs are required if black screen persists.
