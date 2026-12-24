@@ -52,7 +52,10 @@
 
 ## الملفات الرئيسية
 
-- `lib/main.dart`: واجهة التطبيق ومنطق GPS والخريطة.
+- `lib/main.dart`: نقطة تشغيل التطبيق ومعالجة أخطاء Flutter العامة.
+- `lib/pages/home_page.dart`: حالة التطبيق، GPS، دورة الحياة، وإجراءات المستخدم.
+- `lib/pages/compass_page.dart` و`lib/pages/map_page.dart`: واجهتا البوصلة والخريطة.
+- `lib/widgets/`: عناصر البوصلة وخانات البيانات ومعلومات الخريطة وأزرارها.
 - `pubspec.yaml`: تعريف المشروع والحزم.
 - `.github/workflows/build.yml`: إعداد بناء APK عبر GitHub Actions.
 - `DEVELOPMENT_HISTORY.md`: سجل التطوير والتسليم التقني.

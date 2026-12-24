@@ -2,6 +2,13 @@
 
 This file records meaningful repository changes in reverse chronological order. Keep entries concise and factual. Do not list planned work as completed work.
 
+## 2026-12-24 — استخراج واجهتي البوصلة والخريطة
+- نقل منطق وحالة HomePage إلى lib/pages/home_page.dart، مع إبقاء GPS ودورة حياته في مصدر واحد.
+- فصل واجهتي Compass وMap وعناصر العرض المتكررة في ملفات مستقلة.
+- لا تغيير في التصميم أو الوظائف أو الحزم أو إعداد تعطيل Impeller.
+- لم يُنفذ فحص Flutter محلياً لعدم توفر SDK؛ يلزم البناء واختبار الجهاز قبل الدمج.
+
+
 ## 2026-12-24
 
 ### تأكيد حل الشاشة السوداء بتعطيل Impeller

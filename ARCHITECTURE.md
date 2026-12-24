@@ -14,7 +14,14 @@ The repository is deliberately small at this stage:
 
 | Path | Current responsibility |
 |---|---|
-| `lib/main.dart` | Main Flutter app, compass/map UI, GPS permission flow and position stream, state, marker actions, and compass painter. |
+| `lib/main.dart` | App startup, top-level Flutter/platform error handlers, and `GpsBaharApp`. |
+| `lib/pages/home_page.dart` | `HomePage`, GPS permission/stream lifecycle, in-memory state, destination/point actions, and screen selection. |
+| `lib/pages/compass_page.dart` | Compass screen layout and callbacks. |
+| `lib/pages/map_page.dart` | Map screen, tiles, markers, destination line, and map information panel placement. |
+| `lib/widgets/compass_widget.dart` | Responsive compass drawing and `CompassPainter`. |
+| `lib/widgets/data_box.dart` | Reusable configurable compass data box. |
+| `lib/widgets/map_info_panel.dart` | Map speed/distance/ETA/direction information panel. |
+| `lib/widgets/map_controls.dart` | Map floating action buttons. |
 | `pubspec.yaml` | Flutter/Dart constraints and package dependencies. |
 | `.github/workflows/build.yml` | Android Release APK build in GitHub Actions. |
 | `README.md` | User-facing project overview and build instructions. |
@@ -45,8 +52,11 @@ The Dart SDK constraint is `>=3.0.0 <4.0.0`. The current GitHub Actions workflow
 
 - `main()` starts `GpsBaharApp`.
 - `GpsBaharApp` creates a `MaterialApp` and opens `HomePage`.
-- `HomePage` is a single `StatefulWidget`; most application behavior currently lives in `_HomePageState`.
-- Navigation between the compass and map is controlled by the boolean `_showCompass`.
+- `HomePage` is a single `StatefulWidget` implemented in `lib/pages/home_page.dart`; `_HomePageState` remains the owner of GPS lifecycle and in-memory application state.
+- Navigation between the Compass and Map page widgets is controlled by the boolean `_showCompass` in `_HomePageState`.
+- `lib/main.dart` only starts the application and installs top-level Flutter/platform error handlers.
+- The Compass and Map page widgets receive their values and callbacks from `HomePage`; they do not own a second GPS stream or duplicate source of truth.
+- Reusable visual components are implemented in `lib/widgets/` and preserve the existing layout and interaction callbacks.
 - Only the active page body is built: Compass or Map. The map controller is recreated when opening the map so a disposed map view is not reused.
 - The current code therefore has two visible page bodies (Compass and Map). The approved three-page target (Satellites, Map, Compass) is not yet fully implemented.
 
@@ -203,3 +213,13 @@ Only create the folders/files needed by an approved feature. Keep each refactor 
 - Stream error/completion clears the retained subscription reference so a later user retry or app resume can start a fresh stream.
 - The OpenStreetMap tile layer uses the generated Android application ID `com.bahar.gps.gps_bahar` as its package identifier.
 - This reduces lifecycle races and corrects map client identification; it does not establish the root cause of the reported black rendering area or repair DNS/network failures.
+
+## UI screen extraction — 2026-12-24
+
+- Moved the app's stateful HomePage and its existing GPS permission, stream, lifecycle, point, and destination logic from lib/main.dart to lib/pages/home_page.dart.
+- Reduced lib/main.dart to app startup, error reporting, and GpsBaharApp.
+- Implemented CompassPage and MapPage by extracting the existing screen layouts without adding screens or changing the navigation model.
+- Extracted the existing compass painter into CompassWidget, and implemented the existing data box, map information panel, and map action buttons as reusable widgets.
+- The same widget state remains the source of truth. The GPS stream is not duplicated, the current in-memory List<Marker> is unchanged, and no persistence or new Waypoint/Tracks/Setup behavior was introduced.
+- No package dependency or Android workflow change was made. The CI step that inserts io.flutter.embedding.android.EnableImpeller=false remains unchanged.
+- Validation limitation: Flutter/Dart SDKs were not available in the editing environment, so dart format, flutter analyze, tests, and a local APK build were not run. The existing main branch CI run is not evidence that this refactor builds.
