@@ -1,0 +1,162 @@
+# GPS Bahar — Architecture and Current Implementation
+
+> Verified against the repository's `main` branch on 2026-12-24. This document distinguishes the code that exists today from the owner's approved target design. Re-check the files and latest commit before relying on this snapshot.
+
+## 1. Purpose
+
+GPS Bahar is an early Flutter application for viewing the phone's GPS position, speed and course, displaying an online map, and marking a starting point or fishing points. It is intended to evolve into a simple marine-oriented tool for fishers.
+
+It is not currently a certified navigation system, does not calculate a safe route, and must not be used as the sole source for navigation or safety decisions at sea.
+
+## 2. Verified repository structure
+
+The repository is deliberately small at this stage:
+
+| Path | Current responsibility |
+|---|---|
+| `lib/main.dart` | Main Flutter app, compass/map UI, GPS permission flow and position stream, state, marker actions, and compass painter. |
+| `pubspec.yaml` | Flutter/Dart constraints and package dependencies. |
+| `.github/workflows/build.yml` | Android Release APK build in GitHub Actions. |
+| `README.md` | User-facing project overview and build instructions. |
+| `DEVELOPMENT_HISTORY.md` | Detailed historical notes, previous build failures/fixes, current known limitations, and approved product requirements. |
+| `AGENTS.md` | Mandatory instructions for AI agents and contributors. |
+| `DEVELOPMENT_RULES.md` | Required development and verification workflow. |
+| `ARCHITECTURE.md` | This architecture snapshot. |
+| `CHANGELOG.md` | Concise dated change log. |
+
+At the time of this inspection, the root listing did not contain a `test/` directory, a committed `android/` directory, an assets directory, or a separate service/model/state-management layer. Do not assume that those paths exist; inspect the current branch before using them.
+
+## 3. Dependencies and toolchain
+
+The current `pubspec.yaml` declares:
+
+| Dependency | Use in the current code |
+|---|---|
+| Flutter SDK | Application UI and runtime. |
+| `geolocator: ^11.0.0` | Location service checks, permission requests, and GPS position stream. |
+| `flutter_map: ^6.0.0` | Online tiled map, markers, and straight-line overlay. |
+| `latlong2: ^0.9.0` | Latitude/longitude coordinate objects. |
+
+The Dart SDK constraint is `>=3.0.0 <4.0.0`. The current GitHub Actions workflow uses Flutter 3.27.4 stable and Java 17. Verify the actual workflow and lockfile state before changing dependencies or tool versions.
+
+## 4. Current runtime structure
+
+### App entry and navigation
+
+- `main()` starts `GpsBaharApp`.
+- `GpsBaharApp` creates a `MaterialApp` and opens `HomePage`.
+- `HomePage` is a single `StatefulWidget`; most application behavior currently lives in `_HomePageState`.
+- Navigation between the compass and map is controlled by the boolean `_showCompass` and an `IndexedStack`.
+- The current code therefore has two visible page bodies (Compass and Map). The approved three-page target (Satellites, Map, Compass) is not yet fully implemented.
+
+### Current state held by `_HomePageState`
+
+The main in-memory state includes:
+- `currentPos`: most recently accepted GPS coordinates.
+- `startPos`: starting coordinate selected during the current app session.
+- `points`: a list of map markers for the start and manually marked fishing points.
+- `speed`: current speed converted from metres per second to kilometres per hour.
+- `heading`: value received from the GPS position's heading field, normalized to 0–359 degrees.
+- `distanceToStart`: distance from the latest position to `startPos`, in metres.
+- `_fields` and `_options`: labels shown in the four compass data boxes and the current choices offered by the UI.
+- `mapController`: controller used to move the map.
+
+These values are held in widget state, not in a persistent local database. Closing or restarting the app can lose the start point and markers.
+
+### GPS data flow
+
+1. `initState()` calls `_startGps()`.
+2. `_startGps()` checks whether the device location service is enabled.
+3. It checks/request location permission and returns when permission is denied or permanently denied.
+4. It listens to `Geolocator.getPositionStream()` with best accuracy and a 5-metre distance filter.
+5. Valid latitude/longitude readings update `currentPos`.
+6. Speed is converted from metres per second to km/h for internal state; the compass display converts that value to knots.
+7. The GPS heading value updates `heading` when it is finite and non-negative.
+8. If a start point exists, the code recalculates distance to that start point using `Geolocator.distanceBetween()`.
+9. The UI rebuilds from the updated state.
+
+Observed limitations in the current implementation:
+- The stream subscription returned by `listen()` is not stored for later cancellation.
+- Permission/service failures return silently, and the stream error callback does not present a useful status to the user.
+- The current code does not provide a dedicated satellite-status page or verified satellite count/accuracy display.
+- GPS course is not a dedicated magnetic heading sensor. The dialog labels it as GPS COG; do not rename it HDG.
+
+### Current compass screen
+
+- Four data boxes are created from `_fields`; long-pressing a box opens the chooser for that box only.
+- The default labels are speed, distance, time, and direction.
+- Speed is shown in knots; distance is currently measured from the current position to `startPos`, not to an independently selected GOTO waypoint.
+- The time value is estimated from the distance to the start and current speed. It is shown as unavailable when the required start/speed conditions are not met.
+- Latitude and longitude are available as alternate fields.
+- Height and depth are listed as choices but the current value function returns an unavailable placeholder for both.
+- `CompassPainter` draws a circular dial with N/E/S/W, degree ticks, and a filled triangular pointer.
+
+The owner's approved future requirement is to preserve four independently configurable fields and use the selected GOTO destination for distance/ETA. Do not claim that behavior is already implemented.
+
+### Current map screen
+
+- `FlutterMap` displays OpenStreetMap tiles from `tile.openstreetmap.org`.
+- The tile layer requires network access to load uncached tiles; the current code does not implement an offline chart or tile-download system.
+- The map shows the current position marker when a GPS reading is available.
+- The `points` list supplies the start and manually marked fishing-point markers.
+- When both start and current position exist, a straight red polyline is drawn between them.
+- The “return to start” action moves the map camera to the start coordinate. It does not calculate a route.
+
+### Current point actions
+
+- `_setStart()` stores the current position as `startPos` and adds a flag marker.
+- `_addPoint()` adds a marker for the current position.
+- These actions operate on in-memory values and do not provide full named waypoint management or durable persistence.
+
+## 5. Current versus approved target
+
+| Area | Verified current implementation | Approved target / not yet confirmed as implemented |
+|---|---|---|
+| Main pages | Compass and Map page bodies | Satellites, Map, Compass |
+| Menus | Basic bottom-sheet menu and simple actions | Waypoints, Tracks, Setup |
+| Compass fields | Four independently changeable field labels in current screen | Four independently configurable fields backed by the selected GOTO destination and accurate data sources |
+| Direction | GPS position heading value | Explicit COG/HDG distinction; HDG only with a real heading source |
+| Waypoints | Start/fishing markers in memory | Named, editable, saved locations and one selected GOTO destination |
+| Tracks | No complete track recording/persistence workflow | Start/stop/save/list/view/delete recorded GPS tracks |
+| Setup | No complete persisted settings screen | Arabic/French/English, knots, brightness, and saved field configuration |
+| Maps | Online OpenStreetMap tiles | Properly sourced marine chart data and a separately designed offline solution if licensed/available |
+| Safety routing | No safe route calculation | Do not promise safe routing unless separately engineered and validated |
+
+Explicitly excluded by the owner: Routes, Meter, Highway, and Track Back.
+
+## 6. Data and safety constraints
+
+- Coordinates use latitude and longitude; validate them before display, storage, export, or calculations.
+- Keep units explicit: metres, kilometres per hour, knots, nautical miles, and degrees must not be mixed.
+- An ETA/TTG is only an estimate and must use a real selected destination and valid speed. Do not calculate it from the start point unless that is explicitly the selected destination.
+- A GPS course value is not proof of the boat's bow heading.
+- OpenStreetMap street/map tiles must not be represented as official nautical charts or bathymetry.
+- A straight line between two coordinates is only a visual reference; it does not avoid land, reefs, hazards, traffic, weather, or restricted zones.
+- Do not invent depth, satellite count, GPS accuracy, or marine objects not present in the data.
+
+## 7. Build workflow
+
+The current `.github/workflows/build.yml`:
+1. Checks out the repository.
+2. Sets up Java 17.
+3. Installs Flutter 3.27.4 stable.
+4. Temporarily saves `lib/main.dart` and `pubspec.yaml`.
+5. Runs `flutter create --platforms=android --org=com.bahar.gps --project-name=gps_bahar --overwrite .`.
+6. Restores the saved Dart entry file and package manifest.
+7. Runs `flutter pub get`.
+8. Runs `flutter build apk --release`.
+9. Uploads `build/app/outputs/flutter-apk/app-release.apk` as the `gps-bahar-apk` artifact.
+
+Because Android project files are regenerated in CI, inspect this workflow before adding Android-specific configuration. The workflow currently preserves only the two files named above; other generated Android changes may not survive that process.
+
+## 8. Suggested future code organization
+
+Do not restructure the project solely to match this proposal. When a feature becomes large enough to justify separation, consider a gradual structure such as:
+- `lib/screens/` for Satellites, Map, and Compass screens.
+- `lib/widgets/` for reusable data boxes and compass drawing.
+- `lib/services/` for GPS stream lifecycle and storage integration.
+- `lib/models/` for waypoint and track data.
+- `lib/repositories/` for persistence and import/export.
+- `test/` for unit and widget tests.
+
+Only create the folders/files needed by an approved feature. Keep each refactor behavior-preserving and independently verifiable.

@@ -1,0 +1,142 @@
+# GPS Bahar — Development Rules
+
+This document defines the required process for every code or configuration change. Read it together with `AGENTS.md`, `ARCHITECTURE.md`, and `DEVELOPMENT_HISTORY.md`.
+
+## 1. Before editing
+
+1. Confirm the repository, current branch, latest commit, and working-tree status.
+2. Read the current versions of `AGENTS.md`, `ARCHITECTURE.md`, `DEVELOPMENT_HISTORY.md`, `README.md`, and `pubspec.yaml`.
+3. Inspect the exact screen, widget, service, model, or workflow being changed. Follow all callers and data dependencies that can be affected.
+4. Read the latest relevant GitHub Actions result and workflow configuration when the task affects builds, dependencies, Android, or release output.
+5. Compare the code to the documented requirement. Identify what is already implemented, what is missing, and what is merely a proposal.
+6. State the smallest intended change before making it. Do not begin a broad redesign when the request is a local fix.
+
+Never assume an old commit, screenshot, generated build, or history entry describes the current code. Verify it.
+
+## 2. Scope control
+
+- Implement only what the owner asked for.
+- Do not change the style, color palette, component placement, text direction, dimensions, navigation, or interaction pattern during a bug fix unless the owner requested a design change.
+- Do not remove a working feature to make a new feature easier.
+- Do not replace `lib/main.dart` or another whole file when a targeted edit is sufficient.
+- Do not perform drive-by refactoring, dependency upgrades, renaming, or formatting of untouched files.
+- Keep changes small enough that their purpose can be explained and reviewed.
+- If a requested change has a necessary side effect, explain it and keep it limited to that side effect.
+
+## 3. Flutter and Dart code quality
+
+- Follow the existing Dart style and the Flutter/Dart versions used by the repository.
+- Format changed Dart files with `dart format`.
+- Keep widgets focused and avoid putting unrelated business logic in `build()`.
+- Do not add a state-management package or architecture layer without a concrete need.
+- Keep state ownership clear. Avoid duplicate sources of truth for the same GPS value.
+- Handle asynchronous callbacks safely. After an `await`, check whether the State is still mounted before calling `setState` or using its context.
+- Store stream subscriptions and cancel them in `dispose()` when owned by a widget State.
+- Handle location-service disabled, denied permission, permanently denied permission, stream errors, and unavailable/stale GPS readings explicitly.
+- Avoid empty catch blocks and silent exception swallowing. Report errors in a useful but non-sensitive way and keep the app usable where possible.
+- Validate numeric values with finite/range checks before calculations.
+- Avoid unnecessary rebuilds and avoid mutating collections in ways that bypass the intended state update.
+
+## 4. GPS, direction, time, and units
+
+- Treat latitude/longitude as coordinates, not arbitrary numbers. Validate legal ranges.
+- Geolocator speed is supplied in metres per second. Convert explicitly before presenting it in km/h or knots.
+- One knot is one nautical mile per hour. Use explicit conversions; do not mix km, m, nm, km/h, and kn.
+- GPS `Position.heading` represents course information from movement (COG), not necessarily the bow direction (HDG).
+- Do not show heading as valid when the source is missing, stale, or invalid.
+- Distance and ETA must refer to the currently selected destination. A start point is not automatically a destination.
+- ETA/TTG requires a valid destination and a defensible speed estimate. At zero speed or invalid speed, show an unavailable state rather than a misleading time.
+- Do not infer satellite count, fix quality, altitude, depth, or sensor availability from data that is not actually supplied.
+
+## 5. Approved UX and functional boundaries
+
+Keep the target structure to three main screens: Satellites, Map, Compass; and three secondary menus: Waypoints, Tracks, Setup.
+
+Compass:
+- Keep exactly four information boxes above the compass.
+- Each box must be configured independently.
+- Default choices are speed, distance, time to destination, and direction.
+- The compass pointer is a large filled triangle with a soft visual treatment.
+- Keep N/E/S/W and degree markings legible and uncluttered.
+
+Waypoints:
+- Support individual named locations and one selected GOTO destination.
+- Do not turn this into a Routes builder.
+
+Tracks:
+- Recording, stopping, saving, listing/viewing, and deleting actual recorded GPS tracks only.
+- Do not implement Track Back.
+- Do not lose a recording merely because the user switches screens.
+- Test saved data after app restart before claiming persistence works.
+
+Setup:
+- Approved settings: Arabic/French/English, speed unit knots, display brightness, and independent compass-field selection.
+- Persist and restore settings when implemented.
+
+Do not add Routes, Meter, Highway, or Track Back.
+
+These are requirements for future implementation. They must not be described as present features unless verified in the current code.
+
+## 6. Maps and marine safety
+
+- The current map layer uses online OpenStreetMap tiles. Do not call it offline.
+- Do not describe a normal OSM tile layer as an official marine chart.
+- Do not invent bathymetry, depths, buoys, harbours, restricted zones, or hazard layers.
+- A straight polyline is not a navigable route and does not avoid hazards.
+- Before adding any nautical data, record its source, licence/usage restrictions, geographic coverage, update date, and known gaps.
+- Do not imply that this prototype guarantees safe navigation or replaces approved charts and marine equipment.
+
+## 7. Dependencies and Android build
+
+Before changing a dependency:
+1. Explain why the current packages cannot meet the requirement.
+2. Check compatibility with the current Dart/Flutter constraints.
+3. Make the smallest pubspec change.
+4. Run `flutter pub get`.
+5. Run analysis, relevant tests, and the Android release build.
+6. Inspect lockfile and dependency changes; avoid unrelated upgrades.
+
+The documented successful workflow uses Flutter 3.27.4 stable and Java 17. The current CI regenerates the Android project with `flutter create --overwrite` and restores only `lib/main.dart` and `pubspec.yaml`. Any Android-specific change must be checked against this behavior and made persistent in the repository/workflow where needed.
+
+## 8. Verification checklist
+
+Run the checks that are available in the active environment:
+
+- [ ] `dart format` on changed Dart files.
+- [ ] `flutter pub get` if package metadata changed.
+- [ ] `flutter analyze`.
+- [ ] Relevant unit/widget tests; add tests for new calculations and state behavior where practical.
+- [ ] `flutter build apk --release` for Android changes or release readiness.
+- [ ] `git diff --check`.
+- [ ] Review the complete diff and changed-file list.
+- [ ] Confirm no secrets, generated output, or unrelated files were included.
+- [ ] Confirm any claimed CI build by checking the actual GitHub Actions run and artifact.
+
+If a command cannot be run because Flutter/Android tooling or the project checkout is unavailable, state that explicitly. Never convert “not run” into “passed”. If the repository has no tests, state that and do not invent a passing test result.
+
+## 9. Debugging and bug fixes
+
+When the user reports a blank screen, black screen, disappearing widget, crash, or broken control:
+1. Reproduce or inspect the exact current code path and capture the actual error/log when available.
+2. Check widget lifecycle, async callbacks, stream listeners, null/invalid data, layout constraints, and navigation state.
+3. Identify the root cause before changing the visual design.
+4. Fix the root cause with the smallest safe patch.
+5. Verify the affected flow and the overall app build.
+6. Confirm that unrelated screens and styling remain unchanged.
+
+Do not guess at a fix by deleting widgets, replacing the whole screen, or switching the theme.
+
+## 10. Review, commits, and documentation
+
+Before a commit:
+- Review the entire diff, not just the intended lines.
+- Check for unintended UI, dependency, generated-file, or configuration changes.
+- Ensure code and documentation tell the same truth.
+
+Update:
+- `CHANGELOG.md` for meaningful functional, technical, or documentation changes.
+- `DEVELOPMENT_HISTORY.md` when a new issue, root cause, fix, verified build, architectural decision, or owner-approved requirement needs a permanent historical record.
+- `ARCHITECTURE.md` when the real structure or data flow changes.
+- `README.md` when user-facing setup, purpose, or build instructions change.
+
+Keep old history. Append a dated entry rather than rewriting the past. A successful build does not prove that the app has been field-tested or is safe for navigation.
