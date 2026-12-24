@@ -33,6 +33,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   MapController mapController = MapController();
   StreamSubscription<Position>? _positionSubscription;
   bool _gpsStarting = false;
+  String _gpsStatus = 'جارٍ طلب إذن الموقع';
   LatLng? currentPos;
   LatLng? startPos;
   List<Marker> points = [];
@@ -73,20 +74,30 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (!mounted || _gpsStarting || _positionSubscription != null) return;
     _gpsStarting = true;
     try {
-      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!mounted || !serviceEnabled) return;
-
-      LocationPermission perm = await Geolocator.checkPermission();
+      var permission = await Geolocator.checkPermission();
       if (!mounted) return;
-      if (perm == LocationPermission.denied) {
-        perm = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
       }
-      if (!mounted ||
-          perm == LocationPermission.denied ||
-          perm == LocationPermission.deniedForever) {
+      if (!mounted) return;
+
+      if (permission == LocationPermission.denied) {
+        setState(() => _gpsStatus = 'إذن الموقع مرفوض');
+        return;
+      }
+      if (permission == LocationPermission.deniedForever) {
+        setState(() => _gpsStatus = 'فعّل إذن الموقع من إعدادات التطبيق');
         return;
       }
 
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!mounted) return;
+      if (!serviceEnabled) {
+        setState(() => _gpsStatus = 'شغّل GPS من إعدادات الهاتف');
+        return;
+      }
+
+      setState(() => _gpsStatus = 'في انتظار إشارة GPS');
       _positionSubscription = Geolocator.getPositionStream(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.best,
@@ -105,6 +116,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           }
           setState(() {
             currentPos = LatLng(p.latitude, p.longitude);
+            _gpsStatus = 'GPS متصل';
             speed = p.speed.isFinite && p.speed > 0 ? p.speed * 3.6 : 0;
             if (p.heading.isFinite && p.heading >= 0) {
               heading = p.heading % 360;
@@ -121,14 +133,31 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         },
         onError: (Object error, StackTrace stackTrace) {
           debugPrint('GPS position stream error: $error');
+          if (mounted) setState(() => _gpsStatus = 'خطأ في استقبال GPS');
         },
       );
     } catch (error, stackTrace) {
       debugPrint('Unable to start GPS position stream: $error');
       debugPrintStack(stackTrace: stackTrace);
+      if (mounted) setState(() => _gpsStatus = 'تعذر تشغيل GPS');
     } finally {
       _gpsStarting = false;
     }
+  }
+
+  Future<void> _onGpsStatusTap() async {
+    final permission = await Geolocator.checkPermission();
+    if (!mounted) return;
+    if (permission == LocationPermission.deniedForever) {
+      await Geolocator.openAppSettings();
+      return;
+    }
+    final enabled = await Geolocator.isLocationServiceEnabled();
+    if (!enabled) {
+      await Geolocator.openLocationSettings();
+      return;
+    }
+    await _startGps();
   }
 
   @override
@@ -313,14 +342,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildDataBox(int index) {
+  Widget _buildDataBox(int index, double boxHeight) {
     return Expanded(
       child: GestureDetector(
         onLongPress: () => _chooseField(index),
         child: Container(
-          height: 80,
+          height: boxHeight,
           margin: const EdgeInsets.all(3),
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(8),
@@ -336,14 +365,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 style: const TextStyle(fontSize: 13, color: Colors.black54),
               ),
               const SizedBox(height: 5),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  _fieldValue(_fields[index]),
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black87,
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    _fieldValue(_fields[index]),
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
                   ),
                 ),
               ),
@@ -358,96 +389,130 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     return Container(
       color: const Color(0xFF223E44),
       child: SafeArea(
-        child: Column(
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              color: const Color(0xFF223E44),
-              child: const Text(
-                'GPS BAHAR',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-              child: Row(children: List.generate(4, _buildDataBox)),
-            ),
-            Container(
-              height: 48,
-              width: 210,
-              margin: const EdgeInsets.symmetric(vertical: 8),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border.all(color: Colors.grey.shade300),
-                borderRadius: const BorderRadius.all(
-                  Radius.elliptical(110, 30),
-                ),
-              ),
-              child: Text(
-                currentPos == null
-                    ? 'GPS: —'
-                    : '${currentPos!.latitude.toStringAsFixed(4)}, ${currentPos!.longitude.toStringAsFixed(4)}',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            Expanded(
-              child: Container(
-                width: double.infinity,
-                margin: const EdgeInsets.symmetric(horizontal: 8),
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Center(
-                  child: AspectRatio(
-                    aspectRatio: 1,
-                    child: CustomPaint(
-                      painter: CompassPainter(heading: heading),
-                      child: const SizedBox.expand(),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final height = constraints.maxHeight;
+            final compact = height < 620;
+            final titleSize = (height * 0.035).clamp(18.0, 24.0);
+            final boxHeight = (height * 0.105).clamp(58.0, 82.0);
+            final buttonHeight = (height * 0.075).clamp(44.0, 56.0);
+            final bottomPadding = (height * 0.018).clamp(6.0, 14.0);
+
+            return Column(
+              children: [
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: compact ? 7 : 14),
+                  child: Text(
+                    'GPS BAHAR',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: titleSize,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
-              ),
-            ),
-            Container(
-              margin: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-              padding: const EdgeInsets.fromLTRB(8, 8, 8, 28),
-              decoration: BoxDecoration(
-                color: const Color(0xFF223E44),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(
-                children: [
-                  _controlButton('PAGE', Icons.layers_outlined, _openMap),
-                  _controlButton('MENU', Icons.menu, _showMenu),
-                  _controlButton('ENTER', Icons.check, _showGpsDetails),
-                  _controlButton('MARK', Icons.flag_outlined, _addPoint),
-                ],
-              ),
-            ),
-          ],
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+                  child: Row(
+                    children: List.generate(
+                      4,
+                      (index) => _buildDataBox(index, boxHeight),
+                    ),
+                  ),
+                ),
+                InkWell(
+                  borderRadius: BorderRadius.circular(30),
+                  onTap: _onGpsStatusTap,
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 42),
+                    width: 230,
+                    margin: EdgeInsets.symmetric(vertical: compact ? 5 : 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: Border.all(color: Colors.grey.shade300),
+                      borderRadius: const BorderRadius.all(
+                        Radius.elliptical(120, 30),
+                      ),
+                    ),
+                    child: Text(
+                      currentPos == null
+                          ? 'GPS: $_gpsStatus'
+                          : 'GPS: ${currentPos!.latitude.toStringAsFixed(4)}, ${currentPos!.longitude.toStringAsFixed(4)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.symmetric(horizontal: 8),
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Center(
+                      child: LayoutBuilder(
+                        builder: (context, compassConstraints) {
+                          final side = math.min(
+                            compassConstraints.maxWidth,
+                            compassConstraints.maxHeight,
+                          );
+                          return SizedBox(
+                            width: side,
+                            height: side,
+                            child: CustomPaint(
+                              painter: CompassPainter(heading: heading),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+                Container(
+                  margin: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+                  padding: EdgeInsets.fromLTRB(8, 6, 8, bottomPadding),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF223E44),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: [
+                      _controlButton('PAGE', Icons.layers_outlined, _openMap,
+                          buttonHeight: buttonHeight),
+                      _controlButton('MENU', Icons.menu, _showMenu,
+                          buttonHeight: buttonHeight),
+                      _controlButton('ENTER', Icons.check, _showGpsDetails,
+                          buttonHeight: buttonHeight),
+                      _controlButton('MARK', Icons.flag_outlined, _addPoint,
+                          buttonHeight: buttonHeight),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
   }
 
-  Widget _controlButton(String label, IconData icon, VoidCallback onPressed) {
+  Widget _controlButton(String label, IconData icon, VoidCallback onPressed, {double buttonHeight = 56}) {
     return Expanded(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 3),
         child: SizedBox(
-          height: 56,
+          height: buttonHeight,
           child: ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFDDE3E8),
