@@ -365,9 +365,14 @@ class _HomePageState extends State<HomePage> {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: CustomPaint(
-                  painter: CompassPainter(heading: heading),
-                  child: const SizedBox.expand(),
+                child: Center(
+                  child: AspectRatio(
+                    aspectRatio: 1,
+                    child: CustomPaint(
+                      painter: CompassPainter(heading: heading),
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -456,6 +461,7 @@ class _HomePageState extends State<HomePage> {
             children: [
               TileLayer(
                 urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                userAgentPackageName: 'com.example.gps_bahar',
               ),
               MarkerLayer(
                 markers: [
@@ -558,7 +564,13 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    return _showCompass ? _buildCompassPage() : _buildMapPage();
+    return IndexedStack(
+      index: _showCompass ? 0 : 1,
+      children: [
+        _buildCompassPage(),
+        _buildMapPage(),
+      ],
+    );
   }
 }
 
@@ -569,10 +581,16 @@ class CompassPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // حماية ملي كتخرج وكتعاود تدخل: إلا الحجم مازال صغير، ما نرسموش
+    if (size.width < 50 || size.height < 50) return;
+
     final safeHeading =
         heading.isFinite && heading >= 0 ? heading % 360 : 0.0;
     final center = Offset(size.width / 2, size.height / 2);
-    final radius = math.min(size.width, size.height) / 2 - 12;
+    final radius = math.max(
+      10,
+      math.min(size.width, size.height) / 2 - 12,
+    );
 
     canvas.drawCircle(
       center,
