@@ -43,7 +43,7 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
-  MapController mapController = MapController();
+  final MapController mapController = MapController();
   StreamSubscription<Position>? _positionSubscription;
   bool _gpsStarting = false;
   bool _appIsActive = true;
@@ -53,7 +53,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   LatLng? startPos;
   LatLng? destinationPos;
   List<Marker> points = [];
-  int _renderEpoch = 0;
   double speed = 0;
   double heading = 0;
   double distanceToStart = 0;
@@ -83,21 +82,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _appIsActive = true;
-      if (mounted) setState(() => _renderEpoch++);
-      unawaited(_restartGpsAfterResume());
-    } else if (state == AppLifecycleState.inactive ||
-        state == AppLifecycleState.hidden ||
-        state == AppLifecycleState.paused ||
+      if (_positionSubscription == null) {
+        unawaited(_startGps());
+      }
+    } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       _appIsActive = false;
-      _stopGps();
+      unawaited(_stopGps());
     }
-  }
-
-  Future<void> _restartGpsAfterResume() async {
-    await _stopGps();
-    if (!mounted || !_appIsActive) return;
-    await _startGps();
   }
 
   Future<void> _stopGps() async {
@@ -109,9 +101,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   bool _isGpsStartCurrent(int generation) {
-    return mounted &&
-        _appIsActive &&
-        generation == _gpsLifecycleGeneration;
+    return mounted && _appIsActive && generation == _gpsLifecycleGeneration;
   }
 
   Future<void> _startGps() async {
@@ -241,18 +231,23 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _positionSubscription?.cancel();
     _positionSubscription = null;
+    mapController.dispose();
     super.dispose();
   }
 
   void _openMap() {
     setState(() {
-      mapController = MapController();
       _showCompass = false;
     });
   }
 
   void _setStart() {
-    if (currentPos == null) return;
+    if (currentPos == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('انتظر حتى يتم تحديد موقع GPS أولاً')),
+      );
+      return;
+    }
     setState(() {
       startPos = currentPos;
       distanceToStart = 0;
@@ -392,7 +387,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           children: [
             const ListTile(
               title: Text('اختر وجهة الوصول'),
-              subtitle: Text('اختر نقطة محفوظة أو انقر على الخريطة لتحديد نقطة جديدة'),
+              subtitle:
+                  Text('اختر نقطة محفوظة أو انقر على الخريطة لتحديد نقطة جديدة'),
             ),
             if (startPos != null)
               ListTile(
@@ -534,7 +530,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Widget _buildCompassBody() {
     return Container(
-      key: ValueKey(_renderEpoch),
       color: const Color(0xFF223E44),
       child: SafeArea(
         child: LayoutBuilder(
@@ -576,7 +571,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     constraints: const BoxConstraints(minHeight: 42),
                     width: 230,
                     margin: EdgeInsets.symmetric(vertical: compact ? 5 : 8),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: Colors.white,
@@ -611,10 +607,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     child: Center(
                       child: LayoutBuilder(
                         builder: (context, compassConstraints) {
-                          final side = math.min(
-                            compassConstraints.maxWidth,
-                            compassConstraints.maxHeight,
-                          ).toDouble();
+                          final side = math
+                              .min(
+                                compassConstraints.maxWidth,
+                                compassConstraints.maxHeight,
+                              )
+                              .toDouble();
                           return SizedBox(
                             width: side,
                             height: side,
@@ -657,7 +655,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
-  Widget _controlButton(String label, IconData icon, VoidCallback onPressed, {double buttonHeight = 56}) {
+  Widget _controlButton(String label, IconData icon, VoidCallback onPressed,
+      {double buttonHeight = 56}) {
     return Expanded(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 3),
@@ -705,7 +704,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           ),
           children: [
             TileLayer(
-              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              urlTemplate: 'https://openstreetmap.org{z}/{x}/{y}.png',
               userAgentPackageName: 'com.bahar.gps.gps_bahar',
             ),
             MarkerLayer(
@@ -722,14 +721,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     ),
                   ),
                 ...points.map((marker) => Marker(
-                  point: marker.point,
-                  width: marker.width,
-                  height: marker.height,
-                  child: GestureDetector(
-                    onTap: () => _setDestination(marker.point),
-                    child: marker.child,
-                  ),
-                )),
+                      point: marker.point,
+                      width: marker.width,
+                      height: marker.height,
+                      child: GestureDetector(
+                        onTap: () => _setDestination(marker.point),
+                        child: marker.child,
+                      ),
+                    )),
                 if (destinationPos != null)
                   Marker(
                     point: destinationPos!,
@@ -824,26 +823,38 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 FloatingActionButton.extended(
+                  heroTag: 'fab_start',
                   onPressed: _setStart,
                   label: const Text('نقطة البداية'),
                   icon: const Icon(Icons.flag),
                 ),
                 const SizedBox(height: 10),
                 FloatingActionButton.extended(
+                  heroTag: 'fab_dest',
                   onPressed: _chooseDestination,
                   label: const Text('اختيار الوجهة'),
                   icon: const Icon(Icons.flag_outlined),
                 ),
                 const SizedBox(height: 10),
                 FloatingActionButton.extended(
+                  heroTag: 'fab_add_point',
                   onPressed: _addPoint,
                   label: const Text('سجل نقطة صيد'),
                   icon: const Icon(Icons.add_location),
                 ),
                 const SizedBox(height: 10),
                 FloatingActionButton.extended(
+                  heroTag: 'fab_back_start',
                   onPressed: () {
-                    if (startPos != null) mapController.move(startPos!, 14);
+                    if (startPos != null) {
+                      mapController.move(startPos!, 14);
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('لم يتم تسجيل نقطة البداية بعد'),
+                        ),
+                      );
+                    }
                   },
                   label: const Text('العودة للبداية'),
                   icon: const Icon(Icons.home),
