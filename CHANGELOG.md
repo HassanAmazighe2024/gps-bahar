@@ -4,6 +4,12 @@ This file records meaningful repository changes in reverse chronological order. 
 
 ## 2026-12-24
 
+### Follow-up fixes: GPS permission and responsive layout
+- Request foreground location permission before checking whether the device location service is enabled; show a clear GPS status and provide a tap path to Android app/location settings.
+- Add ACCESS_COARSE_LOCATION and ACCESS_FINE_LOCATION to the generated Android manifest during CI, after `flutter create` regenerates the Android project.
+- Use LayoutBuilder-derived dimensions, Flexible/FittedBox, and a size-constrained compass dial so the four data boxes and controls adapt to available height while preserving the approved visual structure.
+- CI build, static analysis, and on-device rendering verification remain pending.
+
 ### Bug fixes
 - Build only the active Compass or Map page instead of keeping both page trees in an `IndexedStack`.
 - Recreate the map controller when opening the map.
