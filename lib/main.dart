@@ -182,6 +182,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             }
           });
         },
+        cancelOnError: true,
         onError: (Object error, StackTrace stackTrace) {
           debugPrint('GPS position stream error: $error');
           _positionSubscription = null;
