@@ -1,6 +1,6 @@
 # GPS Bahar — Architecture and Current Implementation
 
-> Updated for the proposed refactor branch `refactor/ui-screen-extraction` at commit `b137db4498bce3b8bd0a951e0f42a830739f263f` on 2026-12-24. This branch has not been merged into `main`. This document distinguishes the code that exists today from the owner's approved target design. Re-check the files and latest commit before relying on this snapshot.
+> Refactor status snapshot for branch `refactor/ui-screen-extraction`, updated on 2026-12-24. This branch has not been merged into `main`; verify the branch's latest commit before relying on this snapshot. This document distinguishes the code that exists today from the owner's approved target design. Re-check the files and latest commit before relying on this snapshot.
 
 ## 1. Purpose
 
