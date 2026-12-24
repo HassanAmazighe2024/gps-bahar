@@ -393,10 +393,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           builder: (context, constraints) {
             final height = constraints.maxHeight;
             final compact = height < 620;
-            final titleSize = (height * 0.035).clamp(18.0, 24.0);
-            final boxHeight = (height * 0.105).clamp(58.0, 82.0);
-            final buttonHeight = (height * 0.075).clamp(44.0, 56.0);
-            final bottomPadding = (height * 0.018).clamp(6.0, 14.0);
+            final titleSize = (height * 0.035).clamp(18.0, 24.0).toDouble();
+            final boxHeight = (height * 0.105).clamp(58.0, 82.0).toDouble();
+            final buttonHeight = (height * 0.075).clamp(44.0, 56.0).toDouble();
+            final bottomPadding = (height * 0.018).clamp(6.0, 14.0).toDouble();
 
             return Column(
               children: [
@@ -466,7 +466,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                           final side = math.min(
                             compassConstraints.maxWidth,
                             compassConstraints.maxHeight,
-                          );
+                          ).toDouble();
                           return SizedBox(
                             width: side,
                             height: side,
