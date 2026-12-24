@@ -1,12 +1,25 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 
-void main() => runApp(const GpsBaharApp());
+void main() {
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    debugPrint('GPS BAHAR Flutter error: ${details.exceptionAsString()}');
+    if (details.stack != null) debugPrintStack(stackTrace: details.stack);
+  };
+  PlatformDispatcher.instance.onError = (error, stackTrace) {
+    debugPrint('GPS BAHAR platform error: $error');
+    debugPrintStack(stackTrace: stackTrace);
+    return false;
+  };
+  runApp(const GpsBaharApp());
+}
 
 class GpsBaharApp extends StatelessWidget {
   const GpsBaharApp({super.key});
@@ -237,6 +250,19 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
+  String _etaToDestination() {
+    if (destinationPos == null || speed <= 0.5 || distanceToDestination <= 0) {
+      return '—';
+    }
+    final seconds = distanceToDestination / (speed / 3.6);
+    final duration = Duration(seconds: seconds.round());
+    final hours = duration.inHours;
+    final minutes = duration.inMinutes.remainder(60);
+    return hours > 0
+        ? '${hours.toString().padLeft(2, '0')}:${minutes.toString().padLeft(2, '0')}'
+        : '${duration.inMinutes} min';
+  }
+
   String _fieldValue(String field) {
     switch (field) {
       case 'السرعة':
@@ -248,16 +274,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'الاتجاه':
         return currentPos == null ? '—' : '${heading.toStringAsFixed(0)}°';
       case 'الوقت':
-        if (destinationPos == null || speed <= 0.5 || distanceToDestination <= 0) {
-          return '—';
-        }
-        final seconds = distanceToDestination / (speed / 3.6);
-        final duration = Duration(seconds: seconds.round());
-        final hours = duration.inHours;
-        final minutes = duration.inMinutes.remainder(60);
-        return hours > 0
-            ? "${hours.toString().padLeft(2, '0')}:${minutes.toString().padLeft(2, '0')}"
-            : '${duration.inMinutes} min';
+        return _etaToDestination();
       case 'خط العرض':
         return currentPos == null
             ? '—'
@@ -717,7 +734,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       Text(
                         destinationPos == null
                             ? '—'
-                            : '${(distanceToDestination / 1852).toStringAsFixed(2)} nm',
+                            : '${(distanceToDestination / 1852).toStringAsFixed(2)} nm / ${_etaToDestination()}',
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ],
