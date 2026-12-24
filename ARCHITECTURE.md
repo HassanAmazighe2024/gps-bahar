@@ -46,7 +46,8 @@ The Dart SDK constraint is `>=3.0.0 <4.0.0`. The current GitHub Actions workflow
 - `main()` starts `GpsBaharApp`.
 - `GpsBaharApp` creates a `MaterialApp` and opens `HomePage`.
 - `HomePage` is a single `StatefulWidget`; most application behavior currently lives in `_HomePageState`.
-- Navigation between the compass and map is controlled by the boolean `_showCompass` and an `IndexedStack`.
+- Navigation between the compass and map is controlled by the boolean `_showCompass`.
+- Only the active page body is built: Compass or Map. The map controller is recreated when opening the map so a disposed map view is not reused.
 - The current code therefore has two visible page bodies (Compass and Map). The approved three-page target (Satellites, Map, Compass) is not yet fully implemented.
 
 ### Current state held by `_HomePageState`
@@ -76,8 +77,9 @@ These values are held in widget state, not in a persistent local database. Closi
 9. The UI rebuilds from the updated state.
 
 Observed limitations in the current implementation:
-- The stream subscription returned by `listen()` is not stored for later cancellation.
-- Permission/service failures return silently, and the stream error callback does not present a useful status to the user.
+- The GPS stream subscription is retained by the home-page State and cancelled in `dispose()`.
+- The State observes app lifecycle resume and attempts to start GPS again if no subscription is active.
+- Permission/service failures currently leave the position unavailable; stream errors are written to the debug log and do not yet have a dedicated user-facing status.
 - The current code does not provide a dedicated satellite-status page or verified satellite count/accuracy display.
 - GPS course is not a dedicated magnetic heading sensor. The dialog labels it as GPS COG; do not rename it HDG.
 
