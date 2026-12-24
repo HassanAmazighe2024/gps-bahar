@@ -452,6 +452,33 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               FilledButton.icon(
                 onPressed: () {
                   Navigator.pop(sheetContext);
+                  _setStart();
+                },
+                icon: const Icon(Icons.flag),
+                label: const Text('تسجيل نقطة البداية'),
+              ),
+              FilledButton.icon(
+                onPressed: () {
+                  Navigator.pop(sheetContext);
+                  if (startPos == null) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('لم يتم تسجيل نقطة البداية بعد'),
+                      ),
+                    );
+                    return;
+                  }
+                  setState(() => _showCompass = false);
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) mapController.move(startPos!, 14);
+                  });
+                },
+                icon: const Icon(Icons.home),
+                label: const Text('العودة إلى نقطة البداية'),
+              ),
+              FilledButton.icon(
+                onPressed: () {
+                  Navigator.pop(sheetContext);
                   _openMap();
                 },
                 icon: const Icon(Icons.map_outlined),
