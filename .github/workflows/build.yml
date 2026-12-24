@@ -31,6 +31,25 @@ jobs:
       - run: cp /tmp/main.dart lib/main.dart
       - run: cp /tmp/pubspec.yaml pubspec.yaml
 
+      # Geolocator requires Android location permissions in the generated manifest.
+      - name: Add foreground location permissions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text()
+          marker = "    <application"
+          permissions = (
+              '    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\\n'
+              '    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\\n'
+          )
+          if "android.permission.ACCESS_FINE_LOCATION" not in content:
+              if marker not in content:
+                  raise SystemExit("AndroidManifest.xml application tag not found")
+              content = content.replace(marker, permissions + marker, 1)
+              manifest.write_text(content)
+          PY
+
       - run: flutter pub get
       - run: flutter build apk --release
 
