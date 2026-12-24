@@ -36,10 +36,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   String _gpsStatus = 'جارٍ طلب إذن الموقع';
   LatLng? currentPos;
   LatLng? startPos;
+  LatLng? destinationPos;
   List<Marker> points = [];
+  int _renderEpoch = 0;
   double speed = 0;
   double heading = 0;
   double distanceToStart = 0;
+  double distanceToDestination = 0;
   bool _showCompass = true;
 
   final List<String> _fields = ['السرعة', 'المسافة', 'الوقت', 'الاتجاه'];
@@ -63,11 +66,21 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed &&
-        _positionSubscription == null &&
-        !_gpsStarting) {
+    if (state == AppLifecycleState.resumed) {
+      if (mounted) setState(() => _renderEpoch++);
       _startGps();
+    } else if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _stopGps();
     }
+  }
+
+  Future<void> _stopGps() async {
+    final subscription = _positionSubscription;
+    _positionSubscription = null;
+    await subscription?.cancel();
   }
 
   Future<void> _startGps() async {
@@ -127,6 +140,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 p.longitude,
                 startPos!.latitude,
                 startPos!.longitude,
+              );
+            }
+            if (destinationPos != null) {
+              distanceToDestination = Geolocator.distanceBetween(
+                p.latitude,
+                p.longitude,
+                destinationPos!.latitude,
+                destinationPos!.longitude,
               );
             }
           });
@@ -221,16 +242,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'السرعة':
         return '${(speed * 0.539957).toStringAsFixed(1)} kn';
       case 'المسافة':
-        return startPos == null
+        return destinationPos == null
             ? '—'
-            : '${(distanceToStart / 1852).toStringAsFixed(2)} nm';
+            : '${(distanceToDestination / 1852).toStringAsFixed(2)} nm';
       case 'الاتجاه':
         return currentPos == null ? '—' : '${heading.toStringAsFixed(0)}°';
       case 'الوقت':
-        if (startPos == null || speed <= 0.5 || distanceToStart <= 0) {
+        if (destinationPos == null || speed <= 0.5 || distanceToDestination <= 0) {
           return '—';
         }
-        final seconds = distanceToStart / (speed / 3.6);
+        final seconds = distanceToDestination / (speed / 3.6);
         final duration = Duration(seconds: seconds.round());
         final hours = duration.inHours;
         final minutes = duration.inMinutes.remainder(60);
@@ -286,10 +307,64 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
+  void _setDestination(LatLng position) {
+    setState(() {
+      destinationPos = position;
+      if (currentPos != null) {
+        distanceToDestination = Geolocator.distanceBetween(
+          currentPos!.latitude,
+          currentPos!.longitude,
+          position.latitude,
+          position.longitude,
+        );
+      }
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('تم تحديد وجهة الوصول')),
+    );
+  }
+
+  Future<void> _chooseDestination() async {
+    final selected = await showModalBottomSheet<LatLng>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const ListTile(
+              title: Text('اختر وجهة الوصول'),
+              subtitle: Text('اختر نقطة محفوظة أو انقر على الخريطة لتحديد نقطة جديدة'),
+            ),
+            if (startPos != null)
+              ListTile(
+                leading: const Icon(Icons.flag),
+                title: const Text('نقطة البداية'),
+                onTap: () => Navigator.pop(sheetContext, startPos),
+              ),
+            ...List.generate(points.length, (index) {
+              final point = points[index].point;
+              return ListTile(
+                leading: const Icon(Icons.location_on_outlined),
+                title: Text('نقطة محفوظة ${index + 1}'),
+                subtitle: Text(
+                  '${point.latitude.toStringAsFixed(5)}, ${point.longitude.toStringAsFixed(5)}',
+                ),
+                onTap: () => Navigator.pop(sheetContext, point),
+              );
+            }),
+            if (points.isEmpty && startPos == null)
+              const ListTile(title: Text('لا توجد نقاط محفوظة بعد')),
+          ],
+        ),
+      ),
+    );
+    if (selected != null && mounted) _setDestination(selected);
+  }
+
   void _showMenu() {
     showModalBottomSheet<void>(
       context: context,
-      builder: (context) => SafeArea(
+      builder: (sheetContext) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: Column(
@@ -301,12 +376,25 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 14),
-              Text("حالة GPS: ${currentPos == null ? 'في انتظار الإشارة' : 'متصل'}"),
+              Text('حالة GPS: $_gpsStatus'),
               Text('عدد النقاط المحفوظة: ${points.length}'),
+              Text(
+                destinationPos == null
+                    ? 'وجهة الوصول: غير محددة'
+                    : 'وجهة الوصول: ${destinationPos!.latitude.toStringAsFixed(5)}, ${destinationPos!.longitude.toStringAsFixed(5)}',
+              ),
               const SizedBox(height: 12),
               FilledButton.icon(
                 onPressed: () {
-                  Navigator.pop(context);
+                  Navigator.pop(sheetContext);
+                  _chooseDestination();
+                },
+                icon: const Icon(Icons.flag_outlined),
+                label: const Text('اختيار وجهة الوصول'),
+              ),
+              FilledButton.icon(
+                onPressed: () {
+                  Navigator.pop(sheetContext);
                   _openMap();
                 },
                 icon: const Icon(Icons.map_outlined),
@@ -470,8 +558,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                           return SizedBox(
                             width: side,
                             height: side,
-                            child: CustomPaint(
-                              painter: CompassPainter(heading: heading),
+                            child: RepaintBoundary(
+                              key: ValueKey(_renderEpoch),
+                              child: CustomPaint(
+                                painter: CompassPainter(heading: heading),
+                              ),
                             ),
                           );
                         },
@@ -551,6 +642,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           options: MapOptions(
             initialCenter: currentPos ?? const LatLng(29.9, -9.9),
             initialZoom: 13,
+            onTap: (tapPosition, point) => _setDestination(point),
           ),
           children: [
             TileLayer(
@@ -570,14 +662,29 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       size: 40,
                     ),
                   ),
-                ...points,
+                ...points.map((marker) => Marker(
+                  point: marker.point,
+                  width: marker.width,
+                  height: marker.height,
+                  child: GestureDetector(
+                    onTap: () => _setDestination(marker.point),
+                    child: marker.child,
+                  ),
+                )),
+                if (destinationPos != null)
+                  Marker(
+                    point: destinationPos!,
+                    width: 52,
+                    height: 52,
+                    child: const Icon(Icons.flag, color: Colors.red, size: 42),
+                  ),
               ],
             ),
-            if (startPos != null && currentPos != null)
+            if (destinationPos != null && currentPos != null)
               PolylineLayer(
                 polylines: [
                   Polyline(
-                    points: [currentPos!, startPos!],
+                    points: [currentPos!, destinationPos!],
                     color: Colors.red,
                     strokeWidth: 3,
                   ),
@@ -606,9 +713,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   ),
                   Column(
                     children: [
-                      const Text('البعد عن البداية'),
+                      const Text('DIST / ETA'),
                       Text(
-                        '${distanceToStart.toStringAsFixed(0)} m',
+                        destinationPos == null
+                            ? '—'
+                            : '${(distanceToDestination / 1852).toStringAsFixed(2)} nm',
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ],
@@ -659,6 +768,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   onPressed: _setStart,
                   label: const Text('نقطة البداية'),
                   icon: const Icon(Icons.flag),
+                ),
+                const SizedBox(height: 10),
+                FloatingActionButton.extended(
+                  onPressed: _chooseDestination,
+                  label: const Text('اختيار الوجهة'),
+                  icon: const Icon(Icons.flag_outlined),
                 ),
                 const SizedBox(height: 10),
                 FloatingActionButton.extended(
