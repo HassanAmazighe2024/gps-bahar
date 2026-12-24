@@ -179,3 +179,13 @@ Only create the folders/files needed by an approved feature. Keep each refactor 
 - GPS stream is cancelled while app is inactive/hidden/paused/detached and restarted on resume.
 - Compass painting is isolated in a keyed RepaintBoundary refreshed on resume. CompassPainter.shouldRepaint compares heading and is already implemented correctly.
 - Flutter framework/platform errors are logged for Android logcat. This does not itself fix Android surface/texture loss; device logs are required if black screen persists.
+
+
+## GPS lifecycle race guard — 2026-12-24
+
+- GPS startup now captures a lifecycle generation before asynchronous permission and location-service checks.
+- Pausing the app invalidates older startup attempts; an outdated attempt cannot attach a new position stream after the app has gone inactive.
+- If a pause/resume transition invalidates an in-flight startup, startup is retried after that attempt finishes.
+- Stream error/completion clears the retained subscription reference so a later user retry or app resume can start a fresh stream.
+- The OpenStreetMap tile layer uses the generated Android application ID `com.bahar.gps.gps_bahar` as its package identifier.
+- This reduces lifecycle races and corrects map client identification; it does not establish the root cause of the reported black rendering area or repair DNS/network failures.
