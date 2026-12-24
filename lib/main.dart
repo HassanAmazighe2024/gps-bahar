@@ -58,6 +58,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   double distanceToStart = 0;
   double distanceToDestination = 0;
   bool _showCompass = true;
+  bool _showGpsCard = false;
+
 
   final List<String> _fields = ['السرعة', 'المسافة', 'الوقت', 'الاتجاه'];
   final List<String> _options = [
@@ -463,30 +465,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   void _showGpsDetails() {
-    showDialog<void>(
-      context: context,
-      barrierDismissible: true,
-      builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text('معلومات GPS'),
-        content: Text(
-          currentPos == null
-              ? 'لم يتم تحديد الموقع بعد.'
-              : 'خط العرض: ${currentPos!.latitude.toStringAsFixed(6)}\n'
-                  'خط الطول: ${currentPos!.longitude.toStringAsFixed(6)}\n'
-                  'السرعة: ${(speed * 0.539957).toStringAsFixed(1)} kn\n'
-                  'اتجاه الحركة GPS COG: ${heading.toStringAsFixed(0)}°',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-            },
-            child: const Text('إغلاق'),
-          ),
-        ],
-      ),
-    );
+    setState(() {
+      _showGpsCard = true;
+    });
   }
+
 
   Widget _buildDataBox(int index, double boxHeight) {
     return Expanded(
@@ -819,7 +802,66 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 ),
               ],
             ),
-      body: _showCompass ? _buildCompassBody() : _buildMapBody(),
+      body: Stack(
+        children: [
+          _showCompass ? _buildCompassBody() : _buildMapBody(),
+          if (_showGpsCard)
+            Positioned.fill(
+              child: GestureDetector(
+                onTap: () => setState(() => _showGpsCard = false),
+                child: Container(
+                  color: Colors.black54,
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.all(24),
+                  child: GestureDetector(
+                    onTap: () {},
+                    child: Card(
+                      color: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Text(
+                              'معلومات GPS',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              currentPos == null
+                                  ? 'لم يتم تحديد الموقع بعد.'
+                                  : 'خط العرض: ${currentPos!.latitude.toStringAsFixed(6)}\n'
+                                      'خط الطول: ${currentPos!.longitude.toStringAsFixed(6)}\n'
+                                      'السرعة: ${(speed * 0.539957).toStringAsFixed(1)} kn\n'
+                                      'اتجاه الحركة GPS COG: ${heading.toStringAsFixed(0)}°',
+                            ),
+                            const SizedBox(height: 16),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: TextButton(
+                                onPressed: () =>
+                                    setState(() => _showGpsCard = false),
+                                child: const Text('إغلاق'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+
       floatingActionButton: _showCompass
           ? null
           : Column(
