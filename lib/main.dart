@@ -84,7 +84,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       _appIsActive = true;
       if (mounted) setState(() => _renderEpoch++);
-      _startGps();
+      unawaited(_restartGpsAfterResume());
     } else if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.hidden ||
         state == AppLifecycleState.paused ||
@@ -94,8 +94,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _restartGpsAfterResume() async {
+    await _stopGps();
+    if (!mounted || !_appIsActive) return;
+    await _startGps();
+  }
+
   Future<void> _stopGps() async {
     _gpsLifecycleGeneration++;
+    _gpsStarting = false;
     final subscription = _positionSubscription;
     _positionSubscription = null;
     await subscription?.cancel();
@@ -148,7 +155,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         ),
       ).listen(
         (Position p) {
-          if (!mounted) return;
+          if (!_isGpsStartCurrent(generation)) return;
           if (!p.latitude.isFinite ||
               !p.longitude.isFinite ||
               p.latitude < -90 ||
@@ -185,10 +192,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         cancelOnError: true,
         onError: (Object error, StackTrace stackTrace) {
           debugPrint('GPS position stream error: $error');
+          if (!_isGpsStartCurrent(generation)) return;
           _positionSubscription = null;
           if (mounted) setState(() => _gpsStatus = 'خطأ في استقبال GPS');
         },
         onDone: () {
+          if (!_isGpsStartCurrent(generation)) return;
           _positionSubscription = null;
           if (mounted && _appIsActive) {
             setState(() => _gpsStatus = 'انقطع تدفق GPS؛ اضغط لإعادة المحاولة');
@@ -198,7 +207,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     } catch (error, stackTrace) {
       debugPrint('Unable to start GPS position stream: $error');
       debugPrintStack(stackTrace: stackTrace);
-      if (mounted) setState(() => _gpsStatus = 'تعذر تشغيل GPS');
+      if (_isGpsStartCurrent(generation)) {
+        if (mounted) setState(() => _gpsStatus = 'تعذر تشغيل GPS');
+      }
     } finally {
       _gpsStarting = false;
       if (mounted &&
@@ -523,6 +534,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Widget _buildCompassBody() {
     return Container(
+      key: ValueKey(_renderEpoch),
       color: const Color(0xFF223E44),
       child: SafeArea(
         child: LayoutBuilder(
@@ -607,7 +619,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                             width: side,
                             height: side,
                             child: RepaintBoundary(
-                              key: ValueKey(_renderEpoch),
                               child: CustomPaint(
                                 painter: CompassPainter(heading: heading),
                               ),

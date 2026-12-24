@@ -4,6 +4,11 @@ This file records meaningful repository changes in reverse chronological order. 
 
 ## 2026-12-24
 
+### متابعة إعادة رسم شاشة البوصلة
+- عند استئناف التطبيق، أعد إنشاء شجرة شاشة البوصلة كاملة بدلاً من طبقة رسم القرص فقط، مع إبقاء حالة GPS والوجهات والنقاط في `HomePage`.
+- عند resume، ينتظر تدفق الإعادة بدء إلغاء الاشتراك القديم قبل بدء GPS جديد، وأخطاء الاشتراك القديم لا تغير حالة الواجهة بعد الإلغاء.
+- يلزم تثبيت APK وتجربة الرجوع من الخريطة والخلفية على الهاتف؛ لا يزال سبب المساحة السوداء غير مؤكد دون سجل الجهاز.
+
 ### Follow-up fixes: GPS permission and responsive layout
 - Request foreground location permission before checking whether the device location service is enabled; show a clear GPS status and provide a tap path to Android app/location settings.
 - Add ACCESS_COARSE_LOCATION and ACCESS_FINE_LOCATION to the generated Android manifest during CI, after `flutter create` regenerates the Android project.

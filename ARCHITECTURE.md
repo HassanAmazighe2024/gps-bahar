@@ -79,6 +79,8 @@ These values are held in widget state, not in a persistent local database. Closi
 Observed limitations in the current implementation:
 - The GPS stream subscription is retained by the home-page State and cancelled in `dispose()`.
 - The State observes app lifecycle resume and attempts to start GPS again if no subscription is active.
+- On app resume, the compass body is recreated using a lifecycle render key while GPS and waypoint state remain in `HomePage`; this is a rendering recovery attempt, not a confirmed fix for Android surface/GPU failures.
+- GPS resume waits for the previous stream cancellation before starting a fresh stream. Stream callbacks and startup errors are ignored when they belong to an invalidated lifecycle generation.
 - Permission/service failures currently leave the position unavailable; stream errors are written to the debug log and do not yet have a dedicated user-facing status.
 - The current code does not provide a dedicated satellite-status page or verified satellite count/accuracy display.
 - GPS course is not a dedicated magnetic heading sensor. The dialog labels it as GPS COG; do not rename it HDG.
@@ -177,7 +179,7 @@ Only create the folders/files needed by an approved feature. Keep each refactor 
 - GPS COG remains the movement direction.
 - A separate destination waypoint can be selected by tapping the map or choosing a saved point. Distance is calculated geodesically from current GPS position; ETA uses current GPS speed over ground and is an estimate, not a route-aware prediction.
 - GPS stream is cancelled while app is inactive/hidden/paused/detached and restarted on resume.
-- Compass painting is isolated in a keyed RepaintBoundary refreshed on resume. CompassPainter.shouldRepaint compares heading and is already implemented correctly.
+- The complete compass body is recreated with a lifecycle key on resume; CompassPainter.shouldRepaint compares heading and is already implemented correctly.
 - Flutter framework/platform errors are logged for Android logcat. This does not itself fix Android surface/texture loss; device logs are required if black screen persists.
 
 
