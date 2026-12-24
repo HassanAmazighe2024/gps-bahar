@@ -33,9 +33,9 @@ class _HomePageState extends State<HomePage> {
   LatLng? currentPos;
   LatLng? startPos;
   List<Marker> points = [];
-  double speed = 0; // km/h, as supplied by the existing GPS stream.
+  double speed = 0;
   double heading = 0;
-  double distanceToStart = 0; // metres
+  double distanceToStart = 0;
   bool _showCompass = true;
 
   final List<String> _fields = ['السرعة', 'المسافة', 'الوقت', 'الاتجاه'];
@@ -57,35 +57,49 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _startGps() async {
-    LocationPermission perm = await Geolocator.checkPermission();
-    if (perm == LocationPermission.denied) {
-      perm = await Geolocator.requestPermission();
-    }
-    if (perm == LocationPermission.denied ||
-        perm == LocationPermission.deniedForever) {
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) return;
+
+      LocationPermission perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied ||
+          perm == LocationPermission.deniedForever) {
+        return;
+      }
+
+      Geolocator.getPositionStream(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.best,
+          distanceFilter: 5,
+        ),
+      ).listen(
+        (Position p) {
+          if (!mounted) return;
+          if (!p.latitude.isFinite || !p.longitude.isFinite) return;
+          setState(() {
+            currentPos = LatLng(p.latitude, p.longitude);
+            speed = p.speed.isFinite && p.speed > 0 ? p.speed * 3.6 : 0;
+            if (p.heading.isFinite && p.heading >= 0) {
+              heading = p.heading % 360;
+            }
+            if (startPos != null) {
+              distanceToStart = Geolocator.distanceBetween(
+                p.latitude,
+                p.longitude,
+                startPos!.latitude,
+                startPos!.longitude,
+              );
+            }
+          });
+        },
+        onError: (Object e) {},
+      );
+    } catch (e) {
       return;
     }
-    Geolocator.getPositionStream(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.best,
-        distanceFilter: 5,
-      ),
-    ).listen((Position p) {
-      if (!mounted) return;
-      setState(() {
-        currentPos = LatLng(p.latitude, p.longitude);
-        speed = p.speed * 3.6;
-        heading = p.heading;
-        if (startPos != null) {
-          distanceToStart = Geolocator.distanceBetween(
-            p.latitude,
-            p.longitude,
-            startPos!.latitude,
-            startPos!.longitude,
-          );
-        }
-      });
-    });
   }
 
   void _setStart() {
@@ -132,13 +146,13 @@ class _HomePageState extends State<HomePage> {
   String _fieldValue(String field) {
     switch (field) {
       case 'السرعة':
-        return '\${(speed * 0.539957).toStringAsFixed(1)} kn';
+        return '${(speed * 0.539957).toStringAsFixed(1)} kn';
       case 'المسافة':
         return startPos == null
             ? '—'
-            : '\${(distanceToStart / 1852).toStringAsFixed(2)} nm';
+            : '${(distanceToStart / 1852).toStringAsFixed(2)} nm';
       case 'الاتجاه':
-        return currentPos == null ? '—' : '\${heading.toStringAsFixed(0)}°';
+        return currentPos == null ? '—' : '${heading.toStringAsFixed(0)}°';
       case 'الوقت':
         if (startPos == null || speed <= 0.5 || distanceToStart <= 0) {
           return '—';
@@ -240,10 +254,10 @@ class _HomePageState extends State<HomePage> {
         content: Text(
           currentPos == null
               ? 'لم يتم تحديد الموقع بعد.'
-              : 'خط العرض: \${currentPos!.latitude.toStringAsFixed(6)}\\n'
-                  'خط الطول: \${currentPos!.longitude.toStringAsFixed(6)}\\n'
-                  'السرعة: \${(speed * 0.539957).toStringAsFixed(1)} kn\\n'
-                  'اتجاه الحركة GPS COG: \${heading.toStringAsFixed(0)}°',
+              : 'خط العرض: ${currentPos!.latitude.toStringAsFixed(6)}\n'
+                  'خط الطول: ${currentPos!.longitude.toStringAsFixed(6)}\n'
+                  'السرعة: ${(speed * 0.539957).toStringAsFixed(1)} kn\n'
+                  'اتجاه الحركة GPS COG: ${heading.toStringAsFixed(0)}°',
         ),
         actions: [
           TextButton(
@@ -298,14 +312,14 @@ class _HomePageState extends State<HomePage> {
 
   Widget _buildCompassPage() {
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F2F2),
+      backgroundColor: const Color(0xFF223E44),
       body: SafeArea(
         child: Column(
           children: [
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(14),
-              color: const Color(0xFF7A8A99),
+              color: const Color(0xFF223E44),
               child: const Text(
                 'GPS BAHAR',
                 textAlign: TextAlign.center,
@@ -318,9 +332,7 @@ class _HomePageState extends State<HomePage> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-              child: Row(
-                children: List.generate(4, _buildDataBox),
-              ),
+              child: Row(children: List.generate(4, _buildDataBox)),
             ),
             Container(
               height: 48,
@@ -337,8 +349,11 @@ class _HomePageState extends State<HomePage> {
               child: Text(
                 currentPos == null
                     ? 'GPS: —'
-                    : '\${currentPos!.latitude.toStringAsFixed(4)}, \${currentPos!.longitude.toStringAsFixed(4)}',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    : '${currentPos!.latitude.toStringAsFixed(4)}, ${currentPos!.longitude.toStringAsFixed(4)}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
             Expanded(
@@ -360,7 +375,7 @@ class _HomePageState extends State<HomePage> {
               margin: const EdgeInsets.fromLTRB(8, 8, 8, 0),
               padding: const EdgeInsets.fromLTRB(8, 8, 8, 28),
               decoration: BoxDecoration(
-                color: const Color(0xFF8A9BA8),
+                color: const Color(0xFF223E44),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Row(
@@ -484,7 +499,7 @@ class _HomePageState extends State<HomePage> {
                       children: [
                         const Text('السرعة'),
                         Text(
-                          '\${speed.toStringAsFixed(1)} km/h',
+                          '${speed.toStringAsFixed(1)} km/h',
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ],
@@ -493,7 +508,7 @@ class _HomePageState extends State<HomePage> {
                       children: [
                         const Text('البعد عن البداية'),
                         Text(
-                          '\${distanceToStart.toStringAsFixed(0)} m',
+                          '${distanceToStart.toStringAsFixed(0)} m',
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ],
@@ -502,7 +517,7 @@ class _HomePageState extends State<HomePage> {
                       children: [
                         const Text('الاتجاه'),
                         Text(
-                          '\${heading.toStringAsFixed(0)}°',
+                          '${heading.toStringAsFixed(0)}°',
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ],
@@ -554,20 +569,29 @@ class CompassPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final safeHeading =
+        heading.isFinite && heading >= 0 ? heading % 360 : 0.0;
     final center = Offset(size.width / 2, size.height / 2);
     final radius = math.min(size.width, size.height) / 2 - 12;
-    final facePaint = Paint()..color = const Color(0xFFE8EDE6);
-    final borderPaint = Paint()
-      ..color = Colors.grey.shade500
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
 
-    canvas.drawCircle(center, radius, facePaint);
-    canvas.drawCircle(center, radius, borderPaint);
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()..color = const Color(0xFFE8EDE6),
+    );
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..color = Colors.grey.shade500
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
 
+    // الكومباس كتدور باش N تبقى ديما نحو الشمال
     canvas.save();
     canvas.translate(center.dx, center.dy);
-    canvas.rotate(-heading * math.pi / 180);
+    canvas.rotate(-safeHeading * math.pi / 180);
 
     final tickPaint = Paint()
       ..color = Colors.black87
@@ -601,9 +625,15 @@ class CompassPainter extends CustomPainter {
       _drawText(canvas, '$degree', position, 11, Colors.black87);
     }
 
+    canvas.restore();
+
+    // المثلث ثابت دابا، ما كيدورش مع الكومباس
+    // من بعد غادي يتوجه للنقطة اللي يختارها الربان
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
     final triangle = Path()
       ..moveTo(0, -radius + 38)
-      ..lineTo(30, 28 - 8)
+      ..lineTo(30, 20)
       ..quadraticBezierTo(30, 28, 22, 28)
       ..lineTo(-22, 28)
       ..quadraticBezierTo(-30, 28, -30, 20)
@@ -613,7 +643,7 @@ class CompassPainter extends CustomPainter {
       Paint()
         ..color = Colors.black
         ..style = PaintingStyle.fill,
-      );
+    );
     canvas.restore();
   }
 
