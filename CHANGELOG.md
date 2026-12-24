@@ -4,6 +4,12 @@ This file records meaningful repository changes in reverse chronological order. 
 
 ## 2026-12-24
 
+### Agent Skills
+- Added eight selected upstream Flutter and Dart Agent Skills under `.agents/skills/`.
+- Added an index with upstream sources, intended use, and compatibility cautions.
+- Updated `AGENTS.md` and `README.md` to explain how coding agents should consult the skills.
+- No Dart source, UI, GPS behavior, package dependencies, or build workflow was changed.
+
 ### Documentation
 - Added `AGENTS.md` with mandatory project-specific instructions for AI coding agents and contributors.
 - Added `DEVELOPMENT_RULES.md` with the required inspection, implementation, debugging, and verification workflow.
