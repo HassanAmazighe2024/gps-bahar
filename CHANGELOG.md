@@ -32,3 +32,10 @@ This file records meaningful repository changes in reverse chronological order. 
 ### Scope and verification
 - Documentation-only change. No Dart source, UI, GPS behavior, dependencies, or build workflow were changed.
 - No Flutter analysis, tests, APK build, or on-device test was run as part of this documentation update.
+
+
+### Navigation and rendering diagnostics — 2026-12-24
+- Add destination selection from map taps and saved points; calculate distance and ETA to the selected destination.
+- Keep GPS COG as movement direction and draw the active destination leg.
+- Stop/restart the GPS stream across app lifecycle transitions and rebuild the compass paint subtree after resume.
+- Log Flutter framework and platform errors for logcat diagnosis. Black-screen root cause remains unconfirmed pending device logs and on-device testing.
