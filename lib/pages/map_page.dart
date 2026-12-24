@@ -201,9 +201,9 @@ class _MapPageState extends State<MapPage> {
                     ),
                   ),
                   const Spacer(),
-                  IconButton(
-                    onPressed: widget.onPage,
-                    icon: const Icon(
+                  GestureDetector(
+                    onTap: widget.onPage,
+                    child: const Icon(
                       Icons.explore_outlined,
                       color: Colors.white,
                       size: 28,
