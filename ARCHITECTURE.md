@@ -162,3 +162,11 @@ Do not restructure the project solely to match this proposal. When a feature bec
 - `test/` for unit and widget tests.
 
 Only create the folders/files needed by an approved feature. Keep each refactor behavior-preserving and independently verifiable.
+
+
+## Follow-up: GPS permission and responsive Compass — 2026-12-24
+
+- GPS startup requests/checks runtime permission before checking whether Android location services are enabled. The Compass GPS status surface reports permission/service/waiting/connected/error states and provides a settings shortcut.
+- The Android project is generated in CI. The build workflow now inserts foreground coarse and fine location permissions into the generated manifest after `flutter create` and before `flutter pub get`/build.
+- Compass layout uses available height from `LayoutBuilder` for the title, data fields, button height and spacing. The compass drawing is constrained to a square using the smaller available width/height; text can shrink within its allocated box.
+- These are code-level changes; device rendering and permission-prompt behavior still require APK installation and real-device verification.
