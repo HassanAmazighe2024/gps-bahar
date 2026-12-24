@@ -117,3 +117,14 @@ The workflow currently runs `flutter create --platforms=android ... --overwrite 
 - `CHANGELOG.md`: concise summary of meaningful repository changes.
 
 Keep documentation factual and dated. A requirement, mock-up, proposal, or TODO must never be described as a completed feature.
+
+
+## 9. Agent Skills
+
+Selected upstream Flutter and Dart Agent Skills are stored in `.agents/skills/`. Read the relevant `SKILL.md` before performing a task it covers. The directory index is `.agents/skills/README.md`.
+
+- Use skills as technical guidance, not as permission to expand the requested scope.
+- The project-specific rules in this file and `DEVELOPMENT_RULES.md` take precedence over generic skill advice.
+- Verify every API, command, package, and example against this repository's actual Flutter/Dart versions and dependencies before applying it.
+- Do not copy example dependencies or architecture blindly, and do not perform broad refactors unless explicitly approved.
+- If a skill recommends a tool unavailable in the current environment, state the limitation and use an available verification path; never claim an unavailable command was run.
