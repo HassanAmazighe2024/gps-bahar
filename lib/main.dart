@@ -466,12 +466,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
-  Future<void> _showGpsDetails() async {
-    await showDialog<void>(
+  void _showGpsDetails() {
+    showDialog<void>(
       context: context,
-      useRootNavigator: true,
-      barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
+      builder: (context) => AlertDialog(
         title: const Text('معلومات GPS'),
         content: Text(
           currentPos == null
@@ -483,21 +481,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(
-              dialogContext,
-              rootNavigator: true,
-            ).pop(),
+            onPressed: () => Navigator.pop(context),
             child: const Text('إغلاق'),
           ),
         ],
       ),
     );
-    if (!mounted) return;
-    setState(() => _renderEpoch++);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      setState(() => _renderEpoch++);
-    });
   }
 
   Widget _buildDataBox(int index, double boxHeight) {
