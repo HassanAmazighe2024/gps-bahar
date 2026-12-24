@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -28,8 +29,10 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
-  final MapController mapController = MapController();
+class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
+  MapController mapController = MapController();
+  StreamSubscription<Position>? _positionSubscription;
+  bool _gpsStarting = false;
   LatLng? currentPos;
   LatLng? startPos;
   List<Marker> points = [];
@@ -51,26 +54,41 @@ class _HomePageState extends State<HomePage> {
   ];
 
   @override
+  @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _startGps();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        _positionSubscription == null &&
+        !_gpsStarting) {
+      _startGps();
+    }
+  }
+
   Future<void> _startGps() async {
+    if (!mounted || _gpsStarting || _positionSubscription != null) return;
+    _gpsStarting = true;
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) return;
+      if (!mounted || !serviceEnabled) return;
 
       LocationPermission perm = await Geolocator.checkPermission();
+      if (!mounted) return;
       if (perm == LocationPermission.denied) {
         perm = await Geolocator.requestPermission();
       }
-      if (perm == LocationPermission.denied ||
+      if (!mounted ||
+          perm == LocationPermission.denied ||
           perm == LocationPermission.deniedForever) {
         return;
       }
 
-      Geolocator.getPositionStream(
+      _positionSubscription = Geolocator.getPositionStream(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.best,
           distanceFilter: 5,
@@ -78,7 +96,14 @@ class _HomePageState extends State<HomePage> {
       ).listen(
         (Position p) {
           if (!mounted) return;
-          if (!p.latitude.isFinite || !p.longitude.isFinite) return;
+          if (!p.latitude.isFinite ||
+              !p.longitude.isFinite ||
+              p.latitude < -90 ||
+              p.latitude > 90 ||
+              p.longitude < -180 ||
+              p.longitude > 180) {
+            return;
+          }
           setState(() {
             currentPos = LatLng(p.latitude, p.longitude);
             speed = p.speed.isFinite && p.speed > 0 ? p.speed * 3.6 : 0;
@@ -95,11 +120,31 @@ class _HomePageState extends State<HomePage> {
             }
           });
         },
-        onError: (Object e) {},
+        onError: (Object error, StackTrace stackTrace) {
+          debugPrint('GPS position stream error: $error');
+        },
       );
-    } catch (e) {
-      return;
+    } catch (error, stackTrace) {
+      debugPrint('Unable to start GPS position stream: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    } finally {
+      _gpsStarting = false;
     }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _positionSubscription?.cancel();
+    _positionSubscription = null;
+    super.dispose();
+  }
+
+  void _openMap() {
+    setState(() {
+      mapController = MapController();
+      _showCompass = false;
+    });
   }
 
   void _setStart() {
@@ -234,7 +279,7 @@ class _HomePageState extends State<HomePage> {
               FilledButton.icon(
                 onPressed: () {
                   Navigator.pop(context);
-                  setState(() => _showCompass = false);
+                  _openMap();
                 },
                 icon: const Icon(Icons.map_outlined),
                 label: const Text('فتح الخريطة'),
@@ -385,9 +430,7 @@ class _HomePageState extends State<HomePage> {
               ),
               child: Row(
                 children: [
-                  _controlButton('PAGE', Icons.layers_outlined, () {
-                    setState(() => _showCompass = false);
-                  }),
+                  _controlButton('PAGE', Icons.layers_outlined, _openMap),
                   _controlButton('MENU', Icons.menu, _showMenu),
                   _controlButton('ENTER', Icons.check, _showGpsDetails),
                   _controlButton('MARK', Icons.flag_outlined, _addPoint),
@@ -542,13 +585,7 @@ class _HomePageState extends State<HomePage> {
                 ),
               ],
             ),
-      body: IndexedStack(
-        index: _showCompass ? 0 : 1,
-        children: [
-          _buildCompassBody(),
-          _buildMapBody(),
-        ],
-      ),
+      body: _showCompass ? _buildCompassBody() : _buildMapBody(),
       floatingActionButton: _showCompass
           ? null
           : Column(
