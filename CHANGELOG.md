@@ -4,6 +4,12 @@ This file records meaningful repository changes in reverse chronological order. 
 
 ## 2026-12-24
 
+### Bug fixes
+- Build only the active Compass or Map page instead of keeping both page trees in an `IndexedStack`.
+- Recreate the map controller when opening the map.
+- Retain and cancel the GPS position-stream subscription with the page lifecycle, retry GPS initialization on app resume when no subscription is active, and validate coordinates before applying them.
+- Preserve the existing visual layout and compass drawing. On-device confirmation of the reported black rendering area is still pending.
+
 ### Agent Skills
 - Added eight selected upstream Flutter and Dart Agent Skills under `.agents/skills/`.
 - Added an index with upstream sources, intended use, and compatibility cautions.
