@@ -465,7 +465,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void _showGpsDetails() {
     showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
+      barrierDismissible: true,
+      builder: (BuildContext dialogContext) => AlertDialog(
         title: const Text('معلومات GPS'),
         content: Text(
           currentPos == null
@@ -477,7 +478,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+            },
             child: const Text('إغلاق'),
           ),
         ],
