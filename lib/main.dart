@@ -60,7 +60,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   bool _showCompass = true;
   bool _showGpsCard = false;
 
-
   final List<String> _fields = ['السرعة', 'المسافة', 'الوقت', 'الاتجاه'];
   final List<String> _options = [
     'السرعة',
@@ -470,7 +469,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     });
   }
 
-
   Widget _buildDataBox(int index, double boxHeight) {
     return Expanded(
       child: GestureDetector(
@@ -684,7 +682,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         FlutterMap(
           mapController: mapController,
           options: MapOptions(
-            initialCenter: currentPos ?? const LatLng(29.9, -9.9),
+            initialCenter: currentPos ?? const LatLng(23.7136, -15.9355),
             initialZoom: 13,
             onTap: (tapPosition, point) => _setDestination(point),
           ),
@@ -861,7 +859,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ),
         ],
       ),
-
       floatingActionButton: _showCompass
           ? null
           : Column(
