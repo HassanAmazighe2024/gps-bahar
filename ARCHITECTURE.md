@@ -1,6 +1,6 @@
 # GPS Bahar — Architecture and Current Implementation
 
-> Verified against the repository's `main` branch on 2026-12-24. This document distinguishes the code that exists today from the owner's approved target design. Re-check the files and latest commit before relying on this snapshot.
+> Updated for the proposed refactor branch `refactor/ui-screen-extraction` at commit `b137db4498bce3b8bd0a951e0f42a830739f263f` on 2026-12-24. This branch has not been merged into `main`. This document distinguishes the code that exists today from the owner's approved target design. Re-check the files and latest commit before relying on this snapshot.
 
 ## 1. Purpose
 
@@ -31,7 +31,7 @@ The repository is deliberately small at this stage:
 | `ARCHITECTURE.md` | This architecture snapshot. |
 | `CHANGELOG.md` | Concise dated change log. |
 
-At the time of this inspection, the root listing did not contain a `test/` directory, a committed `android/` directory, an assets directory, or a separate service/model/state-management layer. Do not assume that those paths exist; inspect the current branch before using them.
+The repository does not contain a `test/` directory, a committed `android/` directory, or an assets directory. It has a few placeholder files under `lib/models/`, `lib/services/`, `lib/utils/`, and secondary pages, but those files do not yet form an implemented model/service/state-management layer. Do not treat placeholder files as working features.
 
 ## 3. Dependencies and toolchain
 
@@ -57,7 +57,7 @@ The Dart SDK constraint is `>=3.0.0 <4.0.0`. The current GitHub Actions workflow
 - `lib/main.dart` only starts the application and installs top-level Flutter/platform error handlers.
 - The Compass and Map page widgets receive their values and callbacks from `HomePage`; they do not own a second GPS stream or duplicate source of truth.
 - Reusable visual components are implemented in `lib/widgets/` and preserve the existing layout and interaction callbacks.
-- Only the active page body is built: Compass or Map. The map controller is recreated when opening the map so a disposed map view is not reused.
+- Only the active page body is built: Compass or Map. One `MapController` is owned by `_HomePageState` and passed to `MapPage`; the current `_openMap()` only changes the active page flag and does not recreate the controller.
 - The current code therefore has two visible page bodies (Compass and Map). The approved three-page target (Satellites, Map, Compass) is not yet fully implemented.
 
 ### Current state held by `_HomePageState`
@@ -177,7 +177,7 @@ For the chronological investigation and test distinctions, see [ANDROID_RENDERIN
 
 ## 8. Suggested future code organization
 
-Do not restructure the project solely to match this proposal. When a feature becomes large enough to justify separation, consider a gradual structure such as:
+The current Compass and Map views now live in `lib/pages/`, and their reusable presentation components live in `lib/widgets/`. Do not create additional screens or fill placeholder services with stubs merely to complete a folder tree. Add future Waypoints, Tracks, Setup, models, or services only when implementing the corresponding approved functionality.
 - `lib/screens/` for Satellites, Map, and Compass screens.
 - `lib/widgets/` for reusable data boxes and compass drawing.
 - `lib/services/` for GPS stream lifecycle and storage integration.

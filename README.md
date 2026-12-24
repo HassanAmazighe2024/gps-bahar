@@ -30,7 +30,7 @@
 يتم بناء APK تلقائياً عبر GitHub Actions عند الدفع إلى فرع `main`.
 
 - [فتح GitHub Actions](https://github.com/HassanAmazighe2024/gps-bahar/actions)
-- [آخر بناء ناجح موثّق — 23 ديسمبر 2026](https://github.com/HassanAmazighe2024/gps-bahar/actions/runs/51405306723)
+- [آخر بناء ناجح على main قبل فرع إعادة التنظيم — 24 ديسمبر 2026](https://github.com/HassanAmazighe2024/gps-bahar/actions/runs/51666349256)
 - افتح عملية البناء الناجحة ونزّل Artifact باسم `gps-bahar-apk`.
 
 ## التوثيق وقواعد التطوير
