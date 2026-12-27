@@ -839,7 +839,7 @@ class CompassPainter extends CustomPainter {
     canvas.translate(center.dx, center.dy);
     canvas.rotate(-safeHeading * math.pi / 180);
 
-    final tickPaint = Paint()
+    /*final tickPaint = Paint()
       ..color = Colors.black87
       ..strokeWidth = 1.5;
     for (int i = 0; i < 360; i += 10) {
@@ -851,7 +851,7 @@ class CompassPainter extends CustomPainter {
         Offset(math.sin(angle) * outer, -math.cos(angle) * outer),
         tickPaint,
       );
-    }
+    }*/
 
     _drawLabel(canvas, 'N', const Offset(0, -1), radius - 28,
         color: Colors.red, fontSize: 22);
