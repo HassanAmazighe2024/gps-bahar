@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 
+import '../models/waypoint.dart';
+
 /// صفحة الخريطة وفق تصميم DartPad، مع إبقاء مصدر الموقع والنقاط والوجهة
 /// في HomePage حتى تبقى بيانات الملاحة مشتركة بين الصفحات.
 class MapPage extends StatefulWidget {
@@ -12,10 +14,10 @@ class MapPage extends StatefulWidget {
     required this.mapController,
     required this.currentPos,
     required this.destinationPos,
-    required this.points,
+    required this.waypoints,
     required this.heading,
     required this.valueForField,
-    required this.onMapTap,
+    required this.onMapLongPress,
     required this.onPage,
     required this.onMenu,
     required this.onGoto,
@@ -26,10 +28,10 @@ class MapPage extends StatefulWidget {
   final MapController mapController;
   final LatLng? currentPos;
   final LatLng? destinationPos;
-  final List<Marker> points;
+  final List<Waypoint> waypoints;
   final double heading;
   final String Function(String field) valueForField;
-  final void Function(LatLng position) onMapTap;
+  final void Function(LatLng position) onMapLongPress;
   final VoidCallback onPage;
   final VoidCallback onMenu;
   final VoidCallback onGoto;
@@ -252,8 +254,8 @@ class _MapPageState extends State<MapPage> {
                                   initialCenter: widget.currentPos ??
                                       const LatLng(23.7136, -15.9355),
                                   initialZoom: 13,
-                                  onTap: (tapPosition, point) =>
-                                      widget.onMapTap(point),
+                                  onLongPress: (tapPosition, point) =>
+                                      widget.onMapLongPress(point),
                                 ),
                                 children: [
                                   TileLayer(
@@ -278,15 +280,21 @@ class _MapPageState extends State<MapPage> {
                                     ),
                                   MarkerLayer(
                                     markers: [
-                                      ...widget.points.map(
-                                        (marker) => Marker(
-                                          point: marker.point,
-                                          width: marker.width,
-                                          height: marker.height,
-                                          child: GestureDetector(
-                                            onTap: () =>
-                                                widget.onMapTap(marker.point),
-                                            child: marker.child,
+                                      ...widget.waypoints.map(
+                                        (waypoint) => Marker(
+                                          point: LatLng(
+                                            waypoint.latitude,
+                                            waypoint.longitude,
+                                          ),
+                                          width: 60,
+                                          height: 60,
+                                          child: Tooltip(
+                                            message: waypoint.name,
+                                            child: const Icon(
+                                              Icons.location_on,
+                                              color: Colors.blue,
+                                              size: 40,
+                                            ),
                                           ),
                                         ),
                                       ),
