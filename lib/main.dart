@@ -9,7 +9,9 @@ import 'pages/compass_page.dart';
 import 'pages/general_page.dart';
 import 'pages/locations_page.dart';
 import 'pages/map_page.dart';
+import 'models/waypoint.dart';
 import 'services/gps_service.dart';
+import 'services/points_service.dart';
 import 'utils/coordinate_formatter.dart';
 import 'utils/navigation_utils.dart';
 
@@ -51,6 +53,7 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   final MapController mapController = MapController();
   final GpsService _gpsService = const GpsService();
+  final PointsService _pointsService = const PointsService();
   StreamSubscription<Position>? _positionSubscription;
   bool _gpsStarting = false;
   bool _appIsActive = true;
@@ -58,7 +61,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   String _gpsStatus = 'جارٍ طلب إذن الموقع';
   LatLng? currentPos;
   LatLng? destinationPos;
-  List<Marker> points = [];
+  List<Waypoint> waypoints = [];
+  String? _selectedWaypointId;
   double speed = 0;
   double heading = 0;
   double distanceToDestination = 0;
@@ -70,6 +74,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    unawaited(_loadWaypoints());
     _arrivalTimeRefreshTimer = Timer.periodic(
       const Duration(seconds: 30),
       (_) {
@@ -235,26 +240,232 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     });
   }
 
-  void _addPoint() {
-    if (currentPos == null) {
+  Future<void> _loadWaypoints() async {
+    try {
+      final saved = await _pointsService.load();
+      if (!mounted) return;
+
+      Waypoint? selected;
+      for (final waypoint in saved.waypoints) {
+        if (waypoint.id == saved.selectedDestinationId) {
+          selected = waypoint;
+          break;
+        }
+      }
+
+      setState(() {
+        waypoints = List<Waypoint>.of(saved.waypoints);
+        _selectedWaypointId = selected?.id;
+        destinationPos = selected == null
+            ? null
+            : LatLng(selected.latitude, selected.longitude);
+        if (currentPos != null && destinationPos != null) {
+          distanceToDestination = _gpsService.distanceBetween(
+            startLatitude: currentPos!.latitude,
+            startLongitude: currentPos!.longitude,
+            endLatitude: destinationPos!.latitude,
+            endLongitude: destinationPos!.longitude,
+          );
+        } else {
+          distanceToDestination = 0;
+        }
+      });
+
+      if (saved.selectedDestinationId != null && selected == null) {
+        await _pointsService.save(
+          waypoints: saved.waypoints,
+          selectedDestinationId: null,
+        );
+      }
+    } catch (error, stackTrace) {
+      debugPrint('Unable to load saved waypoints: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذّر تحميل المواقع المحفوظة')),
+        );
+      }
+    }
+  }
+
+  Future<String?> _askWaypointName(LatLng position) async {
+    final controller = TextEditingController(
+      text: 'نقطة ${waypoints.length + 1}',
+    );
+
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        String? validationError;
+        return StatefulBuilder(
+          builder: (dialogContext, setDialogState) => AlertDialog(
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+            title: const Text(
+              'حفظ الموقع',
+              textAlign: TextAlign.right,
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: controller,
+                  autofocus: true,
+                  maxLength: 35,
+                  textDirection: TextDirection.rtl,
+                  decoration: InputDecoration(
+                    labelText: 'اسم الموقع',
+                    errorText: validationError,
+                    counterText: '',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF2F2F2),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.grey.shade300),
+                  ),
+                  child: Text(
+                    '${formatCoordinateDdmm(position.latitude, latitude: true)}\n'
+                    '${formatCoordinateDdmm(position.longitude, latitude: false)}',
+                    textDirection: TextDirection.ltr,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF2F3A44),
+                      height: 1.35,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('إلغاء'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  final name = controller.text.trim();
+                  if (name.isEmpty) {
+                    setDialogState(
+                      () => validationError = 'اكتب اسماً للموقع',
+                    );
+                    return;
+                  }
+                  Navigator.of(dialogContext).pop(name);
+                },
+                child: const Text('حفظ'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    controller.dispose();
+    return result;
+  }
+
+  Future<void> _saveWaypoint(LatLng position) async {
+    final name = await _askWaypointName(position);
+    if (name == null || !mounted) return;
+
+    final waypoint = Waypoint(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      name: name,
+      latitude: position.latitude,
+      longitude: position.longitude,
+    );
+    final updatedWaypoints = List<Waypoint>.of(waypoints)..add(waypoint);
+
+    try {
+      await _pointsService.save(
+        waypoints: updatedWaypoints,
+        selectedDestinationId: _selectedWaypointId,
+      );
+      if (!mounted) return;
+      setState(() => waypoints = updatedWaypoints);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تم حفظ الموقع: $name')),
+      );
+    } catch (error, stackTrace) {
+      debugPrint('Unable to save waypoint: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذّر حفظ الموقع في الهاتف')),
+      );
+    }
+  }
+
+  Future<void> _addPoint() async {
+    final position = currentPos;
+    if (position == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('انتظر حتى يتم تحديد موقع GPS')),
       );
       return;
     }
-    setState(() {
-      points.add(
-        Marker(
-          point: currentPos!,
-          width: 60,
-          height: 60,
-          child: const Icon(Icons.location_on, color: Colors.blue, size: 40),
-        ),
-      );
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تم حفظ نقطة الصيد الحالية')),
+    await _saveWaypoint(position);
+  }
+
+  Future<void> _selectDestination(Waypoint waypoint) async {
+    await _pointsService.save(
+      waypoints: waypoints,
+      selectedDestinationId: waypoint.id,
     );
+    if (!mounted) return;
+
+    final position = LatLng(waypoint.latitude, waypoint.longitude);
+    setState(() {
+      _selectedWaypointId = waypoint.id;
+      destinationPos = position;
+      distanceToDestination = currentPos == null
+          ? 0
+          : _gpsService.distanceBetween(
+              startLatitude: currentPos!.latitude,
+              startLongitude: currentPos!.longitude,
+              endLatitude: position.latitude,
+              endLongitude: position.longitude,
+            );
+    });
+  }
+
+  Future<void> _deleteWaypoint(Waypoint waypoint) async {
+    final updatedWaypoints =
+        waypoints.where((item) => item.id != waypoint.id).toList();
+    final updatedDestinationId =
+        _selectedWaypointId == waypoint.id ? null : _selectedWaypointId;
+
+    await _pointsService.save(
+      waypoints: updatedWaypoints,
+      selectedDestinationId: updatedDestinationId,
+    );
+    if (!mounted) return;
+
+    setState(() {
+      waypoints = updatedWaypoints;
+      _selectedWaypointId = updatedDestinationId;
+      if (updatedDestinationId == null) {
+        destinationPos = null;
+        distanceToDestination = 0;
+      }
+    });
   }
 
   String _fieldValue(String field) {
@@ -309,27 +520,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     return _fieldValue(field);
   }
 
-  void _setDestination(LatLng position) {
-    setState(() {
-      destinationPos = position;
-      if (currentPos != null) {
-        distanceToDestination = _gpsService.distanceBetween(
-          startLatitude: currentPos!.latitude,
-          startLongitude: currentPos!.longitude,
-          endLatitude: position.latitude,
-          endLongitude: position.longitude,
-        );
-      }
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تم تحديد وجهة الوصول')),
-    );
-  }
-
   void _openGeneralPage() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => GeneralPage(
+          onOpenWaypoints: _openLocationsPage,
           onOpenCompass: () {
             if (!mounted) return;
             setState(() => _showCompass = true);
@@ -346,7 +541,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void _openLocationsPage() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => const LocationsPage(),
+        builder: (_) => LocationsPage(
+          waypoints: List<Waypoint>.unmodifiable(waypoints),
+          selectedWaypointId: _selectedWaypointId,
+          onSelect: _selectDestination,
+          onDelete: _deleteWaypoint,
+        ),
       ),
     );
   }
@@ -374,10 +574,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       mapController: mapController,
       currentPos: currentPos,
       destinationPos: destinationPos,
-      points: points,
+      waypoints: waypoints,
       heading: heading,
       valueForField: _mapFieldValue,
-      onMapTap: _setDestination,
+      onMapLongPress: (position) => unawaited(_saveWaypoint(position)),
       onPage: () => setState(() => _showCompass = true),
       onMenu: _openGeneralPage,
       onGoto: _openLocationsPage,
@@ -392,12 +592,59 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
+  void _handlePageSwipe(DragEndDetails details) {
+    final velocity = details.primaryVelocity ?? 0;
+    if (velocity.abs() < 250) return;
+
+    final showCompass = velocity > 0;
+    if (showCompass != _showCompass) {
+      setState(() => _showCompass = showCompass);
+    }
+  }
+
+  Widget _buildPageBody() {
+    if (_showCompass) {
+      return GestureDetector(
+        onHorizontalDragEnd: _handlePageSwipe,
+        child: _buildCompassBody(),
+      );
+    }
+
+    return Stack(
+      children: [
+        _buildMapBody(),
+        Positioned(
+          left: 0,
+          top: 100,
+          bottom: 100,
+          width: 22,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragEnd: _handlePageSwipe,
+            child: const SizedBox.expand(),
+          ),
+        ),
+        Positioned(
+          right: 0,
+          top: 100,
+          bottom: 100,
+          width: 22,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragEnd: _handlePageSwipe,
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF2F2F2),
       appBar: null,
-      body: _showCompass ? _buildCompassBody() : _buildMapBody(),
+      body: _buildPageBody(),
       floatingActionButton: null,
     );
   }
