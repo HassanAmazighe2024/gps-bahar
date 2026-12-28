@@ -6,6 +6,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 import 'pages/compass_page.dart';
+import 'pages/general_page.dart';
 import 'pages/map_page.dart';
 
 void main() {
@@ -418,6 +419,23 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (selected != null && mounted) _setDestination(selected);
   }
 
+  void _openGeneralPage() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => GeneralPage(
+          onOpenCompass: () {
+            if (!mounted) return;
+            setState(() => _showCompass = true);
+          },
+          onOpenMap: () {
+            if (!mounted) return;
+            setState(() => _showCompass = false);
+          },
+        ),
+      ),
+    );
+  }
+
   void _showMenu() {
     showModalBottomSheet<void>(
       context: context,
@@ -483,6 +501,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 },
                 icon: const Icon(Icons.map_outlined),
                 label: const Text('فتح الخريطة'),
+              ),
+              FilledButton.icon(
+                onPressed: () {
+                  Navigator.pop(sheetContext);
+                  _openGeneralPage();
+                },
+                icon: const Icon(Icons.dashboard_outlined),
+                label: const Text('الواجهة العامة للتطبيق'),
               ),
             ],
           ),
