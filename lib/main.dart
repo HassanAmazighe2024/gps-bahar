@@ -61,17 +61,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   bool _showCompass = true;
 
   final List<String> _fields = ['السرعة', 'المسافة', 'الوقت', 'الاتجاه'];
-  final List<String> _options = [
-    'السرعة',
-    'المسافة',
-    'الاتجاه',
-    'الوقت',
-    'خط العرض',
-    'خط الطول',
-    'الارتفاع',
-    'العمق',
-  ];
-
   @override
   void initState() {
     super.initState();
@@ -294,39 +283,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         return '—';
       default:
         return '—';
-    }
-  }
-
-  Future<void> _chooseField(int index) async {
-    final selected = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: Colors.white,
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 18, 20, 10),
-              child: Text(
-                'اختر المعلومة',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-            ),
-            ..._options.map(
-              (option) => ListTile(
-                title: Text(option, textAlign: TextAlign.right),
-                trailing: _fields[index] == option
-                    ? const Icon(Icons.check, color: Colors.teal)
-                    : null,
-                onTap: () => Navigator.pop(context, option),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (selected != null && mounted) {
-      setState(() => _fields[index] = selected);
     }
   }
 
