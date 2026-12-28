@@ -174,8 +174,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             speed = p.speed.isFinite && p.speed > 0 ? p.speed * 3.6 : 0;
             if (p.heading.isFinite && p.heading >= 0) {
               heading = p.heading % 360;
-              _gpsCogAvailable = p.speed.isFinite &&
-                  p.speed * 1.943844 > 1.0;
+              _gpsCogAvailable = true;
             } else {
               _gpsCogAvailable = false;
             }
@@ -261,6 +260,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           _headingSubscription = null;
         },
         onDone: () => _headingSubscription = null,
+        cancelOnError: true,
       );
     } catch (error, stackTrace) {
       debugPrint('Unable to start compass sensor: $error');
