@@ -63,6 +63,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   LatLng? destinationPos;
   List<Waypoint> waypoints = [];
   String? _selectedWaypointId;
+  late Future<void> _waypointsReady;
   double speed = 0;
   double heading = 0;
   double distanceToDestination = 0;
@@ -74,7 +75,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    unawaited(_loadWaypoints());
+    _waypointsReady = _loadWaypoints();
     _arrivalTimeRefreshTimer = Timer.periodic(
       const Duration(seconds: 30),
       (_) {
@@ -382,6 +383,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Future<void> _saveWaypoint(LatLng position) async {
+    await _waypointsReady;
+    if (!mounted) return;
     final name = await _askWaypointName(position);
     if (name == null || !mounted) return;
 
@@ -474,6 +477,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         return '${(speed * 0.539957).toStringAsFixed(1)} kn';
       case 'المسافة':
         return destinationPos == null
+            || currentPos == null
             ? '—'
             : '${(distanceToDestination / 1852).toStringAsFixed(2)} nm';
       case 'الاتجاه':
@@ -538,7 +542,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
-  void _openLocationsPage() {
+  Future<void> _openLocationsPage() async {
+    await _waypointsReady;
+    if (!mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => LocationsPage(
