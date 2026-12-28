@@ -187,7 +187,7 @@ class _CompassPageState extends State<CompassPage>
               color: const Color(0xFFDDE3E8),
               borderRadius: BorderRadius.circular(12),
               boxShadow: [
-                BoxShadow(color: Colors.black.withOpacity(0.12),
+                BoxShadow(color: Colors.black.withValues(alpha: 0.12),
                   blurRadius: 3, offset: const Offset(0, 2)),
               ],
             ),
