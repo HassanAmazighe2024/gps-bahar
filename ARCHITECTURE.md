@@ -14,10 +14,11 @@ The repository is deliberately small at this stage:
 
 | Path | Current responsibility |
 |---|---|
-| `lib/main.dart` | App entry point, HomePage, shared GPS/navigation state, direct MENU-to-dashboard navigation, and GOTO routing. |
+| `lib/main.dart` | App entry point, HomePage, shared GPS/navigation state, waypoint lifecycle, direct MENU-to-dashboard navigation, and GOTO routing. |
 | `lib/pages/general_page.dart` | General dashboard opened directly from MENU; routes to app sections or back to the live compass/map. |
-| `lib/pages/locations_page.dart` | Empty GOTO placeholder page for locations to be added later. |
-| `lib/pages/compass_page.dart`, `lib/pages/map_page.dart` | Existing live compass and map screens. |
+| `lib/pages/locations_page.dart` | Saved-waypoint list, GOTO selection, and waypoint deletion. |
+| `lib/pages/compass_page.dart`, `lib/pages/map_page.dart` | Existing live compass and map screens; long-press on the map invokes the waypoint save dialog. |
+| `lib/models/waypoint.dart`, `lib/services/points_service.dart` | Validated named waypoint model and local JSON persistence in the app documents directory. |
 | `lib/pages/settings_page.dart`, `data_page.dart`, `calendar_page.dart`, `system_info_page.dart` | Separate top-level dashboard sections. |
 | `lib/pages/menu_list_page.dart`, `menu_detail_page.dart` | Shared presentation for the secondary section lists and their current placeholder detail pages. |
 | `pubspec.yaml` | Flutter/Dart constraints and package dependencies. |
@@ -41,6 +42,7 @@ The current `pubspec.yaml` declares:
 | `geolocator: ^11.0.0` | Location service checks, permission requests, and GPS position stream. |
 | `flutter_map: ^6.0.0` | Online tiled map, markers, and straight-line overlay. |
 | `latlong2: ^0.9.0` | Latitude/longitude coordinate objects. |
+| `path_provider: ^2.1.5` | Resolves the app documents directory used by the local waypoint JSON file. |
 
 The Dart SDK constraint is `>=3.0.0 <4.0.0`. The current GitHub Actions workflow uses Flutter 3.27.4 stable and Java 17. Verify the actual workflow and lockfile state before changing dependencies or tool versions.
 
@@ -53,23 +55,25 @@ The Dart SDK constraint is `>=3.0.0 <4.0.0`. The current GitHub Actions workflow
 - `HomePage` is a single `StatefulWidget`; most application behavior currently lives in `_HomePageState`.
 - Navigation between the compass and map is controlled by the boolean `_showCompass`.
 - Pressing MENU on either live screen opens `GeneralPage` directly; there is no intermediate bottom sheet.
-- Pressing GOTO opens `LocationsPage`, which is currently an empty placeholder for the future saved-locations list.
+- Pressing GOTO opens `LocationsPage`, which lists saved waypoints and allows one to be selected as the current destination or deleted.
+- PAGE buttons switch between Compass and Map; horizontal swipes also switch pages. On the map, edge swipe zones are used so ordinary map panning and zooming remain available in the center.
 - Only the active page body is built: Compass or Map. The map controller is recreated when opening the map so a disposed map view is not reused.
 - The current code therefore has two visible page bodies (Compass and Map). The approved three-page target (Satellites, Map, Compass) is not yet fully implemented.
 
 ### Current state held by `_HomePageState`
 
-The main in-memory state includes:
+The main state includes:
 - `currentPos`: most recently accepted GPS coordinates.
-- `points`: a list of map markers added with MARK during the current app session.
-- `destinationPos`: the currently selected destination, which can be chosen by tapping the map.
+- `waypoints`: named coordinates saved by the user and rendered as map markers.
+- `_selectedWaypointId`: ID of the saved waypoint selected as the GOTO destination.
+- `destinationPos`: coordinate resolved from the selected waypoint.
 - `distanceToDestination`: distance from the latest position to the selected destination, in metres.
 - `speed`: current speed converted from metres per second to kilometres per hour.
 - `heading`: value received from the GPS position's heading field, normalized to 0–359 degrees.
-- `_fields` and `_options`: labels shown in the four compass data boxes and the current choices offered by the UI.
+- `_fields`: labels shown in the four compass data boxes.
 - `mapController`: controller used to move the map.
 
-These values are held in widget state, not in a persistent local database. Closing or restarting the app can lose the selected destination and markers.
+GPS readings and live display state remain in `HomePage`. The waypoint list and selected destination ID are loaded from and saved to `gps_bahar_points.json` in the app's documents directory through `PointsService`; they are intended to survive app restarts. The app does not yet offer GPX/CSV import/export or cloud synchronization.
 
 ### GPS data flow
 
@@ -110,15 +114,16 @@ The owner's approved future requirement is to preserve four independently config
 - `FlutterMap` displays OpenStreetMap tiles from `tile.openstreetmap.org`.
 - The tile layer requires network access to load uncached tiles; the current code does not implement an offline chart or tile-download system.
 - The map shows the current position marker when a GPS reading is available.
-- The `points` list supplies markers added with MARK.
+- Saved `waypoints` are rendered as markers; their names appear as marker tooltips.
 - When both current position and a selected destination exist, a straight red polyline is drawn between them. It does not calculate a safe route.
 
 ### Current point and destination actions
 
-- `_addPoint()` adds a marker for the current position when MARK is pressed.
-- Tapping the map sets the current destination and updates the displayed distance.
-- GOTO currently opens an empty `LocationsPage`; named waypoint management and destination selection from a saved list are not implemented yet.
-- Markers and the selected destination operate on in-memory values and do not provide durable persistence.
+- MARK opens a name-and-coordinate dialog for the latest GPS position and saves the named waypoint locally.
+- Long-pressing any map location opens the same dialog and saves the coordinate at the pressed map location.
+- A normal map tap no longer changes the destination.
+- GOTO lists locally saved waypoints. Selecting one sets the GOTO destination and updates distance/ETA; deleting the selected waypoint clears the destination.
+- Waypoints and the selected destination ID are persisted in the app documents directory. This has not yet been verified on a physical device after an app restart.
 
 ## 5. Current versus approved target
 
@@ -128,7 +133,7 @@ The owner's approved future requirement is to preserve four independently config
 | Menus | Basic bottom-sheet menu and simple actions | Waypoints, Tracks, Setup |
 | Compass fields | Four independently changeable field labels in current screen | Four independently configurable fields backed by the selected GOTO destination and accurate data sources |
 | Direction | GPS position heading value | Explicit COG/HDG distinction; HDG only with a real heading source |
-| Waypoints | Start/fishing markers in memory | Named, editable, saved locations and one selected GOTO destination |
+| Waypoints | Named points saved locally; GOTO selection and deletion are implemented | GPX/CSV import/export, rename/edit, and device-restart verification remain outstanding |
 | Tracks | No complete track recording/persistence workflow | Start/stop/save/list/view/delete recorded GPS tracks |
 | Setup | No complete persisted settings screen | Arabic/French/English, knots, brightness, and saved field configuration |
 | Maps | Online OpenStreetMap tiles | Properly sourced marine chart data and a separately designed offline solution if licensed/available |
