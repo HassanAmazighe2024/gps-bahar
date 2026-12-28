@@ -15,6 +15,7 @@ The repository is deliberately small at this stage:
 | Path | Current responsibility |
 |---|---|
 | `lib/main.dart` | App entry point, HomePage, shared GPS/navigation state, waypoint lifecycle, direct MENU-to-dashboard navigation, and GOTO routing. |
+| `lib/services/gps_service.dart` | Geolocator permission, service, stream, settings, and distance adapter. |
 | `lib/pages/general_page.dart` | General dashboard opened directly from MENU; routes to app sections or back to the live compass/map. |
 | `lib/pages/locations_page.dart` | Saved-waypoint list, GOTO selection, and waypoint deletion. |
 | `lib/pages/compass_page.dart`, `lib/pages/map_page.dart` | Existing live compass and map screens; long-press on the map invokes the waypoint save dialog. |
@@ -30,7 +31,7 @@ The repository is deliberately small at this stage:
 | `ARCHITECTURE.md` | This architecture snapshot. |
 | `CHANGELOG.md` | Concise dated change log. |
 
-At the time of this inspection, the root listing did not contain a `test/` directory, a committed `android/` directory, an assets directory, or a separate service/model/state-management layer. Do not assume that those paths exist; inspect the current branch before using them.
+The repository includes a `test/` directory for focused unit tests. The Android project is generated during CI rather than committed; no assets directory or separate state-management package is currently required. The project now has focused GPS/waypoint services and a waypoint model.
 
 ## 3. Dependencies and toolchain
 
@@ -57,7 +58,7 @@ The Dart SDK constraint is `>=3.0.0 <4.0.0`. The current GitHub Actions workflow
 - Pressing MENU on either live screen opens `GeneralPage` directly; there is no intermediate bottom sheet.
 - Pressing GOTO opens `LocationsPage`, which lists saved waypoints and allows one to be selected as the current destination or deleted.
 - PAGE buttons switch between Compass and Map; horizontal swipes also switch pages. On the map, edge swipe zones are used so ordinary map panning and zooming remain available in the center.
-- Only the active page body is built: Compass or Map. The map controller is recreated when opening the map so a disposed map view is not reused.
+- Only the active page body is built: Compass or Map. The map controller remains owned by `HomePage` and is passed to the Map page when that page is built.
 - The current code therefore has two visible page bodies (Compass and Map). The approved three-page target (Satellites, Map, Compass) is not yet fully implemented.
 
 ### Current state held by `_HomePageState`
@@ -80,11 +81,11 @@ GPS readings and live display state remain in `HomePage`. The waypoint list and 
 1. `initState()` calls `_startGps()`.
 2. `_startGps()` checks whether the device location service is enabled.
 3. It checks/request location permission and returns when permission is denied or permanently denied.
-4. It listens to `Geolocator.getPositionStream()` with best accuracy and a 5-metre distance filter.
+4. It asks `GpsService` for the Geolocator position stream with best accuracy and a 5-metre distance filter.
 5. Valid latitude/longitude readings update `currentPos`.
 6. Speed is converted from metres per second to km/h for internal state; the compass display converts that value to knots.
 7. The GPS heading value updates `heading` when it is finite and non-negative.
-8. If a destination exists, the code recalculates distance to that destination using `Geolocator.distanceBetween()`.
+8. If a destination exists, the code recalculates distance through `GpsService.distanceBetween()`.
 9. The UI rebuilds from the updated state.
 
 Observed limitations in the current implementation:
@@ -99,15 +100,15 @@ Observed limitations in the current implementation:
 ### Current compass screen
 
 - Four data boxes are created from `_fields`; long-pressing a box opens the chooser for that box only.
-- The default labels are speed, distance, time, and direction.
-- Speed is shown in knots; distance is measured from the current position to `destinationPos` when a destination has been selected on the map.
-- GOTO currently opens the empty locations page; selecting a saved location as the destination is not implemented yet.
+- The default labels are speed, distance, location, and estimated arrival time.
+- Speed is shown in knots; distance and arrival time refer to the saved GOTO waypoint selected by the user.
+- GOTO opens the saved-waypoint list; tapping a saved entry selects it as the single active destination.
 - The time value is estimated from the distance to the selected destination and current speed. It is shown as unavailable when a destination or valid speed is not available.
 - Latitude and longitude are available as alternate fields.
 - Height and depth are listed as choices but the current value function returns an unavailable placeholder for both.
 - `CompassPainter` draws a circular dial with N/E/S/W, degree ticks, and a filled triangular pointer.
 
-The owner's approved future requirement is to preserve four independently configurable fields and use the selected GOTO destination for distance/ETA. Do not claim that behavior is already implemented.
+The compass retains four independently configurable fields. The selected saved GOTO destination supplies the distance and estimated arrival-time calculations.
 
 ### Current map screen
 
