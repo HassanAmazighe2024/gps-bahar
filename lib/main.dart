@@ -43,6 +43,20 @@ class GpsBaharApp extends StatelessWidget {
   }
 }
 
+class _WaypointSaveDetails {
+  const _WaypointSaveDetails({
+    required this.name,
+    required this.note,
+    required this.createdAt,
+    required this.setAsDestination,
+  });
+
+  final String name;
+  final String note;
+  final DateTime createdAt;
+  final bool setAsDestination;
+}
+
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -289,128 +303,387 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
-  Future<String?> _askWaypointName(LatLng position) async {
+  Future<_WaypointSaveDetails?> _askWaypointName(
+    LatLng position,
+  ) async {
     var nextNameIndex = waypoints.length + 1;
     while (waypoints.any(
       (waypoint) => waypoint.name == 'نقطة $nextNameIndex',
     )) {
       nextNameIndex++;
     }
-    final controller = TextEditingController(
+
+    final nameController = TextEditingController(
       text: 'نقطة $nextNameIndex',
     );
+    final noteController = TextEditingController();
+    final capturedAt = DateTime.now();
 
-    final result = await showDialog<String>(
+    String twoDigits(int value) => value.toString().padLeft(2, '0');
+    final dateText =
+        '${twoDigits(capturedAt.day)} / ${twoDigits(capturedAt.month)} / ${capturedAt.year}';
+    final timeText =
+        '${twoDigits(capturedAt.hour)}:${twoDigits(capturedAt.minute)}:${twoDigits(capturedAt.second)}';
+
+    final result = await showDialog<_WaypointSaveDetails>(
       context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.35),
       builder: (dialogContext) {
         String? validationError;
+
         return StatefulBuilder(
-          builder: (dialogContext, setDialogState) => AlertDialog(
-            backgroundColor: Colors.white,
-            surfaceTintColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-            title: const Text(
-              'حفظ الموقع',
-              textAlign: TextAlign.right,
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  controller: controller,
-                  autofocus: true,
-                  maxLength: 35,
-                  textDirection: TextDirection.rtl,
-                  decoration: InputDecoration(
-                    labelText: 'اسم الموقع',
-                    errorText: validationError,
-                    counterText: '',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
+          builder: (dialogContext, setDialogState) => Directionality(
+            textDirection: TextDirection.rtl,
+            child: Dialog(
+              backgroundColor: Colors.white,
+              insetPadding: const EdgeInsets.symmetric(horizontal: 22),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Stack(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight:
+                            MediaQuery.sizeOf(dialogContext).height * 0.82,
+                      ),
+                      child: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 62,
+                              height: 62,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFFDDE3E8),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.flag,
+                                size: 32,
+                                color: Color(0xFF2F3A44),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            TextField(
+                              controller: nameController,
+                              autofocus: true,
+                              maxLength: 35,
+                              textAlign: TextAlign.center,
+                              textDirection: TextDirection.rtl,
+                              decoration: InputDecoration(
+                                hintText: 'اسم الموقع',
+                                errorText: validationError,
+                                counterText: '',
+                                filled: true,
+                                fillColor: const Color(0xFFF2F2F2),
+                                border: const OutlineInputBorder(
+                                  borderRadius:
+                                      BorderRadius.all(Radius.circular(14)),
+                                  borderSide: BorderSide.none,
+                                ),
+                                enabledBorder: const OutlineInputBorder(
+                                  borderRadius:
+                                      BorderRadius.all(Radius.circular(14)),
+                                  borderSide: BorderSide.none,
+                                ),
+                                focusedBorder: const OutlineInputBorder(
+                                  borderRadius:
+                                      BorderRadius.all(Radius.circular(14)),
+                                  borderSide: BorderSide.none,
+                                ),
+                              ),
+                              style: const TextStyle(
+                                fontSize: 19,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: -0.5,
+                                height: 0.9,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Container(
+                              width: double.infinity,
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF2F2F2),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Directionality(
+                                textDirection: TextDirection.ltr,
+                                child: Column(
+                                  children: [
+                                    Text(
+                                      formatCoordinateDdmm(
+                                        position.latitude,
+                                        latitude: true,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: -0.5,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      formatCoordinateDdmm(
+                                        position.longitude,
+                                        latitude: false,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: -0.5,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Container(
+                              width: double.infinity,
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF2F2F2),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Column(
+                                children: [
+                                  Text(
+                                    dateText,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: -0.5,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    timeText,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: -0.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            TextField(
+                              controller: noteController,
+                              textAlign: TextAlign.center,
+                              textDirection: TextDirection.rtl,
+                              maxLines: 2,
+                              maxLength: 120,
+                              decoration: const InputDecoration(
+                                hintText: 'ملاحظة...',
+                                counterText: '',
+                                filled: true,
+                                fillColor: Color(0xFFF2F2F2),
+                                border: OutlineInputBorder(
+                                  borderRadius:
+                                      BorderRadius.all(Radius.circular(14)),
+                                  borderSide: BorderSide.none,
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius:
+                                      BorderRadius.all(Radius.circular(14)),
+                                  borderSide: BorderSide.none,
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius:
+                                      BorderRadius.all(Radius.circular(14)),
+                                  borderSide: BorderSide.none,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: SizedBox(
+                                    height: 52,
+                                    child: ElevatedButton(
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor:
+                                            const Color(0xFF7A8A99),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                        ),
+                                      ),
+                                      onPressed: () {
+                                        final name =
+                                            nameController.text.trim();
+                                        if (name.isEmpty) {
+                                          setDialogState(() {
+                                            validationError =
+                                                'اكتب اسماً للموقع';
+                                          });
+                                          return;
+                                        }
+                                        Navigator.of(dialogContext).pop(
+                                          _WaypointSaveDetails(
+                                            name: name,
+                                            note: noteController.text.trim(),
+                                            createdAt: capturedAt,
+                                            setAsDestination: true,
+                                          ),
+                                        );
+                                      },
+                                      child: const Text(
+                                        'الذهاب إلى',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 17,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: SizedBox(
+                                    height: 52,
+                                    child: ElevatedButton(
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor:
+                                            const Color(0xFF2F3A44),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                        ),
+                                      ),
+                                      onPressed: () {
+                                        final name =
+                                            nameController.text.trim();
+                                        if (name.isEmpty) {
+                                          setDialogState(() {
+                                            validationError =
+                                                'اكتب اسماً للموقع';
+                                          });
+                                          return;
+                                        }
+                                        Navigator.of(dialogContext).pop(
+                                          _WaypointSaveDetails(
+                                            name: name,
+                                            note: noteController.text.trim(),
+                                            createdAt: capturedAt,
+                                            setAsDestination: false,
+                                          ),
+                                        );
+                                      },
+                                      child: const Text(
+                                        'ENTER',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 17,
+                                          fontWeight: FontWeight.w900,
+                                          letterSpacing: 1,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 9,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF2F2F2),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.grey.shade300),
-                  ),
-                  child: Text(
-                    '${formatCoordinateDdmm(position.latitude, latitude: true)}\n'
-                    '${formatCoordinateDdmm(position.longitude, latitude: false)}',
-                    textDirection: TextDirection.ltr,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF2F3A44),
-                      height: 1.35,
+                  Positioned(
+                    top: 8,
+                    left: 8,
+                    child: GestureDetector(
+                      onTap: () => Navigator.pop(dialogContext),
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF8E1F1F),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.close,
+                          size: 22,
+                          weight: 900,
+                          color: Colors.white,
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: const Text('إلغاء'),
-              ),
-              FilledButton(
-                onPressed: () {
-                  final name = controller.text.trim();
-                  if (name.isEmpty) {
-                    setDialogState(
-                      () => validationError = 'اكتب اسماً للموقع',
-                    );
-                    return;
-                  }
-                  Navigator.of(dialogContext).pop(name);
-                },
-                child: const Text('حفظ'),
-              ),
-            ],
           ),
         );
       },
     );
 
-    controller.dispose();
+    nameController.dispose();
+    noteController.dispose();
     return result;
   }
 
   Future<void> _saveWaypoint(LatLng position) async {
     await _waypointsReady;
     if (!mounted) return;
-    final name = await _askWaypointName(position);
-    if (name == null || !mounted) return;
+    final details = await _askWaypointName(position);
+    if (details == null || !mounted) return;
 
     final waypoint = Waypoint(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
-      name: name,
+      name: details.name,
       latitude: position.latitude,
       longitude: position.longitude,
+      note: details.note,
+      createdAt: details.createdAt,
     );
     final updatedWaypoints = List<Waypoint>.of(waypoints)..add(waypoint);
+    final updatedDestinationId =
+        details.setAsDestination ? waypoint.id : _selectedWaypointId;
 
     try {
       await _pointsService.save(
         waypoints: updatedWaypoints,
-        selectedDestinationId: _selectedWaypointId,
+        selectedDestinationId: updatedDestinationId,
       );
       if (!mounted) return;
-      setState(() => waypoints = updatedWaypoints);
+
+      setState(() {
+        waypoints = updatedWaypoints;
+        if (details.setAsDestination) {
+          _selectedWaypointId = waypoint.id;
+          destinationPos = position;
+          distanceToDestination = currentPos == null
+              ? 0
+              : _gpsService.distanceBetween(
+                  startLatitude: currentPos!.latitude,
+                  startLongitude: currentPos!.longitude,
+                  endLatitude: position.latitude,
+                  endLongitude: position.longitude,
+                );
+        }
+      });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تم حفظ الموقع: $name')),
+        SnackBar(
+          content: Text(
+            details.setAsDestination
+                ? 'تم حفظ الموقع وتعيينه كوجهة: ${details.name}'
+                : 'تم حفظ الموقع: ${details.name}',
+          ),
+        ),
       );
     } catch (error, stackTrace) {
       debugPrint('Unable to save waypoint: $error');
