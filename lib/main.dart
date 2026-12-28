@@ -73,7 +73,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         if (mounted &&
             _appIsActive &&
             _showCompass &&
-            _fields.contains('وقت الوصول')) {
+            (_fields.contains('وقت الوصول') || _fields.contains('الوقت'))) {
           setState(() {});
         }
       },
@@ -272,6 +272,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         : '${duration.inMinutes} min';
   }
 
+  String _phoneTime() {
+    final now = DateTime.now();
+    return '${now.hour.toString().padLeft(2, '0')}:'
+        '${now.minute.toString().padLeft(2, '0')}';
+  }
+
   String _arrivalTime() {
     if (destinationPos == null ||
         !speed.isFinite ||
@@ -301,6 +307,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             : '${(distanceToDestination / 1852).toStringAsFixed(2)} nm';
       case 'الاتجاه':
         return currentPos == null ? '—' : '${heading.toStringAsFixed(0)}°';
+      case 'الوقت':
+        return _phoneTime();
       case 'وقت الوصول':
         return _arrivalTime();
       case 'الموقع':
