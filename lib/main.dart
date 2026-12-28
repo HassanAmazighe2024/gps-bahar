@@ -315,9 +315,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         if (currentPos == null) return '—';
         return '${formatCoordinateDdmm(currentPos!.latitude, latitude: true)}\n'
             '${formatCoordinateDdmm(currentPos!.longitude, latitude: false)}';
-      // Keep the existing map screen's optional duration field unchanged.
-      case 'الوقت':
-        return _etaToDestination();
       case 'خط العرض':
         return currentPos == null
             ? '—'
@@ -332,6 +329,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       default:
         return '—';
     }
+  }
+
+  // The map's "الوقت" field displays the remaining journey duration.
+  // The compass uses "الوقت" for the phone's local clock.
+  String _mapFieldValue(String field) {
+    if (field == 'الوقت') return _etaToDestination();
+    return _fieldValue(field);
   }
 
   void _setDestination(LatLng position) {
@@ -401,7 +405,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       destinationPos: destinationPos,
       points: points,
       heading: heading,
-      valueForField: _fieldValue,
+      valueForField: _mapFieldValue,
       onMapTap: _setDestination,
       onPage: () => setState(() => _showCompass = true),
       onMenu: _openGeneralPage,
