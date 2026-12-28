@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'menu_detail_page.dart';
 import 'menu_list_page.dart';
 
 class DataPage extends StatelessWidget {
