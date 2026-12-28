@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../utils/coordinate_formatter.dart';
+
 class CompassPage extends StatefulWidget {
   const CompassPage({
     super.key,
@@ -40,8 +42,13 @@ class CompassPage extends StatefulWidget {
 class _CompassPageState extends State<CompassPage>
     with TickerProviderStateMixin, WidgetsBindingObserver {
   static const _options = [
-    'السرعة', 'المسافة', 'الاتجاه', 'الوقت',
-    'خط العرض', 'خط الطول', 'الارتفاع', 'العمق',
+    'السرعة',
+    'المسافة',
+    'الاتجاه',
+    'الموقع',
+    'وقت الوصول',
+    'الارتفاع',
+    'العمق',
   ];
   static const _frameInterval = Duration(microseconds: 33333);
   static const _settleThreshold = 0.15;
@@ -123,21 +130,57 @@ class _CompassPageState extends State<CompassPage>
       context: context,
       backgroundColor: Colors.white,
       builder: (sheetContext) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 18, 20, 10),
-              child: Text('اختر المعلومة',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            ),
-            ..._options.map((option) => ListTile(
-              title: Text(option, textAlign: TextAlign.right),
-              trailing: widget.fields[index] == option
-                  ? const Icon(Icons.check, color: Colors.teal) : null,
-              onTap: () => Navigator.pop(sheetContext, option),
-            )),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 16, 12, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(bottom: 12),
+                child: Text(
+                  'اختر المعلومة',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+              ),
+              GridView.count(
+                crossAxisCount: 2,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 8,
+                childAspectRatio: 2.8,
+                children: _options.map((option) {
+                  final isSelected = widget.fields[index] == option;
+                  return Material(
+                    color: isSelected
+                        ? const Color(0xFFDDE3E8)
+                        : const Color(0xFFF2F2F2),
+                    borderRadius: BorderRadius.circular(10),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () => Navigator.pop(sheetContext, option),
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: Text(
+                            option,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: isSelected
+                                  ? const Color(0xFF2F3A44)
+                                  : Colors.black87,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
         ),
       ),
     );
