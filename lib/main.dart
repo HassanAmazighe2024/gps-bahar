@@ -290,8 +290,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Future<String?> _askWaypointName(LatLng position) async {
+    var nextNameIndex = waypoints.length + 1;
+    while (waypoints.any((waypoint) => waypoint.name == 'نقطة $nextNameIndex')) {
+      nextNameIndex++;
+    }
     final controller = TextEditingController(
-      text: 'نقطة ${waypoints.length + 1}',
+      text: 'نقطة $nextNameIndex',
     );
 
     final result = await showDialog<String>(
@@ -476,8 +480,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'السرعة':
         return '${(speed * 0.539957).toStringAsFixed(1)} kn';
       case 'المسافة':
-        return destinationPos == null
-            || currentPos == null
+        return destinationPos == null || currentPos == null
             ? '—'
             : '${(distanceToDestination / 1852).toStringAsFixed(2)} nm';
       case 'الاتجاه':
