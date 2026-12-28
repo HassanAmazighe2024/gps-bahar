@@ -18,7 +18,7 @@ class MapPage extends StatefulWidget {
     required this.onMapTap,
     required this.onPage,
     required this.onMenu,
-    required this.onEnter,
+    required this.onGoto,
     required this.onMark,
     required this.onMyLocation,
   });
@@ -32,7 +32,7 @@ class MapPage extends StatefulWidget {
   final void Function(LatLng position) onMapTap;
   final VoidCallback onPage;
   final VoidCallback onMenu;
-  final VoidCallback onEnter;
+  final VoidCallback onGoto;
   final VoidCallback onMark;
   final VoidCallback onMyLocation;
 
@@ -389,7 +389,7 @@ class _MapPageState extends State<MapPage> {
                   children: [
                     Expanded(child: _btn('PAGE', Icons.layers_outlined, widget.onPage)),
                     Expanded(child: _btn('MENU', Icons.menu, widget.onMenu)),
-                    Expanded(child: _btn('ENTER', Icons.check, widget.onEnter)),
+                    Expanded(child: _btn('GOTO', Icons.place_outlined, widget.onGoto)),
                     Expanded(child: _btn('MARK', Icons.flag_outlined, widget.onMark)),
                   ],
                 ),
