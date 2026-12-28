@@ -672,3 +672,20 @@ build/app/outputs/flutter-apk/app-release.apk
 ### التحقق
 - لم يتم تشغيل Flutter محلياً في بيئة التحرير.
 - يجب تشغيل GitHub Actions بعد الدمج للتأكد من أن `flutter analyze` ينتهي بنجاح؛ لا يُسجل نجاح الفحص قبل ظهور نتيجة Actions فعلية.
+
+
+## 26. معالجة ملاحظات withOpacity في flutter analyze — 2026-12-28
+
+### ما ظهر في تشغيل GitHub Actions
+- بعد إصلاح اختبار Flutter الافتراضي واعتماد flutter_lints، اختفت أخطاء التحليل السابقة.
+- أظهر التشغيل رقم 52383636200 أن التحليل بقي يفشل بسبب أربع ملاحظات `deprecated_member_use`، كلها لاستدعاء `withOpacity` في شاشتي Compass وMap.
+- نجحت خطوة `flutter build apk --release` قبل تشغيل التحليل.
+
+### التغيير
+- في Compass: تغيير ظل الزر من `withOpacity(0.12)` إلى `withValues(alpha: 0.12)`.
+- في Map: تغيير شفافية بطاقة الإحداثيات (0.9)، وزر موقعي (0.95)، وظل الزر (0.12) إلى `withValues(alpha: ...)`.
+- بقيت قيم الشفافية نفسها، لذلك لا يتغير المظهر المقصود.
+
+### التحقق
+- لم يتم تشغيل Flutter محلياً.
+- يلزم التحقق من تشغيل GitHub Actions بعد دمج هذا الإصلاح؛ لا تسجل نتيجة Analyze ناجحة قبل ظهور نتيجة فعلية.

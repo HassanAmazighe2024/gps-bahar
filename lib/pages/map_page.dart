@@ -171,7 +171,7 @@ class _MapPageState extends State<MapPage> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.9),
+        color: Colors.white.withValues(alpha: 0.9),
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: Colors.grey.shade300),
       ),
@@ -346,7 +346,7 @@ class _MapPageState extends State<MapPage> {
                                   width: 42,
                                   height: 42,
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.95),
+                                    color: Colors.white.withValues(alpha: 0.95),
                                     borderRadius: BorderRadius.circular(8),
                                     border: Border.all(
                                       color: Colors.grey.shade300,
@@ -411,7 +411,7 @@ class _MapPageState extends State<MapPage> {
           backgroundColor: const Color(0xFFDDE3E8),
           foregroundColor: const Color(0xFF2F3A44),
           elevation: 2,
-          shadowColor: Colors.black.withOpacity(0.12),
+          shadowColor: Colors.black.withValues(alpha: 0.12),
           padding: EdgeInsets.zero,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
