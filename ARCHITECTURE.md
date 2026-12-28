@@ -154,7 +154,7 @@ Explicitly excluded by the owner: Routes, Meter, Highway, and Track Back.
 
 ## 7. Build workflow
 
-The current `.github/workflows/build.yml`:
+The current `.github/workflows/build.yml` runs for pushes to `main`, pull requests targeting `main`, and manual dispatch:
 1. Checks out the repository.
 2. Sets up Java 17.
 3. Installs Flutter 3.27.4 stable.
