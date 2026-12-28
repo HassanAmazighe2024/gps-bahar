@@ -9,6 +9,7 @@ import 'pages/compass_page.dart';
 import 'pages/general_page.dart';
 import 'pages/locations_page.dart';
 import 'pages/map_page.dart';
+import 'utils/coordinate_formatter.dart';
 
 void main() {
   FlutterError.onError = (details) {
@@ -59,12 +60,24 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   double heading = 0;
   double distanceToDestination = 0;
   bool _showCompass = true;
+  Timer? _arrivalTimeRefreshTimer;
 
-  final List<String> _fields = ['السرعة', 'المسافة', 'الوقت', 'الاتجاه'];
+  final List<String> _fields = ['السرعة', 'المسافة', 'الموقع', 'وقت الوصول'];
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _arrivalTimeRefreshTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) {
+        if (mounted &&
+            _appIsActive &&
+            _showCompass &&
+            _fields.contains('وقت الوصول')) {
+          setState(() {});
+        }
+      },
+    );
     _startGps();
   }
 
@@ -211,6 +224,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _arrivalTimeRefreshTimer?.cancel();
     _positionSubscription?.cancel();
     _positionSubscription = null;
     mapController.dispose();
@@ -258,6 +272,25 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         : '${duration.inMinutes} min';
   }
 
+  String _arrivalTime() {
+    if (destinationPos == null ||
+        !speed.isFinite ||
+        speed <= 0.5 ||
+        !distanceToDestination.isFinite ||
+        distanceToDestination <= 0) {
+      return '—';
+    }
+
+    final seconds = distanceToDestination / (speed / 3.6);
+    if (!seconds.isFinite || seconds < 0) return '—';
+
+    // DateTime.now() uses the phone's local clock, not a GPS timestamp.
+    final arrival = DateTime.now().add(Duration(seconds: seconds.round()));
+    final hours = arrival.hour.toString().padLeft(2, '0');
+    final minutes = arrival.minute.toString().padLeft(2, '0');
+    return '$hours:$minutes';
+  }
+
   String _fieldValue(String field) {
     switch (field) {
       case 'السرعة':
@@ -268,6 +301,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             : '${(distanceToDestination / 1852).toStringAsFixed(2)} nm';
       case 'الاتجاه':
         return currentPos == null ? '—' : '${heading.toStringAsFixed(0)}°';
+      case 'وقت الوصول':
+        return _arrivalTime();
+      case 'الموقع':
+        if (currentPos == null) return '—';
+        return '${formatCoordinateDdmm(currentPos!.latitude, latitude: true)}\n'
+            '${formatCoordinateDdmm(currentPos!.longitude, latitude: false)}';
+      // Keep the existing map screen's optional duration field unchanged.
       case 'الوقت':
         return _etaToDestination();
       case 'خط العرض':
