@@ -4,6 +4,7 @@ import 'dart:ui' show PlatformDispatcher;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:heading_sensor/heading_sensor.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 import 'pages/compass_page.dart';
 import 'pages/map_page.dart';
@@ -46,6 +47,7 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   final MapController mapController = MapController();
   StreamSubscription<Position>? _positionSubscription;
+  StreamSubscription<HeadingEvent>? _headingSubscription;
   bool _gpsStarting = false;
   bool _appIsActive = true;
   int _gpsLifecycleGeneration = 0;
@@ -56,6 +58,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   List<Marker> points = [];
   double speed = 0;
   double heading = 0;
+  double compassHeading = 0;
+  double _phoneHeading = 0;
+  bool _phoneHeadingAvailable = false;
+  bool _gpsCogAvailable = false;
+  bool _useGpsCogForCompass = false;
   double distanceToStart = 0;
   double distanceToDestination = 0;
   bool _showCompass = true;
@@ -78,6 +85,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _startGps();
+    _startCompassSensor();
   }
 
   @override
@@ -87,10 +95,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (_positionSubscription == null) {
         unawaited(_startGps());
       }
+      if (_headingSubscription == null) {
+        unawaited(_startCompassSensor());
+      }
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       _appIsActive = false;
       unawaited(_stopGps());
+      unawaited(_stopCompassSensor());
     }
   }
 
@@ -162,7 +174,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             speed = p.speed.isFinite && p.speed > 0 ? p.speed * 3.6 : 0;
             if (p.heading.isFinite && p.heading >= 0) {
               heading = p.heading % 360;
+              _gpsCogAvailable = p.speed.isFinite &&
+                  p.speed * 1.943844 > 1.0;
+            } else {
+              _gpsCogAvailable = false;
             }
+            _selectCompassHeading();
             if (startPos != null) {
               distanceToStart = Geolocator.distanceBetween(
                 p.latitude,
@@ -213,6 +230,72 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _startCompassSensor() async {
+    if (defaultTargetPlatform != TargetPlatform.android ||
+        !mounted ||
+        !_appIsActive ||
+        _headingSubscription != null) {
+      return;
+    }
+    try {
+      if (!await HeadingSensor.isAvailable()) return;
+      if (!mounted || !_appIsActive) return;
+      _headingSubscription = HeadingSensor.events(
+        rate: SensorRate.ui,
+        smoothing: const HeadingSmoothing.native(0.15),
+      ).listen(
+        (event) {
+          if (!mounted ||
+              !event.heading.isFinite ||
+              event.accuracy == HeadingAccuracy.unreliable) {
+            return;
+          }
+          setState(() {
+            _phoneHeading = event.heading % 360;
+            _phoneHeadingAvailable = true;
+            _selectCompassHeading();
+          });
+        },
+        onError: (Object error) {
+          debugPrint('Compass sensor stream error: $error');
+          _headingSubscription = null;
+        },
+        onDone: () => _headingSubscription = null,
+      );
+    } catch (error, stackTrace) {
+      debugPrint('Unable to start compass sensor: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+
+  Future<void> _stopCompassSensor() async {
+    final subscription = _headingSubscription;
+    _headingSubscription = null;
+    await subscription?.cancel();
+  }
+
+  void _selectCompassHeading() {
+    final speedKnots = speed * 0.539957;
+    if (speedKnots < 0.5) {
+      _useGpsCogForCompass = false;
+    } else if (speedKnots > 1.0) {
+      _useGpsCogForCompass = _gpsCogAvailable;
+    } else if (_useGpsCogForCompass && !_gpsCogAvailable) {
+      _useGpsCogForCompass = false;
+    }
+
+    compassHeading = _useGpsCogForCompass
+        ? heading
+        : (_phoneHeadingAvailable ? _phoneHeading : heading);
+  }
+
+  String _compassFieldValue(String field) {
+    if (field == 'الاتجاه') {
+      return currentPos == null ? '—' : '${compassHeading.toStringAsFixed(0)}°';
+    }
+    return _fieldValue(field);
+  }
+
   Future<void> _onGpsStatusTap() async {
     final permission = await Geolocator.checkPermission();
     if (!mounted) return;
@@ -233,6 +316,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _positionSubscription?.cancel();
     _positionSubscription = null;
+    _headingSubscription?.cancel();
+    _headingSubscription = null;
     mapController.dispose();
     super.dispose();
   }
@@ -499,12 +584,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Widget _buildCompassBody() {
     return CompassPage(
-      heading: heading,
+      heading: compassHeading,
       currentLatitude: currentPos?.latitude,
       currentLongitude: currentPos?.longitude,
       gpsStatus: _gpsStatus,
       fields: _fields,
-      valueForField: _fieldValue,
+      valueForField: _compassFieldValue,
       onFieldChanged: (index, value) =>
           setState(() => _fields[index] = value),
       onGpsStatusTap: _onGpsStatusTap,
