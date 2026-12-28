@@ -98,7 +98,7 @@ Observed limitations in the current implementation:
 - The default labels are speed, distance, time, and direction.
 - Speed is shown in knots; distance is measured from the current position to `destinationPos` when a destination has been selected on the map.
 - GOTO currently opens the empty locations page; selecting a saved location as the destination is not implemented yet.
-- The time value is estimated from the distance to the start and current speed. It is shown as unavailable when the required start/speed conditions are not met.
+- The time value is estimated from the distance to the selected destination and current speed. It is shown as unavailable when a destination or valid speed is not available.
 - Latitude and longitude are available as alternate fields.
 - Height and depth are listed as choices but the current value function returns an unavailable placeholder for both.
 - `CompassPainter` draws a circular dial with N/E/S/W, degree ticks, and a filled triangular pointer.
@@ -140,7 +140,7 @@ Explicitly excluded by the owner: Routes, Meter, Highway, and Track Back.
 
 - Coordinates use latitude and longitude; validate them before display, storage, export, or calculations.
 - Keep units explicit: metres, kilometres per hour, knots, nautical miles, and degrees must not be mixed.
-- An ETA/TTG is only an estimate and must use a real selected destination and valid speed. Do not calculate it from the start point unless that is explicitly the selected destination.
+- An ETA/TTG is only an estimate and must use a real selected destination and valid speed. Do not calculate it unless a destination has been selected.
 - A GPS course value is not proof of the boat's bow heading.
 - OpenStreetMap street/map tiles must not be represented as official nautical charts or bathymetry.
 - A straight line between two coordinates is only a visual reference; it does not avoid land, reefs, hazards, traffic, weather, or restricted zones.
