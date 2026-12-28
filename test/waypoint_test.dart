@@ -4,7 +4,7 @@ import 'package:gps_bahar/models/waypoint.dart';
 void main() {
   group('Waypoint JSON', () {
     test('round-trips a named coordinate with its note and creation time', () {
-      const waypoint = Waypoint(
+      final waypoint = Waypoint(
         id: 'spot-1',
         name: 'مكان الصيد',
         latitude: 23.7136,
