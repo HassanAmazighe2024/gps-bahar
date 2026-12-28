@@ -10,6 +10,7 @@ import 'pages/general_page.dart';
 import 'pages/locations_page.dart';
 import 'pages/map_page.dart';
 import 'utils/coordinate_formatter.dart';
+import 'utils/navigation_utils.dart';
 
 void main() {
   FlutterError.onError = (details) {
@@ -259,44 +260,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
-  String _etaToDestination() {
-    if (destinationPos == null || speed <= 0.5 || distanceToDestination <= 0) {
-      return '—';
-    }
-    final seconds = distanceToDestination / (speed / 3.6);
-    final duration = Duration(seconds: seconds.round());
-    final hours = duration.inHours;
-    final minutes = duration.inMinutes.remainder(60);
-    return hours > 0
-        ? '${hours.toString().padLeft(2, '0')}:${minutes.toString().padLeft(2, '0')}'
-        : '${duration.inMinutes} min';
-  }
-
-  String _phoneTime() {
-    final now = DateTime.now();
-    return '${now.hour.toString().padLeft(2, '0')}:'
-        '${now.minute.toString().padLeft(2, '0')}';
-  }
-
-  String _arrivalTime() {
-    if (destinationPos == null ||
-        !speed.isFinite ||
-        speed <= 0.5 ||
-        !distanceToDestination.isFinite ||
-        distanceToDestination <= 0) {
-      return '—';
-    }
-
-    final seconds = distanceToDestination / (speed / 3.6);
-    if (!seconds.isFinite || seconds < 0) return '—';
-
-    // DateTime.now() uses the phone's local clock, not a GPS timestamp.
-    final arrival = DateTime.now().add(Duration(seconds: seconds.round()));
-    final hours = arrival.hour.toString().padLeft(2, '0');
-    final minutes = arrival.minute.toString().padLeft(2, '0');
-    return '$hours:$minutes';
-  }
-
   String _fieldValue(String field) {
     switch (field) {
       case 'السرعة':
@@ -308,9 +271,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'الاتجاه':
         return currentPos == null ? '—' : '${heading.toStringAsFixed(0)}°';
       case 'الوقت':
-        return _phoneTime();
+        return NavigationUtils.formatPhoneTime(DateTime.now());
       case 'وقت الوصول':
-        return _arrivalTime();
+        return NavigationUtils.formatArrivalTime(
+          hasDestination: destinationPos != null,
+          speedKmh: speed,
+          distanceMeters: distanceToDestination,
+          now: DateTime.now(),
+        );
       case 'الموقع':
         if (currentPos == null) return '—';
         return '${formatCoordinateDdmm(currentPos!.latitude, latitude: true)}\n'
@@ -334,7 +302,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   // The map's "الوقت" field displays the remaining journey duration.
   // The compass uses "الوقت" for the phone's local clock.
   String _mapFieldValue(String field) {
-    if (field == 'الوقت') return _etaToDestination();
+    if (field == 'الوقت') {
+      return NavigationUtils.formatRemainingDuration(
+        hasDestination: destinationPos != null,
+        speedKmh: speed,
+        distanceMeters: distanceToDestination,
+      );
+    }
     return _fieldValue(field);
   }
 
