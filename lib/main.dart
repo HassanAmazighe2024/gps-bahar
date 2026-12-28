@@ -9,6 +9,7 @@ import 'pages/compass_page.dart';
 import 'pages/general_page.dart';
 import 'pages/locations_page.dart';
 import 'pages/map_page.dart';
+import 'services/gps_service.dart';
 import 'utils/coordinate_formatter.dart';
 import 'utils/navigation_utils.dart';
 
@@ -49,6 +50,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   final MapController mapController = MapController();
+  final GpsService _gpsService = GpsService();
   StreamSubscription<Position>? _positionSubscription;
   bool _gpsStarting = false;
   bool _appIsActive = true;
@@ -118,10 +120,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _gpsStarting = true;
     final generation = _gpsLifecycleGeneration;
     try {
-      var permission = await Geolocator.checkPermission();
+      var permission = await _gpsService.checkPermission();
       if (!_isGpsStartCurrent(generation)) return;
       if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
+        permission = await _gpsService.requestPermission();
       }
       if (!_isGpsStartCurrent(generation)) return;
 
@@ -134,7 +136,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         return;
       }
 
-      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      final serviceEnabled = await _gpsService.isLocationServiceEnabled();
       if (!_isGpsStartCurrent(generation)) return;
       if (!serviceEnabled) {
         setState(() => _gpsStatus = 'شغّل GPS من إعدادات الهاتف');
@@ -142,12 +144,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       }
 
       setState(() => _gpsStatus = 'في انتظار إشارة GPS');
-      _positionSubscription = Geolocator.getPositionStream(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.best,
-          distanceFilter: 5,
-        ),
-      ).listen(
+      _positionSubscription = _gpsService.getPositionStream().listen(
         (Position p) {
           if (!_isGpsStartCurrent(generation)) return;
           if (!p.latitude.isFinite ||
@@ -166,11 +163,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               heading = p.heading % 360;
             }
             if (destinationPos != null) {
-              distanceToDestination = Geolocator.distanceBetween(
-                p.latitude,
-                p.longitude,
-                destinationPos!.latitude,
-                destinationPos!.longitude,
+              distanceToDestination = _gpsService.distanceBetween(
+                startLatitude: p.latitude,
+                startLongitude: p.longitude,
+                endLatitude: destinationPos!.latitude,
+                endLongitude: destinationPos!.longitude,
               );
             }
           });
@@ -208,15 +205,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Future<void> _onGpsStatusTap() async {
-    final permission = await Geolocator.checkPermission();
+    final permission = await _gpsService.checkPermission();
     if (!mounted) return;
     if (permission == LocationPermission.deniedForever) {
-      await Geolocator.openAppSettings();
+      await _gpsService.openAppSettings();
       return;
     }
-    final enabled = await Geolocator.isLocationServiceEnabled();
+    final enabled = await _gpsService.isLocationServiceEnabled();
     if (!enabled) {
-      await Geolocator.openLocationSettings();
+      await _gpsService.openLocationSettings();
       return;
     }
     await _startGps();
@@ -316,11 +313,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     setState(() {
       destinationPos = position;
       if (currentPos != null) {
-        distanceToDestination = Geolocator.distanceBetween(
-          currentPos!.latitude,
-          currentPos!.longitude,
-          position.latitude,
-          position.longitude,
+        distanceToDestination = _gpsService.distanceBetween(
+          startLatitude: currentPos!.latitude,
+          startLongitude: currentPos!.longitude,
+          endLatitude: position.latitude,
+          endLongitude: position.longitude,
         );
       }
     });
