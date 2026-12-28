@@ -291,7 +291,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Future<String?> _askWaypointName(LatLng position) async {
     var nextNameIndex = waypoints.length + 1;
-    while (waypoints.any((waypoint) => waypoint.name == 'نقطة $nextNameIndex')) {
+    while (waypoints.any(
+      (waypoint) => waypoint.name == 'نقطة $nextNameIndex',
+    )) {
       nextNameIndex++;
     }
     final controller = TextEditingController(
