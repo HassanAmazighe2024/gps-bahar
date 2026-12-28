@@ -1,10 +1,10 @@
 # GPS Bahar — Architecture and Current Implementation
 
-> Verified against the repository's `main` branch on 2026-12-24. This document distinguishes the code that exists today from the owner's approved target design. Re-check the files and latest commit before relying on this snapshot.
+> Verified against the working branch on 2026-12-28. This document distinguishes the code that exists today from the owner's approved target design. Re-check the files and latest commit before relying on this snapshot.
 
 ## 1. Purpose
 
-GPS Bahar is an early Flutter application for viewing the phone's GPS position, speed and course, displaying an online map, and marking a starting point or fishing points. It is intended to evolve into a simple marine-oriented tool for fishers.
+GPS Bahar is an early Flutter application for viewing the phone's GPS position, speed and course, displaying an online map, and marking fishing points or selecting a destination on the map. It is intended to evolve into a simple marine-oriented tool for fishers.
 
 It is not currently a certified navigation system, does not calculate a safe route, and must not be used as the sole source for navigation or safety decisions at sea.
 
@@ -14,8 +14,9 @@ The repository is deliberately small at this stage:
 
 | Path | Current responsibility |
 |---|---|
-| `lib/main.dart` | App entry point, HomePage, shared GPS/navigation state, the MENU sheet, and switching between the active compass and map screens. |
-| `lib/pages/general_page.dart` | General dashboard opened from MENU; routes to app sections or back to the live compass/map. |
+| `lib/main.dart` | App entry point, HomePage, shared GPS/navigation state, direct MENU-to-dashboard navigation, and GOTO routing. |
+| `lib/pages/general_page.dart` | General dashboard opened directly from MENU; routes to app sections or back to the live compass/map. |
+| `lib/pages/locations_page.dart` | Empty GOTO placeholder page for locations to be added later. |
 | `lib/pages/compass_page.dart`, `lib/pages/map_page.dart` | Existing live compass and map screens. |
 | `lib/pages/settings_page.dart`, `data_page.dart`, `calendar_page.dart`, `system_info_page.dart` | Separate top-level dashboard sections. |
 | `lib/pages/menu_list_page.dart`, `menu_detail_page.dart` | Shared presentation for the secondary section lists and their current placeholder detail pages. |
@@ -51,6 +52,8 @@ The Dart SDK constraint is `>=3.0.0 <4.0.0`. The current GitHub Actions workflow
 - `GpsBaharApp` creates a `MaterialApp` and opens `HomePage`.
 - `HomePage` is a single `StatefulWidget`; most application behavior currently lives in `_HomePageState`.
 - Navigation between the compass and map is controlled by the boolean `_showCompass`.
+- Pressing MENU on either live screen opens `GeneralPage` directly; there is no intermediate bottom sheet.
+- Pressing GOTO opens `LocationsPage`, which is currently an empty placeholder for the future saved-locations list.
 - Only the active page body is built: Compass or Map. The map controller is recreated when opening the map so a disposed map view is not reused.
 - The current code therefore has two visible page bodies (Compass and Map). The approved three-page target (Satellites, Map, Compass) is not yet fully implemented.
 
@@ -58,15 +61,15 @@ The Dart SDK constraint is `>=3.0.0 <4.0.0`. The current GitHub Actions workflow
 
 The main in-memory state includes:
 - `currentPos`: most recently accepted GPS coordinates.
-- `startPos`: starting coordinate selected during the current app session.
-- `points`: a list of map markers for the start and manually marked fishing points.
+- `points`: a list of map markers added with MARK during the current app session.
+- `destinationPos`: the currently selected destination, which can be chosen by tapping the map.
+- `distanceToDestination`: distance from the latest position to the selected destination, in metres.
 - `speed`: current speed converted from metres per second to kilometres per hour.
 - `heading`: value received from the GPS position's heading field, normalized to 0–359 degrees.
-- `distanceToStart`: distance from the latest position to `startPos`, in metres.
 - `_fields` and `_options`: labels shown in the four compass data boxes and the current choices offered by the UI.
 - `mapController`: controller used to move the map.
 
-These values are held in widget state, not in a persistent local database. Closing or restarting the app can lose the start point and markers.
+These values are held in widget state, not in a persistent local database. Closing or restarting the app can lose the selected destination and markers.
 
 ### GPS data flow
 
@@ -77,7 +80,7 @@ These values are held in widget state, not in a persistent local database. Closi
 5. Valid latitude/longitude readings update `currentPos`.
 6. Speed is converted from metres per second to km/h for internal state; the compass display converts that value to knots.
 7. The GPS heading value updates `heading` when it is finite and non-negative.
-8. If a start point exists, the code recalculates distance to that start point using `Geolocator.distanceBetween()`.
+8. If a destination exists, the code recalculates distance to that destination using `Geolocator.distanceBetween()`.
 9. The UI rebuilds from the updated state.
 
 Observed limitations in the current implementation:
@@ -93,7 +96,8 @@ Observed limitations in the current implementation:
 
 - Four data boxes are created from `_fields`; long-pressing a box opens the chooser for that box only.
 - The default labels are speed, distance, time, and direction.
-- Speed is shown in knots; distance is currently measured from the current position to `startPos`, not to an independently selected GOTO waypoint.
+- Speed is shown in knots; distance is measured from the current position to `destinationPos` when a destination has been selected on the map.
+- GOTO currently opens the empty locations page; selecting a saved location as the destination is not implemented yet.
 - The time value is estimated from the distance to the start and current speed. It is shown as unavailable when the required start/speed conditions are not met.
 - Latitude and longitude are available as alternate fields.
 - Height and depth are listed as choices but the current value function returns an unavailable placeholder for both.
@@ -106,15 +110,15 @@ The owner's approved future requirement is to preserve four independently config
 - `FlutterMap` displays OpenStreetMap tiles from `tile.openstreetmap.org`.
 - The tile layer requires network access to load uncached tiles; the current code does not implement an offline chart or tile-download system.
 - The map shows the current position marker when a GPS reading is available.
-- The `points` list supplies the start and manually marked fishing-point markers.
-- When both start and current position exist, a straight red polyline is drawn between them.
-- The “return to start” action moves the map camera to the start coordinate. It does not calculate a route.
+- The `points` list supplies markers added with MARK.
+- When both current position and a selected destination exist, a straight red polyline is drawn between them. It does not calculate a safe route.
 
-### Current point actions
+### Current point and destination actions
 
-- `_setStart()` stores the current position as `startPos` and adds a flag marker.
-- `_addPoint()` adds a marker for the current position.
-- These actions operate on in-memory values and do not provide full named waypoint management or durable persistence.
+- `_addPoint()` adds a marker for the current position when MARK is pressed.
+- Tapping the map sets the current destination and updates the displayed distance.
+- GOTO currently opens an empty `LocationsPage`; named waypoint management and destination selection from a saved list are not implemented yet.
+- Markers and the selected destination operate on in-memory values and do not provide durable persistence.
 
 ## 5. Current versus approved target
 
@@ -212,8 +216,9 @@ Only create the folders/files needed by an approved feature. Keep each refactor 
 ## 10. General dashboard and page separation — 2026-12-28
 
 ### Navigation
-- The existing HomePage remains the owner of GPS subscription, current position, start point, saved map markers, selected destination, and compass field configuration.
-- Pressing MENU from either live screen opens the existing bottom sheet. Its new «الواجهة العامة للتطبيق» action pushes GeneralPage as a route.
+- The existing HomePage remains the owner of GPS subscription, current position, saved map markers, selected destination, and compass field configuration.
+- Pressing MENU from either live screen pushes GeneralPage directly; there is no intermediate bottom sheet or other MENU option list.
+- Pressing GOTO from either live screen opens the separate `LocationsPage` placeholder for future saved locations.
 - The dashboard's Compass and Map cards pop the dashboard route and switch the existing HomePage body. They do not instantiate duplicate compass/map widgets or GPS services.
 - Android/system back from the dashboard returns to the screen from which MENU was opened.
 
