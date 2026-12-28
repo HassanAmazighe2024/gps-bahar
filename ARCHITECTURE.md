@@ -243,3 +243,11 @@ Only create the folders/files needed by an approved feature. Keep each refactor 
 - Arrival time is calculated as the phone's local `DateTime.now()` plus the estimated travel duration derived from current distance and speed. It is not based on a GPS time field.
 - The ETA display refreshes every 30 seconds while the Compass screen is active and the arrival-time field is selected.
 - The existing Map screen's older optional duration field remains unchanged.
+
+## Navigation calculation separation — 2026-12-28
+
+- `lib/utils/navigation_utils.dart` contains pure formatting/calculation helpers for phone time, remaining travel duration, and estimated arrival time.
+- `HomePage` remains the single owner of GPS position, destination, speed, and distance state; it passes those values into the helpers.
+- The Compass field «الوقت» remains the phone's local clock. The Map field «الوقت» remains the remaining travel duration.
+- This is an internal code-organization change. CompassPage and MapPage presentation code is not changed.
+- Focused unit tests live in `test/utils/navigation_utils_test.dart`; GitHub Actions now runs `flutter test` after analysis.
