@@ -251,3 +251,10 @@ Only create the folders/files needed by an approved feature. Keep each refactor 
 - The Compass field «الوقت» remains the phone's local clock. The Map field «الوقت» remains the remaining travel duration.
 - This is an internal code-organization change. CompassPage and MapPage presentation code is not changed.
 - Focused unit tests live in `test/utils/navigation_utils_test.dart`; GitHub Actions now runs `flutter test` after analysis.
+
+## GPS platform service separation — 2026-12-28
+
+- `lib/services/gps_service.dart` wraps the Geolocator plugin calls: permission checks/requests, location-service status, position stream creation, Android settings links, and distance calculation.
+- `HomePage` still owns the `StreamSubscription<Position>`, lifecycle generation guard, start/stop decisions, and UI state. The service does not retain an active stream subscription.
+- CompassPage and MapPage receive the same values and callbacks as before; no screen layout or presentation properties were changed.
+- A focused unit test checks that the distance helper returns zero for identical coordinates.

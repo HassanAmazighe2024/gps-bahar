@@ -758,3 +758,20 @@ build/app/outputs/flutter-apk/app-release.apk
 - لم يتم تشغيل Dart أو Flutter محلياً في بيئة التنفيذ؛ الأداتان غير متاحتين هنا.
 - يجب تشغيل GitHub Actions على هذا الفرع للتحقق من `flutter analyze` و`flutter test` وبناء APK.
 - لم تُغيّر شاشتا CompassPage وMapPage أو أي خصائص ألوان أو خطوط أو أحجام أو تخطيط.
+
+## 31. فصل استدعاءات GPS عن HomePage — 2026-12-28
+
+### الهدف والنطاق
+- متابعة التنظيف الداخلي بعد نجاح المرحلة السابقة في GitHub Actions.
+- عزل حدود Geolocator عن منطق واجهة HomePage، من دون نقل ملكية حالة GPS أو دورة حياة الاشتراك.
+
+### التنفيذ
+- تفعيل `lib/services/gps_service.dart` كغلاف واضح لاستدعاءات Geolocator.
+- نقل فحص وطلب أذونات الموقع، وفحص خدمة الموقع، وإنشاء Position stream، وفتح إعدادات التطبيق/الموقع، وحساب المسافة إلى الخدمة.
+- بقيت `StreamSubscription<Position>` وحارس دورة الحياة `_gpsLifecycleGeneration` وقرارات البدء/الإيقاف ومعالجة نتائج التدفق داخل HomePage.
+- لا تغييرات على CompassPage أو MapPage أو GeneralPage أو التصميم أو الألوان أو الخطوط أو الأحجام أو ترتيب العناصر.
+- أضيف اختبار وحدة يتحقق من أن المسافة بين الإحداثيات المتطابقة تساوي صفراً.
+
+### حدود التحقق
+- لم تتوفر بيئة Flutter/Dart محلية لتشغيل format أو analyze أو tests أو APK.
+- يجب تشغيل GitHub Actions على هذا الفرع قبل دمج التغيير.
