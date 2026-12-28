@@ -286,12 +286,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
     compassHeading = _useGpsCogForCompass
         ? heading
-        : (_phoneHeadingAvailable ? _phoneHeading : heading);
+        : (_phoneHeadingAvailable ? _phoneHeading : compassHeading);
   }
 
   String _compassFieldValue(String field) {
     if (field == 'الاتجاه') {
-      return currentPos == null ? '—' : '${compassHeading.toStringAsFixed(0)}°';
+      return currentPos == null && !_phoneHeadingAvailable
+          ? '—'
+          : '${compassHeading.toStringAsFixed(0)}°';
     }
     return _fieldValue(field);
   }
