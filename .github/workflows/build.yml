@@ -31,6 +31,16 @@ jobs:
       - run: cp /tmp/main.dart lib/main.dart
       - run: cp /tmp/pubspec.yaml pubspec.yaml
 
+      # flutter create adds a stock test for MyApp, which is not this app's root widget.
+      - name: Remove generated Flutter starter test
+        run: |
+          if [ -f test/widget_test.dart ] && grep -q "MyApp" test/widget_test.dart; then
+            rm test/widget_test.dart
+          fi
+          if [ -d test ] && [ -z "$(find test -type f -print -quit)" ]; then
+            rmdir test
+          fi
+
       # Geolocator requires Android location permissions and disable Impeller to prevent black screen issues.
       - name: Configure AndroidManifest permissions and disable Impeller
         run: |

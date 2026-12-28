@@ -16,7 +16,7 @@ class CompassPage extends StatefulWidget {
     required this.onGpsStatusTap,
     required this.onPage,
     required this.onMenu,
-    required this.onEnter,
+    required this.onGoto,
     required this.onMark,
   });
 
@@ -30,7 +30,7 @@ class CompassPage extends StatefulWidget {
   final VoidCallback onGpsStatusTap;
   final VoidCallback onPage;
   final VoidCallback onMenu;
-  final VoidCallback onEnter;
+  final VoidCallback onGoto;
   final VoidCallback onMark;
 
   @override
@@ -296,7 +296,7 @@ class _CompassPageState extends State<CompassPage>
               child: Row(children: [
                 _button('PAGE', Icons.layers_outlined, widget.onPage),
                 _button('MENU', Icons.menu, widget.onMenu),
-                _button('ENTER', Icons.check, widget.onEnter),
+                _button('GOTO', Icons.place_outlined, widget.onGoto),
                 _button('MARK', Icons.flag_outlined, widget.onMark),
               ]),
             ),
