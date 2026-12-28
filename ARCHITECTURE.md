@@ -232,3 +232,14 @@ Only create the folders/files needed by an approved feature. Keep each refactor 
 - The visual dashboard and navigation are implemented.
 - The four section lists and their detail destinations are initial navigation scaffolding copied from the supplied design. Their underlying settings, data import/export, marine calendar calculations, and system diagnostics have not been implemented by this change.
 - No package or Android build configuration changes were required.
+
+
+## Compass field display update — 2026-12-28
+
+- The Compass field chooser is displayed as a compact two-column grid.
+- Compass selectable fields now include speed, distance, direction, combined location, arrival time, altitude, and depth.
+- Compass defaults are speed, distance, location, and arrival time.
+- The location field shows latitude and longitude in degrees and decimal minutes (`DD°MM.MMM'` for latitude and `DDD°MM.MMM'` for longitude), including N/S/E/W.
+- Arrival time is calculated as the phone's local `DateTime.now()` plus the estimated travel duration derived from current distance and speed. It is not based on a GPS time field.
+- The ETA display refreshes every 30 seconds while the Compass screen is active and the arrival-time field is selected.
+- The existing Map screen's older optional duration field remains unchanged.
