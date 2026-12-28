@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
-import '../utils/coordinate_formatter.dart';
 
 class CompassPage extends StatefulWidget {
   const CompassPage({
