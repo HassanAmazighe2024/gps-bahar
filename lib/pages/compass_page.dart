@@ -44,6 +44,7 @@ class _CompassPageState extends State<CompassPage>
     'السرعة',
     'المسافة',
     'الاتجاه',
+    'الوقت',
     'الموقع',
     'وقت الوصول',
     'الارتفاع',
@@ -125,64 +126,116 @@ class _CompassPageState extends State<CompassPage>
   }
 
   Future<void> _chooseField(int index) async {
+    final icons = <String, IconData>{
+      'السرعة': Icons.speed,
+      'المسافة': Icons.straighten,
+      'الاتجاه': Icons.explore,
+      'الوقت': Icons.access_time,
+      'الموقع': Icons.location_on,
+      'وقت الوصول': Icons.schedule,
+      'الارتفاع': Icons.trending_up,
+      'العمق': Icons.waves,
+    };
+
     final selected = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: Colors.white,
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 16, 12, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Padding(
-                padding: EdgeInsets.only(bottom: 12),
-                child: Text(
-                  'اختر المعلومة',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-              ),
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisSpacing: 8,
-                mainAxisSpacing: 8,
-                childAspectRatio: 2.8,
-                children: _options.map((option) {
-                  final isSelected = widget.fields[index] == option;
-                  return Material(
-                    color: isSelected
-                        ? const Color(0xFFDDE3E8)
-                        : const Color(0xFFF2F2F2),
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: Container(
+          margin: const EdgeInsets.all(12),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
                     borderRadius: BorderRadius.circular(10),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(10),
-                      onTap: () => Navigator.pop(sheetContext, option),
-                      child: Center(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                          child: Text(
-                            option,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: isSelected
-                                  ? const Color(0xFF2F3A44)
-                                  : Colors.black87,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    'اختر المعلومة',
+                    style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -1,
+                      height: 0.9,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: _options.length,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 8,
+                    mainAxisSpacing: 8,
+                    childAspectRatio: 3.4,
+                  ),
+                  itemBuilder: (context, i) {
+                    final option = _options[i];
+                    final isSelected = widget.fields[index] == option;
+                    return Material(
+                      color: isSelected
+                          ? const Color(0xFFDDE3E8)
+                          : const Color(0xFFF2F2F2),
+                      borderRadius: BorderRadius.circular(14),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () => Navigator.pop(sheetContext, option),
+                        child: Row(
+                          children: [
+                            const SizedBox(width: 10),
+                            Icon(
+                              icons[option] ?? Icons.info,
+                              size: 19,
+                              color: const Color(0xFF2F3A44),
                             ),
-                          ),
+                            const SizedBox(width: 7),
+                            Expanded(
+                              child: Text(
+                                option,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.5,
+                                  height: 0.9,
+                                ),
+                              ),
+                            ),
+                            if (isSelected)
+                              const Icon(
+                                Icons.check,
+                                color: Colors.teal,
+                                size: 20,
+                              ),
+                            const SizedBox(width: 8),
+                          ],
                         ),
                       ),
-                    ),
-                  );
-                }).toList(),
-              ),
-            ],
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
+
     if (selected != null && mounted) {
       widget.onFieldChanged(index, selected);
     }
