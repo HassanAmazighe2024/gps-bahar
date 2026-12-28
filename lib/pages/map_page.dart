@@ -115,7 +115,7 @@ class _MapPageState extends State<MapPage> {
   String _value(String field) {
     final value = widget.valueForField(field);
     if (field == 'المسافة' && value == '—') return '— nm';
-    if (field == 'الاتجاه' && widget.currentPos == null) return '0°';
+    if (field == 'الاتجاه' && widget.currentPos == null) return '—';
     return value;
   }
 
