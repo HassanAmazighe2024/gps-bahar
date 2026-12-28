@@ -14,7 +14,11 @@ The repository is deliberately small at this stage:
 
 | Path | Current responsibility |
 |---|---|
-| `lib/main.dart` | Main Flutter app, compass/map UI, GPS permission flow and position stream, state, marker actions, and compass painter. |
+| `lib/main.dart` | App entry point, HomePage, shared GPS/navigation state, the MENU sheet, and switching between the active compass and map screens. |
+| `lib/pages/general_page.dart` | General dashboard opened from MENU; routes to app sections or back to the live compass/map. |
+| `lib/pages/compass_page.dart`, `lib/pages/map_page.dart` | Existing live compass and map screens. |
+| `lib/pages/settings_page.dart`, `data_page.dart`, `calendar_page.dart`, `system_info_page.dart` | Separate top-level dashboard sections. |
+| `lib/pages/menu_list_page.dart`, `menu_detail_page.dart` | Shared presentation for the secondary section lists and their current placeholder detail pages. |
 | `pubspec.yaml` | Flutter/Dart constraints and package dependencies. |
 | `.github/workflows/build.yml` | Android Release APK build in GitHub Actions. |
 | `README.md` | User-facing project overview and build instructions. |
@@ -203,3 +207,23 @@ Only create the folders/files needed by an approved feature. Keep each refactor 
 - Stream error/completion clears the retained subscription reference so a later user retry or app resume can start a fresh stream.
 - The OpenStreetMap tile layer uses the generated Android application ID `com.bahar.gps.gps_bahar` as its package identifier.
 - This reduces lifecycle races and corrects map client identification; it does not establish the root cause of the reported black rendering area or repair DNS/network failures.
+
+
+## 10. General dashboard and page separation — 2026-12-28
+
+### Navigation
+- The existing HomePage remains the owner of GPS subscription, current position, start point, saved map markers, selected destination, and compass field configuration.
+- Pressing MENU from either live screen opens the existing bottom sheet. Its new «الواجهة العامة للتطبيق» action pushes GeneralPage as a route.
+- The dashboard's Compass and Map cards pop the dashboard route and switch the existing HomePage body. They do not instantiate duplicate compass/map widgets or GPS services.
+- Android/system back from the dashboard returns to the screen from which MENU was opened.
+
+### Source layout
+- general_page.dart: dashboard presentation and six cards.
+- settings_page.dart, data_page.dart, calendar_page.dart, system_info_page.dart: separate section entry pages.
+- menu_list_page.dart and menu_detail_page.dart: shared presentation for secondary lists and placeholder details.
+- RTL direction is scoped to the general dashboard and its child section pages rather than applied to MaterialApp; this avoids changing the existing compass/map layout.
+
+### Current functional boundary
+- The visual dashboard and navigation are implemented.
+- The four section lists and their detail destinations are initial navigation scaffolding copied from the supplied design. Their underlying settings, data import/export, marine calendar calculations, and system diagnostics have not been implemented by this change.
+- No package or Android build configuration changes were required.
