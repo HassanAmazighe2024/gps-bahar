@@ -34,7 +34,7 @@ class _LocationsPageState extends State<LocationsPage> {
     try {
       await widget.onSelect(waypoint);
       if (mounted) Navigator.of(context).pop();
-    } catch (error) {
+    } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('تعذّر تعيين هذه النقطة كوجهة')),
@@ -70,7 +70,7 @@ class _LocationsPageState extends State<LocationsPage> {
       setState(() {
         _waypoints.removeWhere((item) => item.id == waypoint.id);
       });
-    } catch (error) {
+    } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('تعذّر حذف الموقع')),
