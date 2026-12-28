@@ -6,6 +6,7 @@ import 'package:geolocator/geolocator.dart';
 /// HomePage retains that ownership so the current GPS lifecycle behaviour stays
 /// explicit and shared across the Compass and Map screens.
 class GpsService {
+  const GpsService();
   Future<LocationPermission> checkPermission() {
     return Geolocator.checkPermission();
   }
