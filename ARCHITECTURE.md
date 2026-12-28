@@ -120,9 +120,11 @@ The compass retains four independently configurable fields. The selected saved G
 
 ### Current point and destination actions
 
-- MARK opens a name-and-coordinate dialog for the latest GPS position and saves the named waypoint locally.
+- MARK opens the designed save dialog for the latest GPS position. The dialog shows coordinates and the local capture date/time, and accepts a name and optional note.
 - Long-pressing any map location opens the same dialog and saves the coordinate at the pressed map location.
+- The waypoint JSON stores the note and capture timestamp; older entries without these optional fields continue to load.
 - A normal map tap no longer changes the destination.
+- «الذهاب إلى» in the MARK dialog saves the point and sets it as GOTO; ENTER saves it without changing the current destination.
 - GOTO lists locally saved waypoints. Selecting one sets the GOTO destination and updates distance/ETA; deleting the selected waypoint clears the destination.
 - Waypoints and the selected destination ID are persisted in the app documents directory. This has not yet been verified on a physical device after an app restart.
 
