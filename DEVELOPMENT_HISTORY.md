@@ -653,3 +653,22 @@ build/app/outputs/flutter-apk/app-release.apk
 ### حدود التحقق
 - لم تُشغّل أوامر Flutter محلياً في بيئة التحرير.
 - يلزم فحص GitHub Actions بعد الدمج، وتجربة MENU وGOTO وPAGE وMARK على الهاتف.
+
+
+## 25. إصلاح أسباب فشل flutter analyze في CI — 2026-12-28
+
+### ما كشفته سجلات GitHub Actions
+- نجح `flutter pub get` ونجح `flutter build apk --release`، ثم فشل `flutter analyze`.
+- يعيد Workflow إنشاء مشروع Flutter قبل البناء. وبما أن المستودع لا يحفظ اختباراً خاصاً به، أنشأ `flutter create` ملف `test/widget_test.dart` الافتراضي الذي يختبر `MyApp`، بينما نقطة دخول التطبيق الفعلية هي `GpsBaharApp`.
+- أنشأ Flutter أيضاً `analysis_options.yaml` المشار إلى `package:flutter_lints/flutter.yaml`، لكن الحزمة لم تكن ضمن اعتماديات المشروع.
+- ظهر كذلك تحذير بأن `_chooseField` في `main.dart` غير مستخدمة؛ واجهة البوصلة تملك بالفعل أداة اختيار الخانات داخل `CompassPage`.
+
+### التغييرات
+- إضافة `flutter_lints: ^5.0.0` كاعتماد تطوير حتى يتم حل ملف إعداد lint الذي ينشئه Flutter أثناء CI.
+- إضافة خطوة في Workflow تحذف فقط اختبار البداية الافتراضي إذا كان لا يزال يحتوي على مرجع `MyApp`، وتترك ملفات الاختبار الأخرى دون حذف.
+- حذف قائمة `_options` ودالة `_chooseField` غير المستخدمتين من `HomePage`؛ لم تتغير آلية اختيار حقول البوصلة الفعلية.
+- لم تتغير واجهات Compass أو Map أو GPS أو PAGE/MENU/GOTO/MARK في هذا الإصلاح.
+
+### التحقق
+- لم يتم تشغيل Flutter محلياً في بيئة التحرير.
+- يجب تشغيل GitHub Actions بعد الدمج للتأكد من أن `flutter analyze` ينتهي بنجاح؛ لا يُسجل نجاح الفحص قبل ظهور نتيجة Actions فعلية.
