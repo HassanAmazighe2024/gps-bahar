@@ -96,9 +96,9 @@ class MenuDetailPage extends StatelessWidget {
     ),
     'التقويم': _MenuInfo(
       icon: Icons.calendar_month_outlined,
-      summary: 'التاريخ الحالي من الهاتف.',
-      description: 'التقويم البحري المتخصص وربطه بمعلومات المد والجزر والقمر لم يكتمل بعد. يعتمد التطبيق حالياً على تاريخ الهاتف فقط.',
-      status: 'معلومات أساسية',
+      summary: 'التقويم البحري غير مفعّل حالياً.',
+      description: 'لا تعرض الصفحة حالياً تاريخ اليوم أو تقويماً بحرياً فعلياً. لم تتم إضافة حسابات المد والجزر أو أطوار القمر بعد.',
+      status: 'غير مفعّل',
     ),
     'الإصدار': _MenuInfo(
       icon: Icons.info_outline,
