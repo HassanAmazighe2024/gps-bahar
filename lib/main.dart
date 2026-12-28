@@ -50,7 +50,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   final MapController mapController = MapController();
-  final GpsService _gpsService = GpsService();
+  final GpsService _gpsService = const GpsService();
   StreamSubscription<Position>? _positionSubscription;
   bool _gpsStarting = false;
   bool _appIsActive = true;
