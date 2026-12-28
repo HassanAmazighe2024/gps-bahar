@@ -1,2 +1,375 @@
-// صفحة البوصلة.
-// سيتم نقل واجهة البوصلة ومنطق عرض بيانات الملاحة إليها بعد مراجعة تصميم DartPad.
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+
+class CompassPage extends StatefulWidget {
+  const CompassPage({
+    super.key,
+    required this.heading,
+    required this.currentLatitude,
+    required this.currentLongitude,
+    required this.gpsStatus,
+    required this.fields,
+    required this.valueForField,
+    required this.onFieldChanged,
+    required this.onGpsStatusTap,
+    required this.onPage,
+    required this.onMenu,
+    required this.onEnter,
+    required this.onMark,
+  });
+
+  final double heading;
+  final double? currentLatitude;
+  final double? currentLongitude;
+  final String gpsStatus;
+  final List<String> fields;
+  final String Function(String field) valueForField;
+  final void Function(int index, String value) onFieldChanged;
+  final VoidCallback onGpsStatusTap;
+  final VoidCallback onPage;
+  final VoidCallback onMenu;
+  final VoidCallback onEnter;
+  final VoidCallback onMark;
+
+  @override
+  State<CompassPage> createState() => _CompassPageState();
+}
+
+class _CompassPageState extends State<CompassPage>
+    with TickerProviderStateMixin, WidgetsBindingObserver {
+  static const _options = [
+    'السرعة', 'المسافة', 'الاتجاه', 'الوقت',
+    'خط العرض', 'خط الطول', 'الارتفاع', 'العمق',
+  ];
+  static const _frameInterval = Duration(microseconds: 33333);
+  static const _settleThreshold = 0.15;
+
+  late final Ticker _ticker;
+  double _displayHeading = 0;
+  double _targetHeading = 0;
+  Duration _lastFrame = Duration.zero;
+  bool _appIsActive = true;
+
+  double _normalise(double value) =>
+      !value.isFinite || value < 0 ? 0 : value % 360;
+
+  double _shortestAngle(double from, double to) =>
+      ((to - from + 540) % 360) - 180;
+
+  @override
+  void initState() {
+    super.initState();
+    _targetHeading = _normalise(widget.heading);
+    _displayHeading = _targetHeading;
+    _ticker = createTicker(_onTick);
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didUpdateWidget(covariant CompassPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final next = _normalise(widget.heading);
+    if ((next - _targetHeading).abs() > 0.001) {
+      _targetHeading = next;
+      if (_appIsActive && !_ticker.isActive) {
+        _lastFrame = Duration.zero;
+        _ticker.start();
+      }
+    }
+  }
+
+  void _onTick(Duration elapsed) {
+    if (!_appIsActive || !mounted) return;
+    final previous = _lastFrame;
+    _lastFrame = elapsed;
+    if (previous != Duration.zero && elapsed - previous < _frameInterval) {
+      return;
+    }
+    final delta = _shortestAngle(_displayHeading, _targetHeading);
+    if (delta.abs() <= _settleThreshold) {
+      setState(() => _displayHeading = _targetHeading);
+      _ticker.stop();
+      _lastFrame = Duration.zero;
+      return;
+    }
+    final next = (_displayHeading + delta * 0.22) % 360;
+    setState(() => _displayHeading = next < 0 ? next + 360 : next);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _appIsActive = state == AppLifecycleState.resumed;
+    if (!_appIsActive) {
+      if (_ticker.isActive) _ticker.stop();
+      _lastFrame = Duration.zero;
+    } else if (_shortestAngle(_displayHeading, _targetHeading).abs() >
+        _settleThreshold) {
+      _lastFrame = Duration.zero;
+      if (!_ticker.isActive) _ticker.start();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _ticker.dispose();
+    super.dispose();
+  }
+
+  Future<void> _chooseField(int index) async {
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.white,
+      builder: (sheetContext) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 18, 20, 10),
+              child: Text('اختر المعلومة',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            ),
+            ..._options.map((option) => ListTile(
+              title: Text(option, textAlign: TextAlign.right),
+              trailing: widget.fields[index] == option
+                  ? const Icon(Icons.check, color: Colors.teal) : null,
+              onTap: () => Navigator.pop(sheetContext, option),
+            )),
+          ],
+        ),
+      ),
+    );
+    if (selected != null && mounted) {
+      widget.onFieldChanged(index, selected);
+    }
+  }
+
+  Widget _dataBox(int index) => Expanded(
+    child: GestureDetector(
+      onLongPress: () => _chooseField(index),
+      child: Container(
+        height: 80,
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: Colors.grey.shade300),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(widget.fields[index], maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 13, color: Colors.black54)),
+            const SizedBox(height: 5),
+            Flexible(child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(widget.valueForField(widget.fields[index]),
+                style: const TextStyle(fontSize: 17,
+                  fontWeight: FontWeight.bold, color: Colors.black87)),
+            )),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _button(String label, IconData icon, VoidCallback onPressed) =>
+      Expanded(
+        child: GestureDetector(
+          onTap: onPressed,
+          child: Container(
+            height: 56,
+            margin: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: const Color(0xFFDDE3E8),
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(color: Colors.black.withOpacity(0.12),
+                  blurRadius: 3, offset: const Offset(0, 2)),
+              ],
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 22, color: const Color(0xFF2F3A44)),
+                const SizedBox(height: 2),
+                Text(label, style: const TextStyle(
+                  color: Color(0xFF2F3A44),
+                  fontWeight: FontWeight.bold, fontSize: 11)),
+              ],
+            ),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => Container(
+    color: const Color(0xFFF2F2F2),
+    child: SafeArea(
+      child: Column(
+        children: [
+          Container(
+            color: const Color(0xFF7A8A99),
+            padding: const EdgeInsets.all(14),
+            child: const Row(children: [
+              Text('GPS BAHAR', style: TextStyle(color: Colors.white,
+                fontSize: 24, fontWeight: FontWeight.bold)),
+            ]),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Column(
+                children: [
+                  Row(children: [
+                    _dataBox(0), const SizedBox(width: 10), _dataBox(1),
+                  ]),
+                  const SizedBox(height: 8),
+                  Row(children: [
+                    _dataBox(2), const SizedBox(width: 10), _dataBox(3),
+                  ]),
+                  const SizedBox(height: 8),
+                  Center(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(30),
+                      onTap: widget.onGpsStatusTap,
+                      child: Container(
+                        height: 48,
+                        width: 210,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          border: Border.all(color: Colors.grey.shade300),
+                          borderRadius: const BorderRadius.all(
+                            Radius.elliptical(110, 30)),
+                        ),
+                        child: Center(child: Text(
+                          widget.currentLatitude == null ||
+                                  widget.currentLongitude == null
+                              ? 'GPS: ${widget.gpsStatus}'
+                              : 'GPS: ${widget.currentLatitude!.toStringAsFixed(4)}, ${widget.currentLongitude!.toStringAsFixed(4)}',
+                          maxLines: 1, overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: Colors.black,
+                            fontWeight: FontWeight.bold, fontSize: 12),
+                        )),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.grey.shade300),
+                      ),
+                      child: Center(
+                        child: LayoutBuilder(builder: (context, constraints) {
+                          final side = math.min(constraints.maxWidth,
+                              constraints.maxHeight).toDouble();
+                          return SizedBox(
+                            width: side, height: side,
+                            child: RepaintBoundary(child: CustomPaint(
+                              painter: CompassPainter(heading: _displayHeading),
+                            )),
+                          );
+                        }),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(left: 8, right: 8, bottom: 28),
+            child: Container(
+              decoration: BoxDecoration(
+                color: const Color(0xFF8A9BA8),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              padding: const EdgeInsets.all(8),
+              child: Row(children: [
+                _button('PAGE', Icons.layers_outlined, widget.onPage),
+                _button('MENU', Icons.menu, widget.onMenu),
+                _button('ENTER', Icons.check, widget.onEnter),
+                _button('MARK', Icons.flag_outlined, widget.onMark),
+              ]),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class CompassPainter extends CustomPainter {
+  const CompassPainter({required this.heading});
+  final double heading;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.width < 50 || size.height < 50) return;
+    final h = heading.isFinite && heading >= 0 ? heading % 360 : 0.0;
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = math.max(10.0, math.min(size.width, size.height) / 2 - 15);
+    canvas.drawCircle(center, radius,
+        Paint()..color = const Color(0xFFE8EDE6));
+    canvas.drawCircle(center, radius, Paint()
+      ..color = Colors.grey
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1);
+
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(-h * math.pi / 180);
+    _label(canvas, 'N', const Offset(0, -1), radius - 28, Colors.red);
+    _label(canvas, 'E', const Offset(1, 0), radius - 28, Colors.black);
+    _label(canvas, 'S', const Offset(0, 1), radius - 28, Colors.black);
+    _label(canvas, 'W', const Offset(-1, 0), radius - 28, Colors.black);
+    for (final degree in [45, 135, 225, 315]) {
+      final angle = degree * math.pi / 180;
+      final pos = Offset(math.sin(angle) * (radius - 35),
+          -math.cos(angle) * (radius - 35));
+      _text(canvas, '$degree', pos, 22, Colors.black);
+    }
+    canvas.restore();
+
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    final triangle = Path()
+      ..moveTo(0, -radius + 48)
+      ..lineTo(30, 20)
+      ..quadraticBezierTo(30, 28, 22, 28)
+      ..lineTo(-22, 28)
+      ..quadraticBezierTo(-30, 28, -30, 20)
+      ..close();
+    canvas.drawPath(triangle, Paint()
+      ..color = Colors.black
+      ..style = PaintingStyle.fill);
+    canvas.restore();
+  }
+
+  void _label(Canvas canvas, String label, Offset direction,
+      double distance, Color color) =>
+      _text(canvas, label, direction * distance, 22, color);
+
+  void _text(Canvas canvas, String value, Offset position,
+      double fontSize, Color color) {
+    final painter = TextPainter(
+      text: TextSpan(text: value, style: TextStyle(color: color,
+        fontSize: fontSize, fontWeight: FontWeight.bold)),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    painter.paint(canvas,
+        position - Offset(painter.width / 2, painter.height / 2));
+  }
+
+  @override
+  bool shouldRepaint(covariant CompassPainter oldDelegate) =>
+      oldDelegate.heading != heading;
+}
