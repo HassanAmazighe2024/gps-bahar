@@ -13,25 +13,21 @@ class AppSettings {
     this.distanceUnit = DistanceUnit.nautical,
     this.coordinateFormat = CoordinateFormat.degreesDecimalMinutes,
     this.brightnessMode = BrightnessMode.system,
-    this.soundEnabled = true,
   });
 
   final DistanceUnit distanceUnit;
   final CoordinateFormat coordinateFormat;
   final BrightnessMode brightnessMode;
-  final bool soundEnabled;
 
   AppSettings copyWith({
     DistanceUnit? distanceUnit,
     CoordinateFormat? coordinateFormat,
     BrightnessMode? brightnessMode,
-    bool? soundEnabled,
   }) {
     return AppSettings(
       distanceUnit: distanceUnit ?? this.distanceUnit,
       coordinateFormat: coordinateFormat ?? this.coordinateFormat,
       brightnessMode: brightnessMode ?? this.brightnessMode,
-      soundEnabled: soundEnabled ?? this.soundEnabled,
     );
   }
 
@@ -39,7 +35,6 @@ class AppSettings {
         'distanceUnit': distanceUnit.name,
         'coordinateFormat': coordinateFormat.name,
         'brightnessMode': brightnessMode.name,
-        'soundEnabled': soundEnabled,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
@@ -59,8 +54,6 @@ class AppSettings {
         json['brightnessMode'],
         BrightnessMode.system,
       ),
-      soundEnabled:
-          json['soundEnabled'] is bool ? json['soundEnabled'] as bool : true,
     );
   }
 }
