@@ -469,6 +469,7 @@ class _LocationsPageState extends State<LocationsPage> {
       child: Directionality(
         textDirection: TextDirection.ltr,
         child: Row(
+        key: ValueKey('waypointControlsRow-${waypoint.id}'),
         children: [
           Container(
             width: 46,
