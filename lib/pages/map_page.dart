@@ -184,6 +184,7 @@ class _MapPageState extends State<MapPage> {
       ),
       child: Text(
         text,
+        textDirection: TextDirection.ltr,
         style: const TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.bold,
