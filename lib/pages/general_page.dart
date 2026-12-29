@@ -4,6 +4,7 @@ import 'calendar_page.dart';
 import 'data_page.dart';
 import 'settings_page.dart';
 import 'system_info_page.dart';
+import '../services/app_settings_service.dart';
 
 /// Main dashboard opened from the MENU button.
 ///
@@ -15,11 +16,13 @@ class GeneralPage extends StatelessWidget {
     required this.onOpenCompass,
     required this.onOpenMap,
     required this.onOpenWaypoints,
+    required this.settingsController,
   });
 
   final VoidCallback onOpenCompass;
   final VoidCallback onOpenMap;
   final VoidCallback onOpenWaypoints;
+  final AppSettingsController settingsController;
 
   static const Color headerColor = Color(0xFF7A8A99);
   static const Color bgColor = Color(0xFFF2F2F2);
@@ -48,7 +51,7 @@ class GeneralPage extends StatelessWidget {
         'الإعدادات',
         'SETTINGS',
         Icons.settings,
-        page: const SettingsPage(),
+        page: SettingsPage(controller: settingsController),
       ),
       _DashboardItem(
         'إدارة البيانات',
