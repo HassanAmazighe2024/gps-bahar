@@ -33,6 +33,73 @@ jobs:
       - run: cp /tmp/main.dart lib/main.dart
       - run: cp /tmp/pubspec.yaml pubspec.yaml
 
+      # screen_brightness_android 2.1.7 uses Kotlin compilerOptions and
+      # Android API 36. Match the Android toolchain required by that plugin.
+      - name: Configure Android Gradle toolchain for screen brightness
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          settings_path = Path("android/settings.gradle")
+          settings = settings_path.read_text()
+
+          settings, agp_count = re.subn(
+              r"""(id\s+["']com\.android\.application["']\s+version\s+["'])[^"']+(["']\s+apply false)""",
+              r"\g<1>8.13.2\2",
+              settings,
+              count=1,
+          )
+          settings, kotlin_count = re.subn(
+              r"""(id\s+["']org\.jetbrains\.kotlin\.android["']\s+version\s+["'])[^"']+(["']\s+apply false)""",
+              r"\g<1>2.3.21\2",
+              settings,
+              count=1,
+          )
+          if agp_count != 1 or kotlin_count != 1:
+              raise SystemExit(
+                  "Unexpected Flutter settings.gradle template: "
+                  f"AGP matches={agp_count}, Kotlin matches={kotlin_count}"
+              )
+          settings_path.write_text(settings)
+
+          wrapper_path = Path("android/gradle/wrapper/gradle-wrapper.properties")
+          wrapper = wrapper_path.read_text()
+          wrapper, wrapper_count = re.subn(
+              r"(distributionUrl=.*gradle-)[0-9.]+(-all\.zip|-bin\.zip)",
+              r"\g<1>8.14.4\2",
+              wrapper,
+              count=1,
+          )
+          if wrapper_count != 1:
+              raise SystemExit("Could not update generated Gradle wrapper to 8.14.4")
+          wrapper_path.write_text(wrapper)
+
+          app_gradle_path = Path("android/app/build.gradle")
+          app_gradle = app_gradle_path.read_text()
+          app_gradle, sdk_count = re.subn(
+              r"compileSdk\s*=\s*flutter\.compileSdkVersion",
+              "compileSdk = 36",
+              app_gradle,
+              count=1,
+          )
+          if sdk_count == 0:
+              app_gradle, sdk_count = re.subn(
+                  r"compileSdkVersion\s+flutter\.compileSdkVersion",
+                  "compileSdkVersion 36",
+                  app_gradle,
+                  count=1,
+              )
+          if sdk_count != 1:
+              raise SystemExit("Could not set generated app compileSdk to 36")
+          app_gradle_path.write_text(app_gradle)
+          PY
+
+      - name: Install Android SDK 36
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+
       # flutter create adds a stock test for MyApp, which is not this app's root widget.
       - name: Remove generated Flutter starter test
         run: |

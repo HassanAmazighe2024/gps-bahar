@@ -5,6 +5,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 
 import '../models/waypoint.dart';
+import '../utils/coordinate_formatter.dart';
 
 /// صفحة الخريطة وفق تصميم DartPad، مع إبقاء مصدر الموقع والنقاط والوجهة
 /// في HomePage حتى تبقى بيانات الملاحة مشتركة بين الصفحات.
@@ -17,6 +18,7 @@ class MapPage extends StatefulWidget {
     required this.waypoints,
     required this.heading,
     required this.valueForField,
+    required this.coordinateFormat,
     required this.onMapLongPress,
     required this.onPage,
     required this.onMenu,
@@ -31,6 +33,7 @@ class MapPage extends StatefulWidget {
   final List<Waypoint> waypoints;
   final double heading;
   final String Function(String field) valueForField;
+  final CoordinateFormat coordinateFormat;
   final void Function(LatLng position) onMapLongPress;
   final VoidCallback onPage;
   final VoidCallback onMenu;
@@ -114,7 +117,7 @@ class _MapPageState extends State<MapPage> {
 
   String _value(String field) {
     final value = widget.valueForField(field);
-    if (field == 'المسافة' && value == '—') return '— nm';
+    if (field == 'المسافة' && value == '—') return '—';
     if (field == 'الاتجاه' && widget.currentPos == null) return '—';
     return value;
   }
@@ -152,24 +155,20 @@ class _MapPageState extends State<MapPage> {
     );
   }
 
-  String _coordinate(double value, {required bool latitude}) {
-    final absolute = value.abs();
-    final degrees = absolute.floor();
-    final minutes = ((absolute - degrees) * 60).toStringAsFixed(3);
-    final paddedMinutes = minutes.padLeft(6, '0');
-    final hemisphere = latitude
-        ? (value >= 0 ? 'N' : 'S')
-        : (value >= 0 ? 'E' : 'W');
-    final paddedDegrees = degrees.toString().padLeft(latitude ? 2 : 3, '0');
-    return "$paddedDegrees°$paddedMinutes' $hemisphere";
-  }
-
   Widget _coordinateCard() {
     final position = widget.currentPos;
     final text = position == null
-        ? "--°--.---' --\n---°--.---' --"
-        : '${_coordinate(position.latitude, latitude: true)}\n'
-            '${_coordinate(position.longitude, latitude: false)}';
+        ? '—\n—'
+        : '${formatCoordinate(
+            position.latitude,
+            latitude: true,
+            format: widget.coordinateFormat,
+          )}\n'
+            '${formatCoordinate(
+              position.longitude,
+              latitude: false,
+              format: widget.coordinateFormat,
+            )}';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       decoration: BoxDecoration(

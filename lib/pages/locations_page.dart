@@ -6,6 +6,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 
 import '../models/waypoint.dart';
+import '../utils/distance_formatter.dart';
 
 class NameIcon extends StatelessWidget {
   final Color color;
@@ -131,6 +132,7 @@ class LocationsPage extends StatefulWidget {
     required this.waypoints,
     required this.selectedWaypointId,
     required this.currentPosition,
+    required this.distanceUnit,
     required this.onSelect,
     required this.onDelete,
   });
@@ -138,6 +140,7 @@ class LocationsPage extends StatefulWidget {
   final List<Waypoint> waypoints;
   final String? selectedWaypointId;
   final ValueListenable<LatLng?> currentPosition;
+  final DistanceUnit distanceUnit;
   final Future<void> Function(Waypoint waypoint) onSelect;
   final Future<void> Function(Waypoint waypoint) onDelete;
 
@@ -215,9 +218,7 @@ class _LocationsPageState extends State<LocationsPage> {
     if (position == null) return '—';
 
     final distance = _distanceMeters(position, waypoint);
-    if (!distance.isFinite) return '—';
-    if (distance < 1000) return '${distance.round()} m';
-    return '${(distance / 1000).toStringAsFixed(1)} km';
+    return formatDistance(distance, unit: widget.distanceUnit);
   }
 
   String _formatBearing(LatLng? position, Waypoint waypoint) {
