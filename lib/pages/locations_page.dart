@@ -590,7 +590,6 @@ class _LocationsPageState extends State<LocationsPage> {
 
   @override
   Widget build(BuildContext context) {
-    const grey = Color(0xFF8A939B);
     const light = Color(0xFF7A8A99);
 
     return Directionality(
