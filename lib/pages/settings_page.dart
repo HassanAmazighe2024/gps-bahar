@@ -198,7 +198,7 @@ class SettingsPage extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Icon(
-                onTap == null ? Icons.lock_outline : Icons.chevron_left,
+                onTap == null ? Icons.lock_outline : Icons.chevron_right,
                 color: Colors.black38,
                 size: 20,
               ),
