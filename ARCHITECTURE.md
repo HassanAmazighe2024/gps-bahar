@@ -1,6 +1,6 @@
 # GPS Bahar — Architecture and Current Implementation
 
-> Verified against `main` at commit `c692d759e6ad04e274d983d012926f2e8ad29a1f` on 2026-12-29. Re-check the latest commit before relying on this snapshot.
+> Main baseline: `cb085a3d839f89165a0b7d1d7074855782169921` (2026-12-29). The display-settings section at the end describes the in-progress branch `feature/settings-units-localization-brightness`, not the current `main` branch.
 
 ## 1. Purpose
 
@@ -253,7 +253,7 @@ Only create the folders/files needed by an approved feature. Keep each refactor 
 - general_page.dart: dashboard presentation and six cards.
 - settings_page.dart, data_page.dart, calendar_page.dart, system_info_page.dart: separate section entry pages.
 - menu_list_page.dart and menu_detail_page.dart: shared presentation for secondary lists and placeholder details.
-- RTL direction is scoped to the general dashboard and its child section pages rather than applied to MaterialApp; this avoids changing the existing compass/map layout.
+- On `feature/settings-units-localization-brightness`, `MaterialApp` uses the Arabic locale and Flutter's Material/Widgets/Cupertino localization delegates, so inherited directionality is RTL across the app. This is an intentional Arabic-interface change; verify the compass/map arrangement on a physical device before release.
 
 ### Current functional boundary
 - The visual dashboard and navigation are implemented.
