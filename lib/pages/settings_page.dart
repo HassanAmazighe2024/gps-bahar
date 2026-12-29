@@ -99,11 +99,14 @@ class SettingsPage extends StatelessWidget {
                 const SizedBox(height: 8),
                 ...options.map((option) {
                   final isSelected = option == selected;
-                  return ListTile(
+                  return Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: ListTile(
                     dense: true,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                     title: Text(
                       labelOf(option),
+                      textDirection: TextDirection.rtl,
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight:
@@ -117,6 +120,7 @@ class SettingsPage extends StatelessWidget {
                         : const Icon(Icons.circle_outlined,
                             color: Colors.black26, size: 21),
                     onTap: () => Navigator.of(sheetContext).pop(option),
+                    ),
                   );
                 }),
               ],
