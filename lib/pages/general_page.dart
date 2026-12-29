@@ -14,10 +14,12 @@ class GeneralPage extends StatelessWidget {
     super.key,
     required this.onOpenCompass,
     required this.onOpenMap,
+    required this.onOpenWaypoints,
   });
 
   final VoidCallback onOpenCompass;
   final VoidCallback onOpenMap;
+  final VoidCallback onOpenWaypoints;
 
   static const Color headerColor = Color(0xFF7A8A99);
   static const Color bgColor = Color(0xFFF2F2F2);
@@ -52,7 +54,7 @@ class GeneralPage extends StatelessWidget {
         'إدارة البيانات',
         'DATA MANAGEMENT',
         Icons.folder,
-        page: const DataPage(),
+        page: DataPage(onOpenWaypoints: onOpenWaypoints),
       ),
       _DashboardItem(
         'التقويم البحري',

@@ -8,10 +8,12 @@ class MenuListPage extends StatelessWidget {
     super.key,
     required this.title,
     required this.items,
+    this.onItemTap,
   });
 
   final String title;
   final List<String> items;
+  final bool Function(BuildContext context, String item)? onItemTap;
 
   static const Color _headerColor = Color(0xFF7A8A99);
   static const Color _backgroundColor = Color(0xFFF2F2F2);
@@ -54,8 +56,21 @@ class MenuListPage extends StatelessWidget {
                     height: 0.9,
                   ),
                 ),
+                subtitle: Padding(
+                  padding: const EdgeInsets.only(top: 5),
+                  child: Text(
+                    MenuDetailPage.summaryFor(item),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Colors.black54,
+                      height: 1.35,
+                    ),
+                  ),
+                ),
                 trailing: const Icon(Icons.arrow_back_ios, size: 18),
                 onTap: () {
+                  final handled = onItemTap?.call(context, item) ?? false;
+                  if (handled) return;
                   Navigator.push(
                     context,
                     MaterialPageRoute<void>(
