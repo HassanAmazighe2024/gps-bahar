@@ -79,13 +79,16 @@ class _MapPageState extends State<MapPage> {
                 mainAxisSize: MainAxisSize.min,
                 children: options.map((opt) {
                   final sel = fields[index] == opt;
-                  return ListTile(
+                  return Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: ListTile(
                     dense: true,
                     visualDensity: VisualDensity.compact,
                     contentPadding:
                         const EdgeInsets.symmetric(horizontal: 18),
                     title: Text(
                       opt,
+                      textDirection: TextDirection.rtl,
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
@@ -105,6 +108,7 @@ class _MapPageState extends State<MapPage> {
                       setState(() => fields[index] = opt);
                       Navigator.pop(context);
                     },
+                    ),
                   );
                 }).toList(),
               ),
