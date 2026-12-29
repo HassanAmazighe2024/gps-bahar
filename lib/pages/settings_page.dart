@@ -4,7 +4,6 @@ import '../models/app_settings.dart';
 import '../services/app_settings_service.dart';
 import '../utils/coordinate_formatter.dart';
 import '../utils/distance_formatter.dart';
-import 'menu_detail_page.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({
