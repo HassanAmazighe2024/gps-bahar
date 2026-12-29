@@ -20,9 +20,11 @@ class SettingsPage extends StatelessWidget {
   String _distanceLabel(DistanceUnit unit) {
     switch (unit) {
       case DistanceUnit.kilometres:
-        return 'الكيلومتر (km)';
+        return 'كيلومتر (km)';
       case DistanceUnit.nautical:
-        return 'النظام البحري (NM / Cable)';
+        return 'ميل بحري (NM)';
+      case DistanceUnit.internationalMiles:
+        return 'ميل دولي (mi)';
     }
   }
 
@@ -282,11 +284,12 @@ class SettingsPage extends StatelessWidget {
                   icon: Icons.straighten,
                   title: 'وحدات المسافة',
                   value: _distanceLabel(settings.distanceUnit),
-                  description: 'اختر طريقة عرض المسافة في صفحات الملاحة',
+                  description:
+                      'أقل من 1 كم بالمتر؛ والمسافات الأطول بالوحدة المختارة',
                   onTap: () async {
                     final value = await _choose<DistanceUnit>(
                       context: context,
-                      title: 'وحدة المسافة',
+                      title: 'وحدة المسافة الطويلة',
                       selected: settings.distanceUnit,
                       options: DistanceUnit.values,
                       labelOf: _distanceLabel,
