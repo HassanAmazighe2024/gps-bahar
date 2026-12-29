@@ -38,9 +38,11 @@ The current `pubspec.yaml` declares:
 | Dependency | Use in the current code |
 |---|---|
 | Flutter SDK | Application UI and runtime. |
-| `geolocator: ^11.0.0` | Location service checks, permission requests, and GPS position stream. |
+| `geolocator: ^11.0.0` | Location service checks, permission requests, GPS position stream, distance, and initial bearing. |
 | `flutter_map: ^6.0.0` | Online tiled map, markers, and straight-line overlay. |
 | `latlong2: ^0.9.0` | Latitude/longitude coordinate objects. |
+| `heading_sensor: ^0.1.0` | Android phone orientation heading from device rotation-vector / magnetic sensors. |
+| `geomag: ^0.3.0` | WMM2025 magnetic declination, used to convert sensor heading to true north. |
 
 The Dart SDK constraint is `>=3.0.0 <4.0.0`. The current GitHub Actions workflow uses Flutter 3.27.4 stable and Java 17. Verify the actual workflow and lockfile state before changing dependencies or tool versions.
 
@@ -65,7 +67,10 @@ The main in-memory state includes:
 - `destinationPos`: the currently selected destination, which can be chosen by tapping the map.
 - `distanceToDestination`: distance from the latest position to the selected destination, in metres.
 - `speed`: current speed converted from metres per second to kilometres per hour.
-- `heading`: value received from the GPS position's heading field, normalized to 0–359 degrees.
+- `heading`: GPS course over ground (COG) received from the position stream, normalized to 0–359 degrees; it is not phone or vessel heading.
+- `_deviceHeading`: phone orientation from the Android compass sensor. When a valid GPS position exists, WMM2025 declination converts magnetic heading to true heading.
+- `_magneticDeclination`: local WMM2025 magnetic declination calculated from the latest GPS coordinates.
+- `_targetBearing`: initial true bearing from the current GPS position to the map-selected destination.
 - `_fields` and `_options`: labels shown in the four compass data boxes and the current choices offered by the UI.
 - `mapController`: controller used to move the map.
 
@@ -79,9 +84,10 @@ These values are held in widget state, not in a persistent local database. Closi
 4. It listens to `Geolocator.getPositionStream()` with best accuracy and a 5-metre distance filter.
 5. Valid latitude/longitude readings update `currentPos`.
 6. Speed is converted from metres per second to km/h for internal state; the compass display converts that value to knots.
-7. The GPS heading value updates `heading` when it is finite and non-negative.
-8. If a destination exists, the code recalculates distance to that destination using `Geolocator.distanceBetween()`.
-9. The UI rebuilds from the updated state.
+7. The GPS heading value updates `heading` when it is finite and non-negative; this remains GPS COG.
+8. The GPS position is also used to calculate local magnetic declination with WMM2025 and the initial true bearing to the selected destination.
+9. If a destination exists, the code recalculates distance to that destination using `Geolocator.distanceBetween()`.
+10. The UI rebuilds from the updated state.
 
 Observed limitations in the current implementation:
 - The GPS stream subscription is retained by the home-page State and cancelled in `dispose()`.
@@ -101,9 +107,13 @@ Observed limitations in the current implementation:
 - The time value is estimated from the distance to the selected destination and current speed. It is shown as unavailable when a destination or valid speed is not available.
 - Latitude and longitude are available as alternate fields.
 - Height and depth are listed as choices but the current value function returns an unavailable placeholder for both.
-- `CompassPainter` draws a circular dial with N/E/S/W, degree ticks, and a filled triangular pointer.
+- `CompassPainter` draws a circular dial with N/E/S/W, degree ticks, and the existing filled triangular pointer. The dial rotates from the phone's orientation sensor; WMM2025 declination is applied when GPS coordinates are available so the displayed north is true north.
+- The triangle rotates by the relative angle from the phone heading to the true bearing of the selected map destination. If no destination or no valid declination is available, it retains its original straight-ahead position.
+- If the phone sensor is unavailable or reports unreliable readings, the screen falls back to the GPS COG value; this is movement direction, not HDG or phone orientation.
+- The compass sensor subscription is active only while the app is foregrounded on the Compass screen and is cancelled when leaving that screen or pausing the app.
+- The Android sensor can be affected by nearby metal, magnets, electronics, or an uncalibrated device. WMM corrects the Earth's modeled magnetic declination; it cannot remove local magnetic interference.
 
-The owner's approved future requirement is to preserve four independently configurable fields and use the selected GOTO destination for distance/ETA. Do not claim that behavior is already implemented.
+The selected destination bearing is a straight geodetic direction only. It is not a safe route and does not avoid hazards.
 
 ### Current map screen
 
@@ -127,7 +137,8 @@ The owner's approved future requirement is to preserve four independently config
 | Main pages | Compass and Map page bodies | Satellites, Map, Compass |
 | Menus | Basic bottom-sheet menu and simple actions | Waypoints, Tracks, Setup |
 | Compass fields | Four independently changeable field labels in current screen | Four independently configurable fields backed by the selected GOTO destination and accurate data sources |
-| Direction | GPS position heading value | Explicit COG/HDG distinction; HDG only with a real heading source |
+| Direction | Phone compass sensor corrected to true north with WMM2025; GPS COG fallback if the sensor is unavailable | COG remains distinct from phone heading and HDG; magnetic interference and sensor calibration still affect readings |
+| Destination pointer | Triangle rotates toward the true bearing of the currently map-selected destination | Straight bearing only; no hazard avoidance or safe route |
 | Waypoints | Start/fishing markers in memory | Named, editable, saved locations and one selected GOTO destination |
 | Tracks | No complete track recording/persistence workflow | Start/stop/save/list/view/delete recorded GPS tracks |
 | Setup | No complete persisted settings screen | Arabic/French/English, knots, brightness, and saved field configuration |
