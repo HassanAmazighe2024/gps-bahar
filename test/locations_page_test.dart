@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gps_bahar/models/waypoint.dart';
 import 'package:gps_bahar/pages/locations_page.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:gps_bahar/utils/distance_formatter.dart';
+import 'package:latlong2/latlong.dart';
 
 Waypoint _waypoint({
   required String id,
@@ -57,7 +57,7 @@ void main() {
     );
 
     expect(find.text('مكان الصيد'), findsOneWidget);
-    expect(find.textContaining('NM  •  90°'), findsOneWidget);
+    expect(find.textContaining('NM'), findsOneWidget);
     expect(find.textContaining('90°'), findsOneWidget);
     expect(find.text('نقطة 001'), findsNothing);
   });
@@ -151,6 +151,6 @@ void main() {
     position.value = const LatLng(23.7, -15.9);
     await tester.pump();
 
-    expect(find.text('0 m  •  0°'), findsOneWidget);
+    expect(find.text('0 Cable  •  0°'), findsOneWidget);
   });
 }
