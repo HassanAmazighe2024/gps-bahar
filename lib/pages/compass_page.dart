@@ -225,7 +225,9 @@ class _CompassPageState extends State<CompassPage>
                   ),
                 ),
                 const SizedBox(height: 12),
-                GridView.builder(
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: GridView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: _options.length,
@@ -258,6 +260,7 @@ class _CompassPageState extends State<CompassPage>
                             Expanded(
                               child: Text(
                                 option,
+                                textDirection: TextDirection.rtl,
                                 style: const TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w800,
@@ -278,6 +281,7 @@ class _CompassPageState extends State<CompassPage>
                       ),
                     );
                   },
+                ),
                 ),
               ],
             ),
