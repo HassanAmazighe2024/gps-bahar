@@ -138,11 +138,13 @@ class _MapPageState extends State<MapPage> {
             children: [
               Text(
                 fields[index],
+                textDirection: TextDirection.rtl,
                 style: const TextStyle(fontSize: 13, color: Colors.black54),
               ),
               const SizedBox(height: 5),
               Text(
                 _value(fields[index]),
+                textDirection: TextDirection.ltr,
                 style: const TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
@@ -198,7 +200,9 @@ class _MapPageState extends State<MapPage> {
             Container(
               color: const Color(0xFF7A8A99),
               padding: const EdgeInsets.all(14),
-              child: Row(
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: Row(
                 children: [
                   const Text(
                     'GPS BAHAR',
@@ -219,13 +223,16 @@ class _MapPageState extends State<MapPage> {
                   ),
                 ],
               ),
+              ),
             ),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.all(10),
                 child: Column(
                   children: [
-                    Row(
+                    Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Row(
                       children: [
                         _box(0),
                         const SizedBox(width: 10),
@@ -233,6 +240,7 @@ class _MapPageState extends State<MapPage> {
                         const SizedBox(width: 10),
                         _box(2),
                       ],
+                    ),
                     ),
                     const SizedBox(height: 8),
                     Expanded(
@@ -392,13 +400,17 @@ class _MapPageState extends State<MapPage> {
                   borderRadius: BorderRadius.circular(14),
                 ),
                 padding: const EdgeInsets.all(8),
-                child: Row(
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Row(
+                  key: const ValueKey('mapActionButtonsRow'),
                   children: [
                     Expanded(child: _btn('PAGE', Icons.layers_outlined, widget.onPage)),
                     Expanded(child: _btn('MENU', Icons.menu, widget.onMenu)),
                     Expanded(child: _btn('GOTO', Icons.place_outlined, widget.onGoto)),
                     Expanded(child: _btn('MARK', Icons.flag_outlined, widget.onMark)),
                   ],
+                ),
                 ),
               ),
             ),
