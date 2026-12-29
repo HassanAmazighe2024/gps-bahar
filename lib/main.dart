@@ -39,6 +39,8 @@ class GpsBaharApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
+      locale: const Locale('ar'),
+      supportedLocales: const [Locale('ar')],
       title: 'GPS Bahar',
       theme: ThemeData(primarySwatch: Colors.teal, useMaterial3: true),
       home: const HomePage(),
