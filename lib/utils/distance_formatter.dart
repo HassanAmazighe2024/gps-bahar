@@ -1,45 +1,37 @@
 enum DistanceUnit {
   kilometres,
   nautical,
+  internationalMiles,
 }
 
-/// One nautical mile equals exactly ten cables (1,852 metres).
+/// Exact international conversion factors.
+const double metresPerKilometre = 1000;
 const double metresPerNauticalMile = 1852;
-const double metresPerCable = 185.2;
+const double metresPerInternationalMile = 1609.344;
+
+/// Distances below this threshold are always displayed in metres.
+const double shortDistanceThresholdMetres = 1000;
 
 /// Formats a distance received in metres without changing the stored value.
+///
+/// Short distances are always shown in metres. At 1 km and above, the
+/// selected long-distance unit is used.
 String formatDistance(
   double metres, {
   required DistanceUnit unit,
 }) {
   if (!metres.isFinite || metres < 0) return '—';
 
-  switch (unit) {
-    case DistanceUnit.kilometres:
-      return '${(metres / 1000).toStringAsFixed(2)} km';
-    case DistanceUnit.nautical:
-      final tenthsOfCable = (metres / metresPerCable * 10).round();
-      if (tenthsOfCable == 0) return '0 Cable';
-
-      final nauticalMiles = tenthsOfCable ~/ 100;
-      final remainingTenths = tenthsOfCable % 100;
-
-      if (nauticalMiles == 0) {
-        final cableValue = remainingTenths / 10;
-        final cableText = cableValue.toStringAsFixed(1);
-        final displayCable = cableText.endsWith('.0')
-            ? cableText.substring(0, cableText.length - 2)
-            : cableText;
-        return '$displayCable Cable';
-      }
-
-      if (remainingTenths == 0) return '$nauticalMiles NM';
-      final remainingCableValue = remainingTenths / 10;
-      final remainingCableText = remainingCableValue.toStringAsFixed(1);
-      final displayCable = remainingCableText.endsWith('.0')
-          ? remainingCableText.substring(0, remainingCableText.length - 2)
-          : remainingCableText;
-      return '$nauticalMiles NM $displayCable Cable';
+  if (metres < shortDistanceThresholdMetres) {
+    return '${metres.round()} m';
   }
 
+  switch (unit) {
+    case DistanceUnit.kilometres:
+      return '${(metres / metresPerKilometre).toStringAsFixed(2)} km';
+    case DistanceUnit.nautical:
+      return '${(metres / metresPerNauticalMile).toStringAsFixed(2)} NM';
+    case DistanceUnit.internationalMiles:
+      return '${(metres / metresPerInternationalMile).toStringAsFixed(2)} mi';
+  }
 }
