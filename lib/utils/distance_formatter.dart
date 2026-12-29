@@ -1,0 +1,39 @@
+enum DistanceUnit {
+  kilometres,
+  nautical,
+}
+
+/// One nautical mile equals exactly ten cables (1,852 metres).
+const double metresPerNauticalMile = 1852;
+const double metresPerCable = 185.2;
+
+/// Formats a distance received in metres without changing the stored value.
+String formatDistance(
+  double metres, {
+  required DistanceUnit unit,
+}) {
+  if (!metres.isFinite || metres < 0) return '—';
+
+  switch (unit) {
+    case DistanceUnit.kilometres:
+      return '${(metres / 1000).toStringAsFixed(2)} km';
+    case DistanceUnit.nautical:
+      if (metres == 0) return '0 Cable';
+
+      final totalCables = metres / metresPerCable;
+      if (totalCables < 10) {
+        return '${totalCables.toStringAsFixed(1)} Cable';
+      }
+
+      var nauticalMiles = totalCables.floor();
+      var remainingCables = (totalCables - nauticalMiles).round();
+
+      if (remainingCables == 10) {
+        nauticalMiles++;
+        remainingCables = 0;
+      }
+
+      if (remainingCables == 0) return '$nauticalMiles NM';
+      return '$nauticalMiles NM $remainingCables Cable';
+  }
+}
