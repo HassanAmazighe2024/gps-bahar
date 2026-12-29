@@ -245,12 +245,14 @@ class _LocationsPageState extends State<LocationsPage> {
             ),
           );
         }
+        break;
       case 2:
         result.sort((a, b) {
           final comparison =
               a.name.toLowerCase().compareTo(b.name.toLowerCase());
           return _sortAscending ? comparison : -comparison;
         });
+        break;
       case 3:
         result.sort((a, b) {
           final aDate = a.createdAt;
@@ -259,6 +261,7 @@ class _LocationsPageState extends State<LocationsPage> {
           if (bDate == null) return -1;
           return bDate.compareTo(aDate);
         });
+        break;
     }
 
     return result;
