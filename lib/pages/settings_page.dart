@@ -359,11 +359,9 @@ class SettingsPage extends StatelessWidget {
                 _settingTile(
                   icon: Icons.volume_up_outlined,
                   title: 'الصوت',
-                  value: settings.soundEnabled ? 'مفعّل' : 'متوقف',
-                  description: 'تفضيل التنبيهات الصوتية',
-                  onTap: () async {
-                    await controller.setSoundEnabled(!settings.soundEnabled);
-                  },
+                  value: 'غير مفعّل حالياً',
+                  description: 'لا توجد تنبيهات صوتية فعّالة في التطبيق حتى الآن',
+                  onTap: null,
                 ),
                 const SizedBox(height: 10),
                 _settingTile(
