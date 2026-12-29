@@ -21,6 +21,8 @@ The repository is deliberately small at this stage:
 | `lib/pages/locations_page.dart` | Saved-waypoint list with search, nearest/name/recent sorting, live GPS distance and bearing, GOTO selection, and waypoint deletion. |
 | `lib/pages/compass_page.dart`, `lib/pages/map_page.dart` | Existing live compass and map screens; long-press on the map invokes the waypoint save dialog. |
 | `lib/models/waypoint.dart`, `lib/services/points_service.dart` | Validated named waypoint model and local JSON persistence in the app documents directory. |
+| `lib/models/app_settings.dart`, `lib/services/app_settings_service.dart` | Persisted display preferences and app-window brightness control; separate from waypoint data. |
+| `lib/utils/distance_formatter.dart`, `lib/utils/coordinate_formatter.dart` | Presentation-only conversion of metre distances and formatting of coordinate values. |
 | `lib/pages/settings_page.dart`, `data_page.dart`, `calendar_page.dart`, `system_info_page.dart` | Separate top-level dashboard sections. |
 | `lib/pages/menu_list_page.dart`, `menu_detail_page.dart` | Shared presentation for the secondary section lists and their current placeholder detail pages. |
 | `pubspec.yaml` | Flutter/Dart constraints and package dependencies. |
@@ -44,7 +46,9 @@ The current `pubspec.yaml` declares:
 | `geolocator: ^11.0.0` | Location service checks, permission requests, and GPS position stream. |
 | `flutter_map: ^6.0.0` | Online tiled map, markers, and straight-line overlay. |
 | `latlong2: ^0.9.0` | Latitude/longitude coordinate objects. |
-| `path_provider: ^2.1.5` | Resolves the app documents directory used by the local waypoint JSON file. |
+| `path_provider: ^2.1.5` | Resolves the app documents directory used by local waypoint and settings JSON files. |
+| `flutter_localizations` (Flutter SDK) | Arabic Material, Widgets, and Cupertino locale delegates. |
+| `screen_brightness: ^2.1.12` | App-window brightness modes; does not change the Android system brightness slider. |
 | `true_compass: ^0.0.3` | Phone orientation, screen-rotation/tilt compensation, accuracy, and offline WMM2025 true north; no Android location permission is required. |
 
 The Dart SDK constraint is `>=3.0.0 <4.0.0`. The current GitHub Actions workflow uses Flutter 3.27.4 stable and Java 17. Verify the actual workflow and lockfile state before changing dependencies or tool versions.
@@ -153,7 +157,7 @@ The compass retains four independently configurable fields. The selected saved G
 | Direction | Phone orientation sensor corrected to true north with WMM2025; magnetic north before GPS fix | If the sensor is unavailable, the dial cannot rotate; GPS COG remains separate and is not used as phone heading |
 | Destination pointer | Triangle points toward the selected saved GOTO waypoint using true bearing | Straight bearing only; no hazard avoidance or safe route |
 | Tracks | No complete track recording/persistence workflow | Start/stop/save/list/view/delete recorded GPS tracks |
-| Setup | No complete persisted settings screen | Arabic/French/English, knots, brightness, and saved field configuration |
+| Setup | Interactive persisted distance-unit, coordinate-format, and brightness controls on `feature/settings-units-localization-brightness`; Arabic interface with Western digits | French/English translations, active sound controls, and broader settings still require implementation |
 | Maps | Online OpenStreetMap tiles | Properly sourced marine chart data and a separately designed offline solution if licensed/available |
 | Safety routing | No safe route calculation | Do not promise safe routing unless separately engineered and validated |
 
@@ -281,3 +285,16 @@ Only create the folders/files needed by an approved feature. Keep each refactor 
 - `HomePage` still owns the `StreamSubscription<Position>`, lifecycle generation guard, start/stop decisions, and UI state. The service does not retain an active stream subscription.
 - CompassPage and MapPage receive the same values and callbacks as before; no screen layout or presentation properties were changed.
 - A focused unit test checks that the distance helper returns zero for identical coordinates.
+
+
+## Display settings implementation — branch `feature/settings-units-localization-brightness`
+
+This section describes work on the feature branch; it is not a claim that these changes are already present on `main`.
+
+- `AppSettings` contains the selected distance unit, coordinate format, and brightness mode. `AppSettingsController` loads and saves them in `gps_bahar_settings.json` in the application documents directory, separate from `gps_bahar_points.json`.
+- The distance source remains metres. `formatDistance` changes presentation only: `km`, or nautical miles/cables. The marine conversion is 1 NM = 1,852 m = 10 cables; 1 cable = 185.2 m.
+- The Compass, Map, saved Locations list, and MARK coordinate dialog consume the selected display format. Coordinate choices are decimal degrees, degrees/decimal minutes (default `DD° MM.MMM′`), and degrees/minutes/seconds. Numeric strings use Western digits.
+- `SettingsPage` now provides interactive choices while retaining the existing palette and card style. Reset affects display settings only; it does not delete waypoints.
+- Brightness uses `screen_brightness` at app-window scope: system, daylight 100%, normal 75%, and night 30%. The system-wide Android brightness is not changed; actual sunlight readability depends on the device display.
+- The UI locale is Arabic. French and English translations are not implemented in this branch; the language row is informational rather than a functional language switch. Sound remains marked inactive.
+- The current implementation does not alter GPS storage values or NMEA data. It changes formatting only.
