@@ -457,14 +457,21 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   void _openGeneralPage() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => GeneralPage(
-          onOpenCompass: _openCompass,
-          onOpenMap: _openMap,
-        ),
-      ),
-    );
+    unawaited(_stopCompassSensor());
+    Navigator.of(context)
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => GeneralPage(
+              onOpenCompass: _openCompass,
+              onOpenMap: _openMap,
+            ),
+          ),
+        )
+        .then((_) {
+          if (mounted && _appIsActive && _showCompass) {
+            unawaited(_startCompassSensor());
+          }
+        });
   }
 
   void _openLocationsPage() {
