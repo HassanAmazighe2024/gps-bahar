@@ -10,10 +10,13 @@ import 'pages/compass_page.dart';
 import 'pages/general_page.dart';
 import 'pages/locations_page.dart';
 import 'pages/map_page.dart';
+import 'models/app_settings.dart';
+import 'services/app_settings_service.dart';
 import 'services/compass_service.dart';
 import 'services/gps_service.dart';
 import 'services/points_service.dart';
 import 'utils/coordinate_formatter.dart';
+import 'utils/distance_formatter.dart';
 import 'utils/navigation_utils.dart';
 
 void main() {
@@ -69,6 +72,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   final MapController mapController = MapController();
   final ValueNotifier<LatLng?> _currentPositionNotifier =
       ValueNotifier<LatLng?>(null);
+  final AppSettingsController _settingsController = AppSettingsController();
   final GpsService _gpsService = const GpsService();
   final PointsService _pointsService = const PointsService();
   final CompassService _compassService = CompassService();
@@ -100,6 +104,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _settingsController.addListener(_onSettingsChanged);
+    unawaited(_settingsController.load());
     _waypointsReady = _loadWaypoints();
     _arrivalTimeRefreshTimer = Timer.periodic(
       const Duration(seconds: 30),
@@ -116,10 +122,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _startCompassSensor();
   }
 
+  void _onSettingsChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _appIsActive = true;
+      unawaited(_settingsController.applyBrightness());
       if (_positionSubscription == null) {
         unawaited(_startGps());
       }
@@ -383,6 +394,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _arrivalTimeRefreshTimer?.cancel();
+    _settingsController.removeListener(_onSettingsChanged);
+    _settingsController.dispose();
     _positionSubscription?.cancel();
     _positionSubscription = null;
     _compassSubscription?.cancel();
@@ -955,7 +968,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'المسافة':
         return destinationPos == null || currentPos == null
             ? '—'
-            : '${(distanceToDestination / 1852).toStringAsFixed(2)} nm';
+            : formatDistance(
+                distanceToDestination,
+                unit: _settingsController.settings.distanceUnit,
+              );
       case 'الاتجاه':
         return currentPos == null ? '—' : '${heading.toStringAsFixed(0)}°';
       case 'الوقت':
@@ -969,8 +985,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         );
       case 'الموقع':
         if (currentPos == null) return '—';
-        return '${formatCoordinateDdmm(currentPos!.latitude, latitude: true)}\n'
-            '${formatCoordinateDdmm(currentPos!.longitude, latitude: false)}';
+        return '${formatCoordinate(
+          currentPos!.latitude,
+          latitude: true,
+          format: _settingsController.settings.coordinateFormat,
+        )}\n'
+            '${formatCoordinate(
+              currentPos!.longitude,
+              latitude: false,
+              format: _settingsController.settings.coordinateFormat,
+            )}';
       case 'خط العرض':
         return currentPos == null
             ? '—'
@@ -1006,6 +1030,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         .push(
           MaterialPageRoute<void>(
             builder: (_) => GeneralPage(
+              settingsController: _settingsController,
               onOpenWaypoints: _openLocationsPage,
               onOpenCompass: _openCompass,
               onOpenMap: _openMap,
@@ -1028,6 +1053,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           waypoints: List<Waypoint>.unmodifiable(waypoints),
           selectedWaypointId: _selectedWaypointId,
           currentPosition: _currentPositionNotifier,
+          distanceUnit: _settingsController.settings.distanceUnit,
           onSelect: _selectDestination,
           onDelete: _deleteWaypoint,
         ),
@@ -1063,6 +1089,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       destinationPos: destinationPos,
       waypoints: waypoints,
       heading: heading,
+      coordinateFormat: _settingsController.settings.coordinateFormat,
       valueForField: _mapFieldValue,
       onMapLongPress: (position) => unawaited(_saveWaypoint(position)),
       onPage: _openCompass,
