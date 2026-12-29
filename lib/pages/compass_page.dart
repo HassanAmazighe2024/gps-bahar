@@ -13,6 +13,7 @@ class CompassPage extends StatefulWidget {
     required this.currentLatitude,
     required this.currentLongitude,
     required this.gpsStatus,
+    required this.targetName,
     required this.fields,
     required this.valueForField,
     required this.onFieldChanged,
@@ -29,6 +30,7 @@ class CompassPage extends StatefulWidget {
   final double? currentLatitude;
   final double? currentLongitude;
   final String gpsStatus;
+  final String targetName;
   final List<String> fields;
   final String Function(String field) valueForField;
   final void Function(int index, String value) onFieldChanged;
@@ -50,7 +52,6 @@ class _CompassPageState extends State<CompassPage>
     'الاتجاه',
     'الوقت',
     'الموقع',
-    'الهدف',
     'وقت الوصول',
     'الارتفاع',
     'العمق',
@@ -181,7 +182,6 @@ class _CompassPageState extends State<CompassPage>
       'الاتجاه': Icons.explore,
       'الوقت': Icons.access_time,
       'الموقع': Icons.location_on,
-      'الهدف': Icons.flag_outlined,
       'وقت الوصول': Icons.schedule,
       'الارتفاع': Icons.trending_up,
       'العمق': Icons.waves,
@@ -391,10 +391,7 @@ class _CompassPageState extends State<CompassPage>
                             Radius.elliptical(110, 30)),
                         ),
                         child: Center(child: Text(
-                          widget.currentLatitude == null ||
-                                  widget.currentLongitude == null
-                              ? 'GPS: ${widget.gpsStatus}'
-                              : 'GPS: ${widget.currentLatitude!.toStringAsFixed(4)}, ${widget.currentLongitude!.toStringAsFixed(4)}',
+                          widget.targetName,
                           maxLines: 1, overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
                           style: const TextStyle(color: Colors.black,
