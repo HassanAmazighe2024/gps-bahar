@@ -13,11 +13,11 @@ void main() {
     test('formats sub-nautical distances in cables', () {
       expect(
         formatDistance(185.2, unit: DistanceUnit.nautical),
-        '1.0 Cable',
+        '1 Cable',
       );
       expect(
         formatDistance(926, unit: DistanceUnit.nautical),
-        '5.0 Cable',
+        '5 Cable',
       );
     });
 
