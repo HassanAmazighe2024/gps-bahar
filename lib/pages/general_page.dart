@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../services/app_settings_service.dart';
 import 'calendar_page.dart';
 import 'data_page.dart';
 import 'settings_page.dart';
 import 'system_info_page.dart';
-import '../services/app_settings_service.dart';
 
 /// Main dashboard opened from the MENU button.
 ///
