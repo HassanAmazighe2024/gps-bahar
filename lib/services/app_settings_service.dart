@@ -6,6 +6,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:screen_brightness/screen_brightness.dart';
 
 import '../models/app_settings.dart';
+import '../utils/coordinate_formatter.dart';
+import '../utils/distance_formatter.dart';
 
 /// Loads and saves the user's display preferences independently from GPS data.
 class AppSettingsController extends ChangeNotifier {
