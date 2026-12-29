@@ -105,7 +105,9 @@ class GeneralPage extends StatelessWidget {
             ),
           ),
         ),
-        body: GridView.builder(
+        body: Directionality(
+          textDirection: TextDirection.ltr,
+          child: GridView.builder(
           padding: const EdgeInsets.all(16),
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
@@ -161,12 +163,14 @@ class GeneralPage extends StatelessWidget {
                       item.title,
                       textAlign: TextAlign.center,
                       style: titleStyle,
+                      textDirection: TextDirection.rtl,
                     ),
                   ],
                 ),
               ),
             );
           },
+        ),
         ),
       ),
     );
