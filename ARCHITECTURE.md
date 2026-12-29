@@ -1,6 +1,6 @@
 # GPS Bahar — Architecture and Current Implementation
 
-> Verified against `main` at commit `7873599fbfa144c086d4a17fc53805e566f834cb` on 2026-12-29. Re-check the latest commit before relying on this snapshot.
+> Verified against `main` at commit `c692d759e6ad04e274d983d012926f2e8ad29a1f` on 2026-12-29. Re-check the latest commit before relying on this snapshot.
 
 ## 1. Purpose
 
@@ -107,10 +107,10 @@ Observed limitations in the current implementation:
 ### Current compass screen
 
 - Four data boxes are created from `_fields`; long-pressing a box opens the chooser for that box only.
-- The default labels are speed, distance, selected GOTO target name, and estimated arrival time.
-- The «الهدف» field displays the name associated with `_selectedWaypointId`; it shows — if no saved destination is selected. The «الموقع» field remains available as an alternate field for the boat's current coordinates.
+- The default labels are speed, distance, the boat's current location, and estimated arrival time.
+- The «الموقع» data box continues to show the boat's current coordinates. The selected GOTO waypoint's saved name or number is displayed by itself in the white oval between the four data boxes and the compass dial; it shows — when no destination is selected.
 - Speed is shown in knots; distance and arrival time refer to the saved GOTO waypoint selected by the user.
-- GOTO opens the saved-waypoint list; tapping a saved entry selects it as the single active destination, and the selected waypoint name is displayed in the «الهدف» data box.
+- GOTO opens the saved-waypoint list; tapping a saved entry selects it as the single active destination. Its saved name (including a numeric name) is displayed alone in the oval field, not as a fifth data box or a selectable information field.
 - The time value is estimated from the distance to the selected destination and current speed. It is shown as unavailable when a destination or valid speed is not available.
 - Latitude and longitude are available as alternate fields.
 - Height and depth are listed as choices but the current value function returns an unavailable placeholder for both.
