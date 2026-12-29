@@ -151,6 +151,6 @@ void main() {
     position.value = const LatLng(23.7, -15.9);
     await tester.pump();
 
-    expect(find.text('0 Cable  •  0°'), findsOneWidget);
+    expect(find.text('0 m  •  0°'), findsOneWidget);
   });
 }
