@@ -601,9 +601,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                 child: Column(
                                   children: [
                                     Text(
-                                      formatCoordinateDdmm(
+                                      formatCoordinate(
                                         position.latitude,
                                         latitude: true,
+                                        format: _settingsController.settings.coordinateFormat,
                                       ),
                                       textAlign: TextAlign.center,
                                       style: const TextStyle(
@@ -614,9 +615,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                     ),
                                     const SizedBox(height: 3),
                                     Text(
-                                      formatCoordinateDdmm(
+                                      formatCoordinate(
                                         position.longitude,
                                         latitude: false,
+                                        format: _settingsController.settings.coordinateFormat,
                                       ),
                                       textAlign: TextAlign.center,
                                       style: const TextStyle(
