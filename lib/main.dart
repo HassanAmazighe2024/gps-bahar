@@ -95,7 +95,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   bool _showCompass = true;
   Timer? _arrivalTimeRefreshTimer;
 
-  final List<String> _fields = ['السرعة', 'المسافة', 'الموقع', 'وقت الوصول'];
+  final List<String> _fields = ['السرعة', 'المسافة', 'الهدف', 'وقت الوصول'];
   @override
   void initState() {
     super.initState();
@@ -938,6 +938,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     });
   }
 
+  String get _selectedDestinationName {
+    final selectedId = _selectedWaypointId;
+    if (selectedId == null) return '—';
+
+    for (final waypoint in waypoints) {
+      if (waypoint.id == selectedId) return waypoint.name;
+    }
+    return '—';
+  }
+
   String _fieldValue(String field) {
     switch (field) {
       case 'السرعة':
@@ -957,6 +967,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           distanceMeters: distanceToDestination,
           now: DateTime.now(),
         );
+      case 'الهدف':
+        return _selectedDestinationName;
       case 'الموقع':
         if (currentPos == null) return '—';
         return '${formatCoordinateDdmm(currentPos!.latitude, latitude: true)}\n'
