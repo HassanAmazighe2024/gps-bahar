@@ -55,7 +55,7 @@ void main() {
     );
 
     expect(find.text('مكان الصيد'), findsOneWidget);
-    expect(find.textContaining('km'), findsOneWidget);
+    expect(find.textContaining('km  •  90°'), findsOneWidget);
     expect(find.textContaining('90°'), findsOneWidget);
     expect(find.text('نقطة 001'), findsNothing);
   });
@@ -116,7 +116,13 @@ void main() {
     await tester.enterText(find.byType(TextField), 'الميناء');
     await tester.pump();
 
-    expect(find.text('الميناء'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('port')),
+        matching: find.text('الميناء'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('مكان الصيد'), findsNothing);
   });
 
@@ -143,6 +149,6 @@ void main() {
     position.value = const LatLng(23.7, -15.9);
     await tester.pump();
 
-    expect(find.textContaining('0 m  •'), findsOneWidget);
+    expect(find.text('0 m  •  0°'), findsOneWidget);
   });
 }
