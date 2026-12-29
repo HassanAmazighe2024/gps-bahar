@@ -2,33 +2,73 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gps_bahar/pages/compass_page.dart';
 
+Widget _buildCompass({
+  required String targetName,
+  VoidCallback? onGpsStatusTap,
+}) {
+  return MaterialApp(
+    home: Scaffold(
+      body: CompassPage(
+        heading: 0,
+        targetBearing: 45,
+        currentLatitude: 23.7,
+        currentLongitude: -15.9,
+        gpsStatus: 'GPS متصل',
+        targetName: targetName,
+        fields: const ['السرعة', 'المسافة', 'الموقع', 'وقت الوصول'],
+        valueForField: (field) => field == 'الموقع' ? '23.7, -15.9' : '—',
+        onFieldChanged: (_, __) {},
+        onGpsStatusTap: onGpsStatusTap ?? () {},
+        onPage: () {},
+        onMenu: () {},
+        onGoto: () {},
+        onMark: () {},
+      ),
+    ),
+  );
+}
+
+Finder _targetNameInOval(String name) => find.descendant(
+      of: find.byType(InkWell),
+      matching: find.text(name),
+    );
+
 void main() {
-  testWidgets('shows the selected GOTO name in the target field',
+  testWidgets('shows the selected waypoint name alone in the oval',
       (tester) async {
+    await tester.pumpWidget(_buildCompass(targetName: 'ميناء الداخلة'));
+
+    expect(_targetNameInOval('ميناء الداخلة'), findsOneWidget);
+    expect(find.text('الهدف'), findsNothing);
+    expect(find.text('الموقع'), findsOneWidget);
+    expect(find.text('GPS: GPS متصل'), findsNothing);
+    expect(find.text('GPS: 23.7000, -15.9000'), findsNothing);
+  });
+
+  testWidgets('shows a numeric waypoint name unchanged in the oval',
+      (tester) async {
+    await tester.pumpWidget(_buildCompass(targetName: '70'));
+
+    expect(_targetNameInOval('70'), findsOneWidget);
+  });
+
+  testWidgets('shows a placeholder when no GOTO destination is selected',
+      (tester) async {
+    await tester.pumpWidget(_buildCompass(targetName: '—'));
+
+    expect(_targetNameInOval('—'), findsOneWidget);
+  });
+
+  testWidgets('keeps the oval tap callback working', (tester) async {
+    var tapped = false;
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: CompassPage(
-            heading: 0,
-            targetBearing: 45,
-            currentLatitude: 23.7,
-            currentLongitude: -15.9,
-            gpsStatus: 'GPS متصل',
-            fields: const ['السرعة', 'المسافة', 'الهدف', 'وقت الوصول'],
-            valueForField: (field) =>
-                field == 'الهدف' ? 'ميناء الداخلة' : '—',
-            onFieldChanged: (_, __) {},
-            onGpsStatusTap: () {},
-            onPage: () {},
-            onMenu: () {},
-            onGoto: () {},
-            onMark: () {},
-          ),
-        ),
+      _buildCompass(
+        targetName: 'ميناء الداخلة',
+        onGpsStatusTap: () => tapped = true,
       ),
     );
 
-    expect(find.text('الهدف'), findsOneWidget);
-    expect(find.text('ميناء الداخلة'), findsOneWidget);
+    await tester.tap(find.byType(InkWell));
+    expect(tapped, isTrue);
   });
 }
