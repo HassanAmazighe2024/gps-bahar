@@ -61,6 +61,8 @@ String formatCoordinate(
       final degreeText = degrees.toString().padLeft(latitude ? 2 : 3, '0');
       return '$degreeText° $minutesText′ $secondsText″ $hemisphere';
   }
+
+  return '—';
 }
 
 /// Backwards-compatible helper for existing callers that use DD° MM.MMM′.
