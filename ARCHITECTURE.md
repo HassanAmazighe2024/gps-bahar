@@ -1,6 +1,6 @@
 # GPS Bahar — Architecture and Current Implementation
 
-> Verified against the working branch on 2026-12-28. This document distinguishes the code that exists today from the owner's approved target design. Re-check the files and latest commit before relying on this snapshot.
+> Verified against `feature/true-north-target-compass-latest` on 2026-12-29, based on `main` commit `f95781ec65de4687f3e0d677666daab14a8428e7`. Re-check the latest commit before relying on this snapshot.
 
 ## 1. Purpose
 
@@ -15,7 +15,8 @@ The repository is deliberately small at this stage:
 | Path | Current responsibility |
 |---|---|
 | `lib/main.dart` | App entry point, HomePage, shared GPS/navigation state, waypoint lifecycle, direct MENU-to-dashboard navigation, and GOTO routing. |
-| `lib/services/gps_service.dart` | Geolocator permission, service, stream, settings, and distance adapter. |
+| `lib/services/gps_service.dart` | Geolocator permission, service, stream, settings, distance, and initial-bearing adapter. |
+| `lib/services/compass_service.dart` | `true_compass` phone-heading stream, sensor availability, and WMM2025 true-north selection. |
 | `lib/pages/general_page.dart` | General dashboard opened directly from MENU; routes to app sections or back to the live compass/map. |
 | `lib/pages/locations_page.dart` | Saved-waypoint list, GOTO selection, and waypoint deletion. |
 | `lib/pages/compass_page.dart`, `lib/pages/map_page.dart` | Existing live compass and map screens; long-press on the map invokes the waypoint save dialog. |
@@ -44,6 +45,7 @@ The current `pubspec.yaml` declares:
 | `flutter_map: ^6.0.0` | Online tiled map, markers, and straight-line overlay. |
 | `latlong2: ^0.9.0` | Latitude/longitude coordinate objects. |
 | `path_provider: ^2.1.5` | Resolves the app documents directory used by the local waypoint JSON file. |
+| `true_compass: ^0.0.3` | Phone orientation, screen-rotation/tilt compensation, accuracy, and offline WMM2025 true north; no Android location permission is required. |
 
 The Dart SDK constraint is `>=3.0.0 <4.0.0`. The current GitHub Actions workflow uses Flutter 3.27.4 stable and Java 17. Verify the actual workflow and lockfile state before changing dependencies or tool versions.
 
@@ -70,7 +72,10 @@ The main state includes:
 - `destinationPos`: coordinate resolved from the selected waypoint.
 - `distanceToDestination`: distance from the latest position to the selected destination, in metres.
 - `speed`: current speed converted from metres per second to kilometres per hour.
-- `heading`: value received from the GPS position's heading field, normalized to 0–359 degrees.
+- `heading`: GPS course over ground (COG) from the position stream, normalized to 0–359 degrees; it is not phone orientation or vessel HDG.
+- `_deviceHeading`: phone orientation from `true_compass`; magnetic north is used before a GPS location is available, then WMM2025 true north is used while the model is valid.
+- `_compassTrueNorthAvailable`: indicates whether the current phone-sensor reading is corrected to true north; otherwise the dial uses magnetic north.
+- `_targetBearing`: initial true bearing from the current GPS position to the selected saved GOTO waypoint.
 - `_fields`: labels shown in the four compass data boxes.
 - `mapController`: controller used to move the map.
 
@@ -78,15 +83,17 @@ GPS readings and live display state remain in `HomePage`. The waypoint list and 
 
 ### GPS data flow
 
-1. `initState()` calls `_startGps()`.
-2. `_startGps()` checks whether the device location service is enabled.
-3. It checks/request location permission and returns when permission is denied or permanently denied.
-4. It asks `GpsService` for the Geolocator position stream with best accuracy and a 5-metre distance filter.
-5. Valid latitude/longitude readings update `currentPos`.
-6. Speed is converted from metres per second to km/h for internal state; the compass display converts that value to knots.
-7. The GPS heading value updates `heading` when it is finite and non-negative.
-8. If a destination exists, the code recalculates distance through `GpsService.distanceBetween()`.
-9. The UI rebuilds from the updated state.
+1. `initState()` starts GPS and the compass sensor stream.
+2. The compass sensor is active only while Compass is the visible HomePage screen and the app is foregrounded; it is stopped on Map, dashboard, pause, and disposal.
+3. `_startGps()` checks whether the device location service is enabled.
+4. It checks/requests location permission and returns when permission is denied or permanently denied.
+5. It asks `GpsService` for the Geolocator position stream with best accuracy and a 5-metre distance filter.
+6. Valid latitude/longitude readings update `currentPos`.
+7. Speed is converted from metres per second to km/h for internal state; the compass display converts that value to knots.
+8. The GPS heading value updates `heading` when it is finite and non-negative; this remains GPS COG.
+9. The latest GPS coordinates are passed to `CompassService.setLocation()` so `true_compass` can calculate WMM2025 true north, and to `GpsService.bearingBetween()` to calculate the true bearing to the selected saved GOTO waypoint.
+10. If a destination exists, the code recalculates distance through `GpsService.distanceBetween()`.
+11. The UI rebuilds from the updated state.
 
 Observed limitations in the current implementation:
 - The GPS stream subscription is retained by the home-page State and cancelled in `dispose()`.
@@ -106,9 +113,14 @@ Observed limitations in the current implementation:
 - The time value is estimated from the distance to the selected destination and current speed. It is shown as unavailable when a destination or valid speed is not available.
 - Latitude and longitude are available as alternate fields.
 - Height and depth are listed as choices but the current value function returns an unavailable placeholder for both.
-- `CompassPainter` draws a circular dial with N/E/S/W, degree ticks, and a filled triangular pointer.
+- `CompassPainter` draws the existing circular dial with N/E/S/W, degree ticks, and the existing filled triangular pointer. The dial rotates from the phone's orientation sensor. Before GPS coordinates are available it uses magnetic north; `true_compass` corrects the declination to true north once GPS supplies a valid position and while WMM2025 is within its validity window.
+- The triangle rotates by the relative angle from the phone heading to the true bearing of the selected saved GOTO waypoint. Without a destination or valid declination, it retains its original straight-ahead position.
+- If the phone sensor is unavailable or unreliable, the dial remains north-up and the target pointer is hidden; GPS COG stays in its information field and is never used as phone heading. COG remains movement direction and is not HDG. Phone orientation is not automatically the boat's bow heading unless the phone is aligned with the vessel.
+- The sensor stream is stopped when switching to Map or the general dashboard and when the app is paused.
+- Local steel, magnets, electronics, and magnetic cases can disturb the compass; WMM corrects the Earth's modeled declination, not local interference.
+- WMM2025 is valid from 2025.0 through 2030.0; update the model when WMM2030 is released.
 
-The compass retains four independently configurable fields. The selected saved GOTO destination supplies the distance and estimated arrival-time calculations.
+The compass retains four independently configurable fields. The selected saved GOTO destination supplies the distance, estimated arrival-time, and pointer-bearing calculations.
 
 ### Current map screen
 
@@ -130,13 +142,13 @@ The compass retains four independently configurable fields. The selected saved G
 
 ## 5. Current versus approved target
 
-| Area | Verified current implementation | Approved target / not yet confirmed as implemented |
+| Area | Verified current implementation | Constraints / remaining work |
 |---|---|---|
 | Main pages | Compass and Map page bodies | Satellites, Map, Compass |
 | Menus | Basic bottom-sheet menu and simple actions | Waypoints, Tracks, Setup |
 | Compass fields | Four independently changeable field labels in current screen | Four independently configurable fields backed by the selected GOTO destination and accurate data sources |
-| Direction | GPS position heading value | Explicit COG/HDG distinction; HDG only with a real heading source |
-| Waypoints | Named points saved locally; GOTO selection and deletion are implemented | GPX/CSV import/export, rename/edit, and device-restart verification remain outstanding |
+| Direction | Phone orientation sensor corrected to true north with WMM2025; magnetic north before GPS fix | If the sensor is unavailable, the dial cannot rotate; GPS COG remains separate and is not used as phone heading |
+| Destination pointer | Triangle points toward the selected saved GOTO waypoint using true bearing | Straight bearing only; no hazard avoidance or safe route |
 | Tracks | No complete track recording/persistence workflow | Start/stop/save/list/view/delete recorded GPS tracks |
 | Setup | No complete persisted settings screen | Arabic/French/English, knots, brightness, and saved field configuration |
 | Maps | Online OpenStreetMap tiles | Properly sourced marine chart data and a separately designed offline solution if licensed/available |

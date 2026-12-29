@@ -16,4 +16,19 @@ void main() {
       expect(distance, 0);
     });
   });
+
+  group('GpsService.bearingBetween', () {
+    test('returns eastward bearing for a point due east', () {
+      const gpsService = GpsService();
+
+      final bearing = gpsService.bearingBetween(
+        startLatitude: 0,
+        startLongitude: 0,
+        endLatitude: 0,
+        endLongitude: 1,
+      );
+
+      expect(bearing, closeTo(90, 0.001));
+    });
+  });
 }
