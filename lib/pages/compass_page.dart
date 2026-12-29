@@ -305,13 +305,14 @@ class _CompassPageState extends State<CompassPage>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(widget.fields[index], maxLines: 1,
+            Text(widget.fields[index], textDirection: TextDirection.rtl, maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 13, color: Colors.black54)),
             const SizedBox(height: 5),
             Flexible(child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(widget.valueForField(widget.fields[index]),
+                textDirection: TextDirection.ltr,
                 style: const TextStyle(fontSize: 17,
                   fontWeight: FontWeight.bold, color: Colors.black87)),
             )),
@@ -359,23 +360,32 @@ class _CompassPageState extends State<CompassPage>
           Container(
             color: const Color(0xFF7A8A99),
             padding: const EdgeInsets.all(14),
-            child: const Row(children: [
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: const Row(children: [
               Text('GPS BAHAR', style: TextStyle(color: Colors.white,
                 fontSize: 24, fontWeight: FontWeight.bold)),
             ]),
+            ),
           ),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.all(10),
               child: Column(
                 children: [
-                  Row(children: [
-                    _dataBox(0), const SizedBox(width: 10), _dataBox(1),
-                  ]),
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Row(children: [
+                      _dataBox(0), const SizedBox(width: 10), _dataBox(1),
+                    ]),
+                  ),
                   const SizedBox(height: 8),
-                  Row(children: [
-                    _dataBox(2), const SizedBox(width: 10), _dataBox(3),
-                  ]),
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Row(children: [
+                      _dataBox(2), const SizedBox(width: 10), _dataBox(3),
+                    ]),
+                  ),
                   const SizedBox(height: 8),
                   Center(
                     child: InkWell(
@@ -392,6 +402,7 @@ class _CompassPageState extends State<CompassPage>
                         ),
                         child: Center(child: Text(
                           widget.targetName,
+                          textDirection: TextDirection.rtl,
                           maxLines: 1, overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
                           style: const TextStyle(color: Colors.black,
@@ -440,12 +451,18 @@ class _CompassPageState extends State<CompassPage>
                 borderRadius: BorderRadius.circular(14),
               ),
               padding: const EdgeInsets.all(8),
-              child: Row(children: [
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: Row(
+                key: const ValueKey('compassActionButtonsRow'),
+                children: [
                 _button('PAGE', Icons.layers_outlined, widget.onPage),
                 _button('MENU', Icons.menu, widget.onMenu),
                 _button('GOTO', Icons.place_outlined, widget.onGoto),
                 _button('MARK', Icons.flag_outlined, widget.onMark),
-              ]),
+                ],
+                ),
+              ),
             ),
           ),
         ],
