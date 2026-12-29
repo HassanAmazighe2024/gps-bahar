@@ -553,7 +553,7 @@ class _LocationsPageState extends State<LocationsPage> {
                     children: [
                       Icon(Icons.delete_outline, size: 18),
                       SizedBox(width: 8),
-                      Text('حذف الموقع'),
+                      Text('حذف الموقع', textDirection: TextDirection.rtl),
                     ],
                   ),
                 ),
