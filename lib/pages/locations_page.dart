@@ -216,8 +216,8 @@ class _LocationsPageState extends State<LocationsPage> {
 
     final distance = _distanceMeters(position, waypoint);
     if (!distance.isFinite) return '—';
-    if (distance < 1000) return '\${distance.round()} m';
-    return '\${(distance / 1000).toStringAsFixed(1)} km';
+    if (distance < 1000) return '${distance.round()} m';
+    return '${(distance / 1000).toStringAsFixed(1)} km';
   }
 
   String _formatBearing(LatLng? position, Waypoint waypoint) {
