@@ -142,7 +142,9 @@ class SettingsPage extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-          child: Row(
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Row(
             children: [
               Container(
                 width: 42,
@@ -155,7 +157,9 @@ class SettingsPage extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Column(
+                child: Directionality(
+                  textDirection: TextDirection.rtl,
+                  child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
@@ -189,6 +193,7 @@ class SettingsPage extends StatelessWidget {
                       ),
                     ),
                   ],
+                  ),
                 ),
               ),
               const SizedBox(width: 6),
@@ -198,6 +203,7 @@ class SettingsPage extends StatelessWidget {
                 size: 20,
               ),
             ],
+            ),
           ),
         ),
       ),
