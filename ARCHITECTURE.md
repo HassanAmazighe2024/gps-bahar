@@ -18,7 +18,7 @@ The repository is deliberately small at this stage:
 | `lib/services/gps_service.dart` | Geolocator permission, service, stream, settings, distance, and initial-bearing adapter. |
 | `lib/services/compass_service.dart` | `true_compass` phone-heading stream, sensor availability, and WMM2025 true-north selection. |
 | `lib/pages/general_page.dart` | General dashboard opened directly from MENU; routes to app sections or back to the live compass/map. |
-| `lib/pages/locations_page.dart` | Saved-waypoint list, GOTO selection, and waypoint deletion. |
+| `lib/pages/locations_page.dart` | Saved-waypoint list with search, nearest/name/recent sorting, live GPS distance and bearing, GOTO selection, and waypoint deletion. |
 | `lib/pages/compass_page.dart`, `lib/pages/map_page.dart` | Existing live compass and map screens; long-press on the map invokes the waypoint save dialog. |
 | `lib/models/waypoint.dart`, `lib/services/points_service.dart` | Validated named waypoint model and local JSON persistence in the app documents directory. |
 | `lib/pages/settings_page.dart`, `data_page.dart`, `calendar_page.dart`, `system_info_page.dart` | Separate top-level dashboard sections. |
@@ -137,7 +137,9 @@ The compass retains four independently configurable fields. The selected saved G
 - The waypoint JSON stores the note and capture timestamp; older entries without these optional fields continue to load.
 - A normal map tap no longer changes the destination.
 - «الذهاب إلى» in the MARK dialog saves the point and sets it as GOTO; ENTER saves it without changing the current destination.
-- GOTO lists locally saved waypoints. Selecting one sets the GOTO destination and updates distance/ETA; deleting the selected waypoint clears the destination.
+- GOTO opens the saved-locations page. The page supports searching names/notes and sorting by nearest, alphabetical name (ascending/descending), or newest saved date.
+- Each saved location displays its real distance and initial bearing from the latest GPS position; values remain unavailable (—) until a valid current position is available. These are straight-line measurements, not a safe marine route.
+- Selecting a point sets the single GOTO destination and updates the compass/map navigation state; deleting the selected waypoint clears that destination.
 - Waypoints and the selected destination ID are persisted in the app documents directory. This has not yet been verified on a physical device after an app restart.
 
 ## 5. Current versus approved target
