@@ -57,7 +57,7 @@ void main() {
     );
 
     expect(find.text('مكان الصيد'), findsOneWidget);
-    expect(find.textContaining('km  •  90°'), findsOneWidget);
+    expect(find.textContaining('NM  •  90°'), findsOneWidget);
     expect(find.textContaining('90°'), findsOneWidget);
     expect(find.text('نقطة 001'), findsNothing);
   });
