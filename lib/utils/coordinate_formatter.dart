@@ -62,7 +62,6 @@ String formatCoordinate(
       return '$degreeText° $minutesText′ $secondsText″ $hemisphere';
   }
 
-  return '—';
 }
 
 /// Backwards-compatible helper for existing callers that use DD° MM.MMM′.
