@@ -55,6 +55,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   final CompassService _compassService = CompassService();
   StreamSubscription<Position>? _positionSubscription;
   StreamSubscription<double>? _compassSubscription;
+  Future<void> _compassStopFuture = Future<void>.value();
   bool _compassStarting = false;
   int _compassLifecycleGeneration = 0;
   double? _deviceHeading;
@@ -116,7 +117,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _compassStarting = false;
     final subscription = _compassSubscription;
     _compassSubscription = null;
-    await subscription?.cancel();
+    final previousStop = _compassStopFuture;
+    final cancellation = subscription?.cancel() ?? Future<void>.value();
+    _compassStopFuture = () async {
+      await previousStop;
+      await cancellation;
+    }();
+    await _compassStopFuture;
     if (mounted && _deviceHeading != null) {
       setState(() => _deviceHeading = null);
     }
@@ -140,6 +147,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _compassStarting = true;
     final generation = _compassLifecycleGeneration;
     try {
+      await _compassStopFuture;
+      if (!_isCompassStartCurrent(generation)) return;
       final available = await _compassService.isAvailable();
       if (!_isCompassStartCurrent(generation)) return;
       if (!available) {
