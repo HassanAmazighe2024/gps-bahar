@@ -42,5 +42,4 @@ String formatDistance(
       return '$nauticalMiles NM $displayCable Cable';
   }
 
-  return '—';
 }
