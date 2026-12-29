@@ -8,6 +8,8 @@ class CompassPage extends StatefulWidget {
   const CompassPage({
     super.key,
     required this.heading,
+    this.deviceHeading,
+    this.targetBearing,
     required this.currentLatitude,
     required this.currentLongitude,
     required this.gpsStatus,
@@ -22,6 +24,8 @@ class CompassPage extends StatefulWidget {
   });
 
   final double heading;
+  final double? deviceHeading;
+  final double? targetBearing;
   final double? currentLatitude;
   final double? currentLongitude;
   final String gpsStatus;
@@ -56,6 +60,8 @@ class _CompassPageState extends State<CompassPage>
   late final Ticker _ticker;
   double _displayHeading = 0;
   double _targetHeading = 0;
+  double _displayTargetBearing = 0;
+  double? _targetBearing;
   Duration _lastFrame = Duration.zero;
   bool _appIsActive = true;
 
@@ -68,8 +74,11 @@ class _CompassPageState extends State<CompassPage>
   @override
   void initState() {
     super.initState();
-    _targetHeading = _normalise(widget.heading);
+    _targetHeading = _normalise(widget.deviceHeading ?? widget.heading);
     _displayHeading = _targetHeading;
+    _targetBearing =
+        widget.targetBearing == null ? null : _normalise(widget.targetBearing!);
+    _displayTargetBearing = _targetBearing ?? _targetHeading;
     _ticker = createTicker(_onTick);
     WidgetsBinding.instance.addObserver(this);
   }
@@ -77,13 +86,30 @@ class _CompassPageState extends State<CompassPage>
   @override
   void didUpdateWidget(covariant CompassPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final next = _normalise(widget.heading);
-    if ((next - _targetHeading).abs() > 0.001) {
-      _targetHeading = next;
-      if (_appIsActive && !_ticker.isActive) {
-        _lastFrame = Duration.zero;
-        _ticker.start();
+    var shouldAnimate = false;
+    final nextHeading = _normalise(widget.deviceHeading ?? widget.heading);
+    if (_shortestAngle(_targetHeading, nextHeading).abs() > 0.001) {
+      _targetHeading = nextHeading;
+      shouldAnimate = true;
+    }
+
+    if (widget.targetBearing == null) {
+      _targetBearing = null;
+    } else {
+      final nextBearing = _normalise(widget.targetBearing!);
+      if (_targetBearing == null) {
+        _displayTargetBearing = _targetHeading;
+        _targetBearing = nextBearing;
+        shouldAnimate = true;
+      } else if (_shortestAngle(_targetBearing!, nextBearing).abs() > 0.001) {
+        _targetBearing = nextBearing;
+        shouldAnimate = true;
       }
+    }
+
+    if (shouldAnimate && _appIsActive && !_ticker.isActive) {
+      _lastFrame = Duration.zero;
+      _ticker.start();
     }
   }
 
@@ -94,15 +120,35 @@ class _CompassPageState extends State<CompassPage>
     if (previous != Duration.zero && elapsed - previous < _frameInterval) {
       return;
     }
-    final delta = _shortestAngle(_displayHeading, _targetHeading);
-    if (delta.abs() <= _settleThreshold) {
-      setState(() => _displayHeading = _targetHeading);
+
+    final headingDelta = _shortestAngle(_displayHeading, _targetHeading);
+    final targetDelta = _targetBearing == null
+        ? 0.0
+        : _shortestAngle(_displayTargetBearing, _targetBearing!);
+    if (headingDelta.abs() <= _settleThreshold &&
+        targetDelta.abs() <= _settleThreshold) {
+      setState(() {
+        _displayHeading = _targetHeading;
+        if (_targetBearing != null) {
+          _displayTargetBearing = _targetBearing!;
+        }
+      });
       _ticker.stop();
       _lastFrame = Duration.zero;
       return;
     }
-    final next = (_displayHeading + delta * 0.22) % 360;
-    setState(() => _displayHeading = next < 0 ? next + 360 : next);
+
+    setState(() {
+      if (headingDelta.abs() > _settleThreshold) {
+        final next = (_displayHeading + headingDelta * 0.22) % 360;
+        _displayHeading = next < 0 ? next + 360 : next;
+      }
+      if (_targetBearing != null && targetDelta.abs() > _settleThreshold) {
+        final next =
+            (_displayTargetBearing + targetDelta * 0.22) % 360;
+        _displayTargetBearing = next < 0 ? next + 360 : next;
+      }
+    });
   }
 
   @override
@@ -112,7 +158,10 @@ class _CompassPageState extends State<CompassPage>
       if (_ticker.isActive) _ticker.stop();
       _lastFrame = Duration.zero;
     } else if (_shortestAngle(_displayHeading, _targetHeading).abs() >
-        _settleThreshold) {
+            _settleThreshold ||
+        (_targetBearing != null &&
+            _shortestAngle(_displayTargetBearing, _targetBearing!).abs() >
+                _settleThreshold)) {
       _lastFrame = Duration.zero;
       if (!_ticker.isActive) _ticker.start();
     }
@@ -369,7 +418,12 @@ class _CompassPageState extends State<CompassPage>
                           return SizedBox(
                             width: side, height: side,
                             child: RepaintBoundary(child: CustomPaint(
-                              painter: CompassPainter(heading: _displayHeading),
+                              painter: CompassPainter(
+                                heading: _displayHeading,
+                                targetBearing: _targetBearing == null
+                                    ? null
+                                    : _displayTargetBearing,
+                              ),
                             )),
                           );
                         }),
@@ -403,8 +457,9 @@ class _CompassPageState extends State<CompassPage>
 }
 
 class CompassPainter extends CustomPainter {
-  const CompassPainter({required this.heading});
+  const CompassPainter({required this.heading, this.targetBearing});
   final double heading;
+  final double? targetBearing;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -436,6 +491,10 @@ class CompassPainter extends CustomPainter {
 
     canvas.save();
     canvas.translate(center.dx, center.dy);
+    final relativeBearing = targetBearing == null
+        ? 0.0
+        : ((targetBearing! - h + 540) % 360) - 180;
+    canvas.rotate(relativeBearing * math.pi / 180);
     final triangle = Path()
       ..moveTo(0, -radius + 48)
       ..lineTo(30, 20)
@@ -466,5 +525,6 @@ class CompassPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CompassPainter oldDelegate) =>
-      oldDelegate.heading != heading;
+      oldDelegate.heading != heading ||
+      oldDelegate.targetBearing != targetBearing;
 }
