@@ -1,6 +1,6 @@
 # GPS Bahar — Architecture and Current Implementation
 
-> Verified against `feature/true-north-target-compass-latest` on 2026-12-29, based on `main` commit `f95781ec65de4687f3e0d677666daab14a8428e7`. Re-check the latest commit before relying on this snapshot.
+> Verified against `main` at commit `7873599fbfa144c086d4a17fc53805e566f834cb` on 2026-12-29. Re-check the latest commit before relying on this snapshot.
 
 ## 1. Purpose
 
@@ -107,9 +107,10 @@ Observed limitations in the current implementation:
 ### Current compass screen
 
 - Four data boxes are created from `_fields`; long-pressing a box opens the chooser for that box only.
-- The default labels are speed, distance, location, and estimated arrival time.
+- The default labels are speed, distance, selected GOTO target name, and estimated arrival time.
+- The «الهدف» field displays the name associated with `_selectedWaypointId`; it shows — if no saved destination is selected. The «الموقع» field remains available as an alternate field for the boat's current coordinates.
 - Speed is shown in knots; distance and arrival time refer to the saved GOTO waypoint selected by the user.
-- GOTO opens the saved-waypoint list; tapping a saved entry selects it as the single active destination.
+- GOTO opens the saved-waypoint list; tapping a saved entry selects it as the single active destination, and the selected waypoint name is displayed in the «الهدف» data box.
 - The time value is estimated from the distance to the selected destination and current speed. It is shown as unavailable when a destination or valid speed is not available.
 - Latitude and longitude are available as alternate fields.
 - Height and depth are listed as choices but the current value function returns an unavailable placeholder for both.
