@@ -10,7 +10,6 @@ import 'pages/compass_page.dart';
 import 'pages/general_page.dart';
 import 'pages/locations_page.dart';
 import 'pages/map_page.dart';
-import 'models/app_settings.dart';
 import 'services/app_settings_service.dart';
 import 'services/compass_service.dart';
 import 'services/gps_service.dart';
