@@ -62,10 +62,6 @@ class AppSettingsController extends ChangeNotifier {
     await applyBrightness();
   }
 
-  Future<void> setSoundEnabled(bool value) {
-    return _update(_settings.copyWith(soundEnabled: value));
-  }
-
   Future<void> reset() async {
     await _update(const AppSettings());
     await applyBrightness();
