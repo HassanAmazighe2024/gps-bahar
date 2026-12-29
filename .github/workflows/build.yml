@@ -45,14 +45,14 @@ jobs:
           settings = settings_path.read_text()
 
           settings, agp_count = re.subn(
-              r'(id\s+["\\']com\\.android\\.application["\\']\s+version\s+["\\'])[^"\\']+(["\\']\s+apply false)',
-              r'\\g<1>8.13.2\\2',
+              r"""(id\s+["']com\.android\.application["']\s+version\s+["'])[^"']+(["']\s+apply false)""",
+              r"\g<1>8.13.2\2",
               settings,
               count=1,
           )
           settings, kotlin_count = re.subn(
-              r'(id\s+["\\']org\\.jetbrains\\.kotlin\\.android["\\']\s+version\s+["\\'])[^"\\']+(["\\']\s+apply false)',
-              r'\\g<1>2.3.21\\2',
+              r"""(id\s+["']org\.jetbrains\.kotlin\.android["']\s+version\s+["'])[^"']+(["']\s+apply false)""",
+              r"\g<1>2.3.21\2",
               settings,
               count=1,
           )
@@ -66,8 +66,8 @@ jobs:
           wrapper_path = Path("android/gradle/wrapper/gradle-wrapper.properties")
           wrapper = wrapper_path.read_text()
           wrapper, wrapper_count = re.subn(
-              r'(distributionUrl=.*gradle-)[0-9.]+(-all\\.zip|-bin\\.zip)',
-              r'\\g<1>8.14.4\\2',
+              r"(distributionUrl=.*gradle-)[0-9.]+(-all\.zip|-bin\.zip)",
+              r"\g<1>8.14.4\2",
               wrapper,
               count=1,
           )
@@ -78,15 +78,15 @@ jobs:
           app_gradle_path = Path("android/app/build.gradle")
           app_gradle = app_gradle_path.read_text()
           app_gradle, sdk_count = re.subn(
-              r'compileSdk\s*=\s*flutter\\.compileSdkVersion',
-              'compileSdk = 36',
+              r"compileSdk\s*=\s*flutter\.compileSdkVersion",
+              "compileSdk = 36",
               app_gradle,
               count=1,
           )
           if sdk_count == 0:
               app_gradle, sdk_count = re.subn(
-                  r'compileSdkVersion\s+flutter\\.compileSdkVersion',
-                  'compileSdkVersion 36',
+                  r"compileSdkVersion\s+flutter\.compileSdkVersion",
+                  "compileSdkVersion 36",
                   app_gradle,
                   count=1,
               )
