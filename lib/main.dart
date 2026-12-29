@@ -10,6 +10,7 @@ import 'pages/compass_page.dart';
 import 'pages/general_page.dart';
 import 'pages/locations_page.dart';
 import 'pages/map_page.dart';
+import 'services/compass_service.dart';
 import 'services/gps_service.dart';
 import 'services/points_service.dart';
 import 'utils/coordinate_formatter.dart';
@@ -68,7 +69,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   final MapController mapController = MapController();
   final GpsService _gpsService = const GpsService();
   final PointsService _pointsService = const PointsService();
+  final CompassService _compassService = CompassService();
   StreamSubscription<Position>? _positionSubscription;
+  StreamSubscription<CompassReading>? _compassSubscription;
+  Future<void> _compassStopFuture = Future<void>.value();
+  bool _compassStarting = false;
+  int _compassLifecycleGeneration = 0;
+  bool _compassTrueNorthAvailable = false;
+  double? _deviceHeading;
+  double? _targetBearing;
   bool _gpsStarting = false;
   bool _appIsActive = true;
   int _gpsLifecycleGeneration = 0;
@@ -102,6 +111,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       },
     );
     _startGps();
+    _startCompassSensor();
   }
 
   @override
@@ -111,10 +121,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (_positionSubscription == null) {
         unawaited(_startGps());
       }
+      if (_showCompass && _compassSubscription == null) {
+        unawaited(_startCompassSensor());
+      }
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       _appIsActive = false;
       unawaited(_stopGps());
+      unawaited(_stopCompassSensor());
     }
   }
 
@@ -124,6 +138,105 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final subscription = _positionSubscription;
     _positionSubscription = null;
     await subscription?.cancel();
+  }
+
+  Future<void> _stopCompassSensor() async {
+    _compassLifecycleGeneration++;
+    _compassStarting = false;
+    final subscription = _compassSubscription;
+    _compassSubscription = null;
+    final previousStop = _compassStopFuture;
+    final cancellation = subscription?.cancel() ?? Future<void>.value();
+    _compassStopFuture = () async {
+      await previousStop;
+      await cancellation;
+    }();
+    await _compassStopFuture;
+    if (mounted) {
+      setState(() {
+        _deviceHeading = null;
+        _compassTrueNorthAvailable = false;
+      });
+    }
+  }
+
+  bool _isCompassStartCurrent(int generation) {
+    return mounted &&
+        _appIsActive &&
+        _showCompass &&
+        generation == _compassLifecycleGeneration;
+  }
+
+  Future<void> _startCompassSensor() async {
+    if (!mounted ||
+        !_appIsActive ||
+        !_showCompass ||
+        _compassStarting ||
+        _compassSubscription != null) {
+      return;
+    }
+    _compassStarting = true;
+    final generation = _compassLifecycleGeneration;
+    try {
+      await _compassStopFuture;
+      if (!_isCompassStartCurrent(generation)) return;
+      final available = await _compassService.isAvailable();
+      if (!_isCompassStartCurrent(generation)) return;
+      if (!available) {
+        setState(() {
+          _deviceHeading = null;
+          _compassTrueNorthAvailable = false;
+        });
+        return;
+      }
+
+      _compassSubscription = _compassService.getHeadingStream().listen(
+        (reading) {
+          if (!_isCompassStartCurrent(generation)) return;
+          setState(() {
+            _deviceHeading = reading.heading;
+            _compassTrueNorthAvailable = reading.isTrueNorth;
+          });
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          debugPrint('Compass sensor stream error: $error');
+          debugPrintStack(stackTrace: stackTrace);
+          if (!_isCompassStartCurrent(generation)) return;
+          _compassSubscription = null;
+          setState(() {
+            _deviceHeading = null;
+            _compassTrueNorthAvailable = false;
+          });
+        },
+        onDone: () {
+          if (!_isCompassStartCurrent(generation)) return;
+          _compassSubscription = null;
+          setState(() {
+            _deviceHeading = null;
+            _compassTrueNorthAvailable = false;
+          });
+        },
+        cancelOnError: true,
+      );
+    } catch (error, stackTrace) {
+      debugPrint('Unable to start compass sensor: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (_isCompassStartCurrent(generation)) {
+        setState(() {
+          _deviceHeading = null;
+          _compassTrueNorthAvailable = false;
+        });
+      }
+    } finally {
+      if (generation == _compassLifecycleGeneration) {
+        _compassStarting = false;
+      } else if (mounted &&
+          _appIsActive &&
+          _showCompass &&
+          _compassSubscription == null) {
+        unawaited(_startCompassSensor());
+      }
+    }
   }
 
   bool _isGpsStartCurrent(int generation) {
@@ -148,18 +261,24 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (!_isGpsStartCurrent(generation)) return;
 
       if (permission == LocationPermission.denied) {
-        setState(() => _gpsStatus = 'إذن الموقع مرفوض');
+        setState(() {
+          _gpsStatus = 'إذن الموقع مرفوض';
+        });
         return;
       }
       if (permission == LocationPermission.deniedForever) {
-        setState(() => _gpsStatus = 'فعّل إذن الموقع من إعدادات التطبيق');
+        setState(() {
+          _gpsStatus = 'فعّل إذن الموقع من إعدادات التطبيق';
+        });
         return;
       }
 
       final serviceEnabled = await _gpsService.isLocationServiceEnabled();
       if (!_isGpsStartCurrent(generation)) return;
       if (!serviceEnabled) {
-        setState(() => _gpsStatus = 'شغّل GPS من إعدادات الهاتف');
+        setState(() {
+          _gpsStatus = 'شغّل GPS من إعدادات الهاتف';
+        });
         return;
       }
 
@@ -175,6 +294,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               p.longitude > 180) {
             return;
           }
+          _compassService.setLocation(
+            latitude: p.latitude,
+            longitude: p.longitude,
+            altitudeMeters: p.altitude.isFinite ? p.altitude : 0,
+          );
+          final nextTargetBearing = _calculateTargetBearing(
+            startLatitude: p.latitude,
+            startLongitude: p.longitude,
+            destination: destinationPos,
+          );
           setState(() {
             currentPos = LatLng(p.latitude, p.longitude);
             _gpsStatus = 'GPS متصل';
@@ -182,6 +311,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             if (p.heading.isFinite && p.heading >= 0) {
               heading = p.heading % 360;
             }
+            _targetBearing = nextTargetBearing;
             if (destinationPos != null) {
               distanceToDestination = _gpsService.distanceBetween(
                 startLatitude: p.latitude,
@@ -197,13 +327,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           debugPrint('GPS position stream error: $error');
           if (!_isGpsStartCurrent(generation)) return;
           _positionSubscription = null;
-          if (mounted) setState(() => _gpsStatus = 'خطأ في استقبال GPS');
+          if (mounted) {
+            setState(() => _gpsStatus = 'خطأ في استقبال GPS');
+          }
         },
         onDone: () {
           if (!_isGpsStartCurrent(generation)) return;
           _positionSubscription = null;
           if (mounted && _appIsActive) {
-            setState(() => _gpsStatus = 'انقطع تدفق GPS؛ اضغط لإعادة المحاولة');
+            setState(
+              () => _gpsStatus = 'انقطع تدفق GPS؛ اضغط لإعادة المحاولة',
+            );
           }
         },
       );
@@ -211,7 +345,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       debugPrint('Unable to start GPS position stream: $error');
       debugPrintStack(stackTrace: stackTrace);
       if (_isGpsStartCurrent(generation)) {
-        if (mounted) setState(() => _gpsStatus = 'تعذر تشغيل GPS');
+        if (mounted) {
+          setState(() => _gpsStatus = 'تعذر تشغيل GPS');
+        }
       }
     } finally {
       _gpsStarting = false;
@@ -245,14 +381,37 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _arrivalTimeRefreshTimer?.cancel();
     _positionSubscription?.cancel();
     _positionSubscription = null;
+    _compassSubscription?.cancel();
+    _compassSubscription = null;
+    unawaited(_compassService.dispose());
     mapController.dispose();
     super.dispose();
   }
 
   void _openMap() {
-    setState(() {
-      _showCompass = false;
-    });
+    if (!mounted) return;
+    setState(() => _showCompass = false);
+    unawaited(_stopCompassSensor());
+  }
+
+  void _openCompass() {
+    if (!mounted) return;
+    setState(() => _showCompass = true);
+    unawaited(_startCompassSensor());
+  }
+
+  double? _calculateTargetBearing({
+    required double startLatitude,
+    required double startLongitude,
+    required LatLng? destination,
+  }) {
+    if (destination == null) return null;
+    return _gpsService.bearingBetween(
+      startLatitude: startLatitude,
+      startLongitude: startLongitude,
+      endLatitude: destination.latitude,
+      endLongitude: destination.longitude,
+    );
   }
 
   Future<void> _loadWaypoints() async {
@@ -268,12 +427,21 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         }
       }
 
+      final nextDestination = selected == null
+          ? null
+          : LatLng(selected.latitude, selected.longitude);
+      final nextTargetBearing = currentPos == null
+          ? null
+          : _calculateTargetBearing(
+              startLatitude: currentPos!.latitude,
+              startLongitude: currentPos!.longitude,
+              destination: nextDestination,
+            );
       setState(() {
         waypoints = List<Waypoint>.of(saved.waypoints);
         _selectedWaypointId = selected?.id;
-        destinationPos = selected == null
-            ? null
-            : LatLng(selected.latitude, selected.longitude);
+        destinationPos = nextDestination;
+        _targetBearing = nextTargetBearing;
         if (currentPos != null && destinationPos != null) {
           distanceToDestination = _gpsService.distanceBetween(
             startLatitude: currentPos!.latitude,
@@ -666,6 +834,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         if (details.setAsDestination) {
           _selectedWaypointId = waypoint.id;
           destinationPos = position;
+          _targetBearing = currentPos == null
+              ? null
+              : _calculateTargetBearing(
+                  startLatitude: currentPos!.latitude,
+                  startLongitude: currentPos!.longitude,
+                  destination: position,
+                );
           distanceToDestination = currentPos == null
               ? 0
               : _gpsService.distanceBetween(
@@ -717,6 +892,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     setState(() {
       _selectedWaypointId = waypoint.id;
       destinationPos = position;
+      _targetBearing = currentPos == null
+          ? null
+          : _calculateTargetBearing(
+              startLatitude: currentPos!.latitude,
+              startLongitude: currentPos!.longitude,
+              destination: position,
+            );
       distanceToDestination = currentPos == null
           ? 0
           : _gpsService.distanceBetween(
@@ -745,6 +927,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       _selectedWaypointId = updatedDestinationId;
       if (updatedDestinationId == null) {
         destinationPos = null;
+        _targetBearing = null;
         distanceToDestination = 0;
       }
     });
@@ -803,21 +986,22 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   void _openGeneralPage() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => GeneralPage(
-          onOpenWaypoints: _openLocationsPage,
-          onOpenCompass: () {
-            if (!mounted) return;
-            setState(() => _showCompass = true);
-          },
-          onOpenMap: () {
-            if (!mounted) return;
-            setState(() => _showCompass = false);
-          },
-        ),
-      ),
-    );
+    unawaited(_stopCompassSensor());
+    Navigator.of(context)
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => GeneralPage(
+              onOpenWaypoints: _openLocationsPage,
+              onOpenCompass: _openCompass,
+              onOpenMap: _openMap,
+            ),
+          ),
+        )
+        .then((_) {
+          if (mounted && _appIsActive && _showCompass) {
+            unawaited(_startCompassSensor());
+          }
+        });
   }
 
   Future<void> _openLocationsPage() async {
@@ -837,7 +1021,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Widget _buildCompassBody() {
     return CompassPage(
-      heading: heading,
+      heading: 0,
+      deviceHeading: _deviceHeading,
+      targetBearing: _compassTrueNorthAvailable ? _targetBearing : null,
       currentLatitude: currentPos?.latitude,
       currentLongitude: currentPos?.longitude,
       gpsStatus: _gpsStatus,
@@ -862,7 +1048,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       heading: heading,
       valueForField: _mapFieldValue,
       onMapLongPress: (position) => unawaited(_saveWaypoint(position)),
-      onPage: () => setState(() => _showCompass = true),
+      onPage: _openCompass,
       onMenu: _openGeneralPage,
       onGoto: _openLocationsPage,
       onMark: _addPoint,
@@ -882,7 +1068,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
     final showCompass = velocity > 0;
     if (showCompass != _showCompass) {
-      setState(() => _showCompass = showCompass);
+      if (showCompass) {
+        _openCompass();
+      } else {
+        _openMap();
+      }
     }
   }
 
