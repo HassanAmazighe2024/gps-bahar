@@ -7,7 +7,9 @@ Widget _buildCompass({
   VoidCallback? onGpsStatusTap,
 }) {
   return MaterialApp(
-    home: Scaffold(
+    home: Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
       body: CompassPage(
         heading: 0,
         targetBearing: 45,
@@ -24,6 +26,7 @@ Widget _buildCompass({
         onGoto: () {},
         onMark: () {},
       ),
+      ),
     ),
   );
 }
@@ -34,6 +37,22 @@ Finder _targetNameInOval(String name) => find.descendant(
     );
 
 void main() {
+
+  testWidgets('keeps action buttons in left-to-right order in Arabic layout',
+      (tester) async {
+    await tester.pumpWidget(_buildCompass(targetName: 'ميناء الداخلة'));
+
+    final actionRow = find.byKey(const ValueKey('compassActionButtonsRow'));
+    expect(actionRow, findsOneWidget);
+    expect(Directionality.of(tester.element(actionRow)), TextDirection.ltr);
+
+    final leftToRightCenters = ['PAGE', 'MENU', 'GOTO', 'MARK']
+        .map((label) => tester.getCenter(find.text(label)).dx)
+        .toList();
+    expect(leftToRightCenters, orderedEquals([...leftToRightCenters]..sort()));
+    expect(tester.widget<Text>(find.text('السرعة')).textDirection,
+        TextDirection.rtl);
+  });
   testWidgets('shows the selected waypoint name alone in the oval',
       (tester) async {
     await tester.pumpWidget(_buildCompass(targetName: 'ميناء الداخلة'));
