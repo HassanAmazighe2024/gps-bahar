@@ -36,6 +36,13 @@ void main() {
       );
     });
 
+    test('rounds a near-ten-cable value to a nautical mile', () {
+      expect(
+        formatDistance(1845.5, unit: DistanceUnit.nautical),
+        '1 NM',
+      );
+    });
+
     test('does not display invalid or negative distances', () {
       expect(formatDistance(double.nan, unit: DistanceUnit.nautical), '—');
       expect(formatDistance(double.infinity, unit: DistanceUnit.kilometres), '—');
