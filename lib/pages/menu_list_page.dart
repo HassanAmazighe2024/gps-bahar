@@ -71,7 +71,7 @@ class MenuListPage extends StatelessWidget {
                     ),
                   ),
                 ),
-                trailing: const Icon(Icons.arrow_back_ios, size: 18),
+                trailing: const Icon(Icons.chevron_right, size: 18),
                 onTap: () {
                   final handled = onItemTap?.call(context, item) ?? false;
                   if (handled) return;
