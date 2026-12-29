@@ -17,8 +17,13 @@ class CompassService {
     required double longitude,
     DateTime? date,
   }) {
+    final calculationDate = date ?? DateTime.now();
+    if (calculationDate.isBefore(DateTime.utc(2025)) ||
+        !calculationDate.isBefore(DateTime.utc(2030))) {
+      throw StateError('WMM2025 is valid from 2025.0 through 2029.999...');
+    }
     return _geoMag
-        .calculate(latitude, longitude, 0, date ?? DateTime.now())
+        .calculate(latitude, longitude, 0, calculationDate)
         .dec;
   }
 
