@@ -15,5 +15,18 @@ void main() {
       expect(declination.isFinite, isTrue);
       expect(declination, inInclusiveRange(-180, 180));
     });
+
+    test('rejects dates outside the WMM2025 validity period', () {
+      final compassService = CompassService();
+
+      expect(
+        () => compassService.magneticDeclination(
+          latitude: 23.7,
+          longitude: -15.9,
+          date: DateTime.utc(2030, 1, 1),
+        ),
+        throwsStateError,
+      );
+    });
   });
 }
