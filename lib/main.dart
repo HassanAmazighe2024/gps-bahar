@@ -67,6 +67,8 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   final MapController mapController = MapController();
+  final ValueNotifier<LatLng?> _currentPositionNotifier =
+      ValueNotifier<LatLng?>(null);
   final GpsService _gpsService = const GpsService();
   final PointsService _pointsService = const PointsService();
   final CompassService _compassService = CompassService();
@@ -299,13 +301,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             longitude: p.longitude,
             altitudeMeters: p.altitude.isFinite ? p.altitude : 0,
           );
+          final nextPosition = LatLng(p.latitude, p.longitude);
+          _currentPositionNotifier.value = nextPosition;
           final nextTargetBearing = _calculateTargetBearing(
             startLatitude: p.latitude,
             startLongitude: p.longitude,
             destination: destinationPos,
           );
           setState(() {
-            currentPos = LatLng(p.latitude, p.longitude);
+            currentPos = nextPosition;
             _gpsStatus = 'GPS متصل';
             speed = p.speed.isFinite && p.speed > 0 ? p.speed * 3.6 : 0;
             if (p.heading.isFinite && p.heading >= 0) {
@@ -385,6 +389,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _compassSubscription = null;
     unawaited(_compassService.dispose());
     mapController.dispose();
+    _currentPositionNotifier.dispose();
     super.dispose();
   }
 
@@ -1012,6 +1017,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         builder: (_) => LocationsPage(
           waypoints: List<Waypoint>.unmodifiable(waypoints),
           selectedWaypointId: _selectedWaypointId,
+          currentPosition: _currentPositionNotifier,
           onSelect: _selectDestination,
           onDelete: _deleteWaypoint,
         ),
