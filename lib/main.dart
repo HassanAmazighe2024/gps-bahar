@@ -9,6 +9,7 @@ import 'pages/compass_page.dart';
 import 'pages/general_page.dart';
 import 'pages/locations_page.dart';
 import 'pages/map_page.dart';
+import 'services/compass_service.dart';
 import 'services/gps_service.dart';
 import 'utils/coordinate_formatter.dart';
 import 'utils/navigation_utils.dart';
@@ -51,7 +52,14 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   final MapController mapController = MapController();
   final GpsService _gpsService = const GpsService();
+  final CompassService _compassService = CompassService();
   StreamSubscription<Position>? _positionSubscription;
+  StreamSubscription<double>? _compassSubscription;
+  bool _compassStarting = false;
+  int _compassLifecycleGeneration = 0;
+  double? _deviceHeading;
+  double? _magneticDeclination;
+  double? _targetBearing;
   bool _gpsStarting = false;
   bool _appIsActive = true;
   int _gpsLifecycleGeneration = 0;
@@ -82,6 +90,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       },
     );
     _startGps();
+    _startCompassSensor();
   }
 
   @override
@@ -91,19 +100,92 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (_positionSubscription == null) {
         unawaited(_startGps());
       }
+      if (_showCompass && _compassSubscription == null) {
+        unawaited(_startCompassSensor());
+      }
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       _appIsActive = false;
       unawaited(_stopGps());
+      unawaited(_stopCompassSensor());
     }
   }
 
-  Future<void> _stopGps() async {
-    _gpsLifecycleGeneration++;
-    _gpsStarting = false;
-    final subscription = _positionSubscription;
-    _positionSubscription = null;
+  Future<void> _stopCompassSensor() async {
+    _compassLifecycleGeneration++;
+    _compassStarting = false;
+    final subscription = _compassSubscription;
+    _compassSubscription = null;
     await subscription?.cancel();
+    if (mounted && _deviceHeading != null) {
+      setState(() => _deviceHeading = null);
+    }
+  }
+
+  bool _isCompassStartCurrent(int generation) {
+    return mounted &&
+        _appIsActive &&
+        _showCompass &&
+        generation == _compassLifecycleGeneration;
+  }
+
+  Future<void> _startCompassSensor() async {
+    if (!mounted ||
+        !_appIsActive ||
+        !_showCompass ||
+        _compassStarting ||
+        _compassSubscription != null) {
+      return;
+    }
+    _compassStarting = true;
+    final generation = _compassLifecycleGeneration;
+    try {
+      final available = await _compassService.isAvailable();
+      if (!_isCompassStartCurrent(generation)) return;
+      if (!available) {
+        setState(() => _deviceHeading = null);
+        return;
+      }
+
+      _compassSubscription = _compassService
+          .getHeadingStream(
+            declinationProvider: () => _magneticDeclination,
+          )
+          .listen(
+        (value) {
+          if (!_isCompassStartCurrent(generation)) return;
+          setState(() => _deviceHeading = value);
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          debugPrint('Compass sensor stream error: $error');
+          debugPrintStack(stackTrace: stackTrace);
+          if (!_isCompassStartCurrent(generation)) return;
+          _compassSubscription = null;
+          setState(() => _deviceHeading = null);
+        },
+        onDone: () {
+          if (!_isCompassStartCurrent(generation)) return;
+          _compassSubscription = null;
+          setState(() => _deviceHeading = null);
+        },
+        cancelOnError: true,
+      );
+    } catch (error, stackTrace) {
+      debugPrint('Unable to start compass sensor: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (_isCompassStartCurrent(generation)) {
+        setState(() => _deviceHeading = null);
+      }
+    } finally {
+      if (generation == _compassLifecycleGeneration) {
+        _compassStarting = false;
+      } else if (mounted &&
+          _appIsActive &&
+          _showCompass &&
+          _compassSubscription == null) {
+        unawaited(_startCompassSensor());
+      }
+    }
   }
 
   bool _isGpsStartCurrent(int generation) {
@@ -155,6 +237,24 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               p.longitude > 180) {
             return;
           }
+          double? declination;
+          try {
+            declination = _compassService.magneticDeclination(
+              latitude: p.latitude,
+              longitude: p.longitude,
+            );
+          } catch (error, stackTrace) {
+            debugPrint('Unable to calculate magnetic declination: $error');
+            debugPrintStack(stackTrace: stackTrace);
+          }
+          final nextTargetBearing = destinationPos == null
+              ? null
+              : _gpsService.bearingBetween(
+                  startLatitude: p.latitude,
+                  startLongitude: p.longitude,
+                  endLatitude: destinationPos!.latitude,
+                  endLongitude: destinationPos!.longitude,
+                );
           setState(() {
             currentPos = LatLng(p.latitude, p.longitude);
             _gpsStatus = 'GPS متصل';
@@ -162,6 +262,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             if (p.heading.isFinite && p.heading >= 0) {
               heading = p.heading % 360;
             }
+            _magneticDeclination = declination;
+            _targetBearing =
+                declination == null ? null : nextTargetBearing;
             if (destinationPos != null) {
               distanceToDestination = _gpsService.distanceBetween(
                 startLatitude: p.latitude,
@@ -225,6 +328,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _arrivalTimeRefreshTimer?.cancel();
     _positionSubscription?.cancel();
     _positionSubscription = null;
+    _compassSubscription?.cancel();
+    _compassSubscription = null;
     mapController.dispose();
     super.dispose();
   }
@@ -233,6 +338,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     setState(() {
       _showCompass = false;
     });
+    unawaited(_stopCompassSensor());
+  }
+
+  void _openCompass() {
+    setState(() => _showCompass = true);
+    unawaited(_startCompassSensor());
   }
 
   void _addPoint() {
@@ -310,8 +421,18 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   void _setDestination(LatLng position) {
+    final nextTargetBearing =
+        currentPos == null || _magneticDeclination == null
+            ? null
+            : _gpsService.bearingBetween(
+                startLatitude: currentPos!.latitude,
+                startLongitude: currentPos!.longitude,
+                endLatitude: position.latitude,
+                endLongitude: position.longitude,
+              );
     setState(() {
       destinationPos = position;
+      _targetBearing = nextTargetBearing;
       if (currentPos != null) {
         distanceToDestination = _gpsService.distanceBetween(
           startLatitude: currentPos!.latitude,
@@ -330,14 +451,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => GeneralPage(
-          onOpenCompass: () {
-            if (!mounted) return;
-            setState(() => _showCompass = true);
-          },
-          onOpenMap: () {
-            if (!mounted) return;
-            setState(() => _showCompass = false);
-          },
+          onOpenCompass: _openCompass,
+          onOpenMap: _openMap,
         ),
       ),
     );
@@ -354,6 +469,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Widget _buildCompassBody() {
     return CompassPage(
       heading: heading,
+      deviceHeading: _deviceHeading,
+      targetBearing: _targetBearing,
       currentLatitude: currentPos?.latitude,
       currentLongitude: currentPos?.longitude,
       gpsStatus: _gpsStatus,
@@ -378,7 +495,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       heading: heading,
       valueForField: _mapFieldValue,
       onMapTap: _setDestination,
-      onPage: () => setState(() => _showCompass = true),
+      onPage: _openCompass,
       onMenu: _openGeneralPage,
       onGoto: _openLocationsPage,
       onMark: _addPoint,
