@@ -25,8 +25,8 @@ String formatDistance(
         return '${totalCables.toStringAsFixed(1)} Cable';
       }
 
-      var nauticalMiles = totalCables.floor();
-      var remainingCables = (totalCables - nauticalMiles).round();
+      var nauticalMiles = (totalCables / 10).floor();
+      var remainingCables = (totalCables - nauticalMiles * 10).round();
 
       if (remainingCables == 10) {
         nauticalMiles++;
