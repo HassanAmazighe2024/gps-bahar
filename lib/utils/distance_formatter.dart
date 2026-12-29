@@ -22,7 +22,11 @@ String formatDistance(
 
       final totalCables = metres / metresPerCable;
       if (totalCables < 10) {
-        return '${totalCables.toStringAsFixed(1)} Cable';
+        final cableText = totalCables.toStringAsFixed(1);
+        final displayCable = cableText.endsWith('.0')
+            ? cableText.substring(0, cableText.length - 2)
+            : cableText;
+        return '$displayCable Cable';
       }
 
       var nauticalMiles = (totalCables / 10).floor();
