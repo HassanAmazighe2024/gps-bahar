@@ -549,12 +549,15 @@ class _LocationsPageState extends State<LocationsPage> {
               itemBuilder: (context) => [
                 const PopupMenuItem<String>(
                   value: 'delete',
-                  child: Row(
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Row(
                     children: [
                       Icon(Icons.delete_outline, size: 18),
                       SizedBox(width: 8),
                       Text('حذف الموقع', textDirection: TextDirection.rtl),
                     ],
+                    ),
                   ),
                 ),
               ],
