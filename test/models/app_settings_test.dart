@@ -15,6 +15,8 @@ void main() {
         CoordinateFormat.degreesDecimalMinutes,
       );
       expect(settings.brightnessMode, BrightnessMode.system);
+      expect(settings.compassStyle, CompassStyle.numbers);
+      expect(settings.compassFields, AppSettings.defaultCompassFields);
     });
 
     test('round-trips selected settings through JSON', () {
@@ -23,6 +25,8 @@ void main() {
         distanceUnit: DistanceUnit.kilometres,
         coordinateFormat: CoordinateFormat.decimalDegrees,
         brightnessMode: BrightnessMode.daylight,
+        compassStyle: CompassStyle.marine,
+        compassFields: const ['الوجهة', 'المسافة', 'السرعة', 'وقت الوصول'],
       );
 
       final restored = AppSettings.fromJson(settings.toJson());
@@ -31,6 +35,11 @@ void main() {
       expect(restored.distanceUnit, DistanceUnit.kilometres);
       expect(restored.coordinateFormat, CoordinateFormat.decimalDegrees);
       expect(restored.brightnessMode, BrightnessMode.daylight);
+      expect(restored.compassStyle, CompassStyle.marine);
+      expect(
+        restored.compassFields,
+        const ['الوجهة', 'المسافة', 'السرعة', 'وقت الوصول'],
+      );
     });
 
     test('falls back safely for unknown stored values', () {
@@ -48,6 +57,26 @@ void main() {
         CoordinateFormat.degreesDecimalMinutes,
       );
       expect(restored.brightnessMode, BrightnessMode.system);
+      expect(restored.compassStyle, CompassStyle.numbers);
+      expect(restored.compassFields, AppSettings.defaultCompassFields);
+    });
+
+    test('restores compass defaults for old or invalid settings data', () {
+      final legacy = AppSettings.fromJson({
+        'language': 'english',
+        'distanceUnit': 'nautical',
+        'coordinateFormat': 'degreesDecimalMinutes',
+        'brightnessMode': 'system',
+      });
+      final invalid = AppSettings.fromJson({
+        'compassStyle': 'unknown',
+        'compassFields': ['السرعة', 'غير معروف', 'الموقع', 'وقت الوصول'],
+      });
+
+      expect(legacy.compassStyle, CompassStyle.numbers);
+      expect(legacy.compassFields, AppSettings.defaultCompassFields);
+      expect(invalid.compassStyle, CompassStyle.numbers);
+      expect(invalid.compassFields, AppSettings.defaultCompassFields);
     });
   });
 }

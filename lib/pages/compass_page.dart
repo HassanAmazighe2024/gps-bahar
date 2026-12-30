@@ -3,10 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../models/app_settings.dart';
 import '../utils/app_text.dart';
-
-
-enum CompassStyle { numbers, letters, marine }
 
 class CompassPage extends StatefulWidget {
   const CompassPage({
@@ -20,6 +18,8 @@ class CompassPage extends StatefulWidget {
     required this.fields,
     required this.valueForField,
     required this.onFieldChanged,
+    required this.compassStyle,
+    required this.onCompassStyleChanged,
     required this.onGpsStatusTap,
     required this.onPage,
     required this.onMenu,
@@ -36,6 +36,8 @@ class CompassPage extends StatefulWidget {
   final List<String> fields;
   final String Function(String field) valueForField;
   final void Function(int index, String value) onFieldChanged;
+  final CompassStyle compassStyle;
+  final ValueChanged<CompassStyle> onCompassStyleChanged;
   final VoidCallback onGpsStatusTap;
   final VoidCallback onPage;
   final VoidCallback onMenu;
@@ -48,16 +50,7 @@ class CompassPage extends StatefulWidget {
 
 class _CompassPageState extends State<CompassPage>
     with TickerProviderStateMixin, WidgetsBindingObserver {
-  static const _options = [
-    'السرعة',
-    'المسافة',
-    'الاتجاه',
-    'الوقت',
-    'الموقع',
-    'وقت الوصول',
-    'الارتفاع',
-    'الوجهة',
-  ];
+  static const _options = AppSettings.availableCompassFields;
   static const _settleThreshold = 0.15;
   static const _headingTimeConstantSeconds = 0.075;
 
@@ -68,7 +61,6 @@ class _CompassPageState extends State<CompassPage>
   double? _targetBearing;
   Duration _lastFrame = Duration.zero;
   bool _appIsActive = true;
-  CompassStyle _compassStyle = CompassStyle.numbers;
 
   double _normalise(double value) =>
       !value.isFinite || value < 0 ? 0 : value % 360;
@@ -217,7 +209,7 @@ class _CompassPageState extends State<CompassPage>
               ),
               const SizedBox(height: 12),
               ...CompassStyle.values.map((style) {
-                final isSelected = _compassStyle == style;
+                final isSelected = widget.compassStyle == style;
                 final label = switch (style) {
                   CompassStyle.numbers => AppText.of(context, 'الأرقام'),
                   CompassStyle.letters => AppText.of(context, 'الحروف'),
@@ -280,8 +272,8 @@ class _CompassPageState extends State<CompassPage>
       ),
     );
 
-    if (selected != null && mounted && selected != _compassStyle) {
-      setState(() => _compassStyle = selected);
+    if (selected != null && mounted && selected != widget.compassStyle) {
+      widget.onCompassStyleChanged(selected);
     }
   }
 
@@ -600,7 +592,7 @@ class _CompassPageState extends State<CompassPage>
                                       targetBearing: _targetBearing == null
                                           ? null
                                           : _displayTargetBearing,
-                                      style: _compassStyle,
+                                      style: widget.compassStyle,
                                     ),
                                   ),
                                 ),

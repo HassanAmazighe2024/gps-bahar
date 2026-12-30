@@ -129,7 +129,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Timer? _arrivalTimeRefreshTimer;
   Timer? _gpsRetryTimer;
 
-  final List<String> _fields = ['السرعة', 'المسافة', 'الموقع', 'وقت الوصول'];
+  List<String> get _fields => _settingsController.settings.compassFields;
   @override
   void initState() {
     super.initState();
@@ -1028,8 +1028,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       targetName: _selectedDestinationName,
       fields: _fields,
       valueForField: _fieldValue,
-      onFieldChanged: (index, value) =>
-          setState(() => _fields[index] = value),
+      onFieldChanged: (index, value) {
+        final updatedFields = List<String>.of(_fields);
+        if (index < 0 || index >= updatedFields.length) return;
+        updatedFields[index] = value;
+        unawaited(_settingsController.setCompassFields(updatedFields));
+      },
+      compassStyle: _settingsController.settings.compassStyle,
+      onCompassStyleChanged: (style) {
+        unawaited(_settingsController.setCompassStyle(style));
+      },
       onGpsStatusTap: _onGpsStatusTap,
       onPage: _openMap,
       onMenu: _openGeneralPage,

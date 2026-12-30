@@ -10,30 +10,60 @@ enum BrightnessMode {
   night,
 }
 
+enum CompassStyle { numbers, letters, marine }
+
 class AppSettings {
+  static const List<String> availableCompassFields = [
+    'السرعة',
+    'المسافة',
+    'الاتجاه',
+    'الوقت',
+    'الموقع',
+    'وقت الوصول',
+    'الارتفاع',
+    'الوجهة',
+  ];
+
+  static const List<String> defaultCompassFields = [
+    'السرعة',
+    'المسافة',
+    'الموقع',
+    'وقت الوصول',
+  ];
+
   const AppSettings({
     this.language = AppLanguage.arabic,
     this.distanceUnit = DistanceUnit.nautical,
     this.coordinateFormat = CoordinateFormat.degreesDecimalMinutes,
     this.brightnessMode = BrightnessMode.system,
+    this.compassStyle = CompassStyle.numbers,
+    this.compassFields = defaultCompassFields,
   });
 
   final AppLanguage language;
   final DistanceUnit distanceUnit;
   final CoordinateFormat coordinateFormat;
   final BrightnessMode brightnessMode;
+  final CompassStyle compassStyle;
+  final List<String> compassFields;
 
   AppSettings copyWith({
     AppLanguage? language,
     DistanceUnit? distanceUnit,
     CoordinateFormat? coordinateFormat,
     BrightnessMode? brightnessMode,
+    CompassStyle? compassStyle,
+    List<String>? compassFields,
   }) {
     return AppSettings(
       language: language ?? this.language,
       distanceUnit: distanceUnit ?? this.distanceUnit,
       coordinateFormat: coordinateFormat ?? this.coordinateFormat,
       brightnessMode: brightnessMode ?? this.brightnessMode,
+      compassStyle: compassStyle ?? this.compassStyle,
+      compassFields: compassFields == null
+          ? this.compassFields
+          : _validatedCompassFields(compassFields, this.compassFields),
     );
   }
 
@@ -42,6 +72,8 @@ class AppSettings {
         'distanceUnit': distanceUnit.name,
         'coordinateFormat': coordinateFormat.name,
         'brightnessMode': brightnessMode.name,
+        'compassStyle': compassStyle.name,
+        'compassFields': compassFields,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
@@ -62,8 +94,37 @@ class AppSettings {
         json['brightnessMode'],
         BrightnessMode.system,
       ),
+      compassStyle: _enumValue(
+        CompassStyle.values,
+        json['compassStyle'],
+        CompassStyle.numbers,
+      ),
+      compassFields: _validatedCompassFields(
+        json['compassFields'],
+        AppSettings.defaultCompassFields,
+      ),
     );
   }
+}
+
+List<String> _validatedCompassFields(
+  Object? raw,
+  List<String> fallback,
+) {
+  if (raw is! List || raw.length != 4) {
+    return List<String>.unmodifiable(fallback);
+  }
+
+  final fields = <String>[];
+  for (final value in raw) {
+    if (value is! String ||
+        !AppSettings.availableCompassFields.contains(value)) {
+      return List<String>.unmodifiable(fallback);
+    }
+    fields.add(value);
+  }
+
+  return List<String>.unmodifiable(fields);
 }
 
 T _enumValue<T extends Enum>(List<T> values, Object? raw, T fallback) {

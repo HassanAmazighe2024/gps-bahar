@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gps_bahar/models/app_settings.dart';
 import 'package:gps_bahar/pages/compass_page.dart';
 
 Widget _buildCompass({
@@ -9,6 +10,9 @@ Widget _buildCompass({
   double? targetBearing = 45,
   List<String>? fields,
   String destinationBearingValue = '123°',
+  CompassStyle compassStyle = CompassStyle.numbers,
+  ValueChanged<CompassStyle>? onCompassStyleChanged,
+  void Function(int index, String value)? onFieldChanged,
   VoidCallback? onGpsStatusTap,
 }) {
   return MaterialApp(
@@ -35,7 +39,9 @@ Widget _buildCompass({
             : field == 'الوجهة'
                 ? destinationBearingValue
                 : '—',
-        onFieldChanged: (_, __) {},
+        onFieldChanged: onFieldChanged ?? (_, __) {},
+        compassStyle: compassStyle,
+        onCompassStyleChanged: onCompassStyleChanged ?? (_) {},
         onGpsStatusTap: onGpsStatusTap ?? () {},
         onPage: () {},
         onMenu: () {},
@@ -133,6 +139,63 @@ void main() {
     );
     final painter = compass.painter! as CompassPainter;
     expect((painter.heading - 82).abs(), lessThan(1));
+  });
+
+  testWidgets('compass style picker reports the newly selected style',
+      (tester) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    var selectedStyle = CompassStyle.numbers;
+    await tester.pumpWidget(
+      _buildCompass(
+        targetName: 'ميناء الداخلة',
+        onCompassStyleChanged: (style) => selectedStyle = style,
+      ),
+    );
+
+    await tester.longPress(
+      find.byWidgetPredicate(
+        (widget) => widget is CustomPaint && widget.painter is CompassPainter,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('بحري'), findsOneWidget);
+    await tester.tap(find.text('بحري'));
+    await tester.pumpAndSettle();
+
+    expect(selectedStyle, CompassStyle.marine);
+  });
+
+  testWidgets('field chooser reports a change for only the selected box',
+      (tester) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    int? changedIndex;
+    String? changedField;
+    await tester.pumpWidget(
+      _buildCompass(
+        targetName: 'ميناء الداخلة',
+        onFieldChanged: (index, field) {
+          changedIndex = index;
+          changedField = field;
+        },
+      ),
+    );
+
+    await tester.longPress(find.text('السرعة'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('الوجهة'));
+    await tester.pumpAndSettle();
+
+    expect(changedIndex, 0);
+    expect(changedField, 'الوجهة');
   });
 
   testWidgets('shows the selected waypoint name alone in the oval',

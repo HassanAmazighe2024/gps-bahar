@@ -1,6 +1,6 @@
 # GPS Bahar — Architecture and Current Implementation
 
-> Main baseline: `cb085a3d839f89165a0b7d1d7074855782169921` (2026-12-29). The display-settings section at the end describes the in-progress branch `feature/settings-units-localization-brightness`, not the current `main` branch.
+> Main baseline: `5b4388ef173faebe5755e21df41bf8cbf29a8f9f` (2026-12-30). Display settings are integrated into `main`.
 
 ## 1. Purpose
 
@@ -31,7 +31,7 @@ The repository is deliberately small at this stage:
 | `lib/pages/locations_page.dart` | Saved-waypoint list with search, nearest/name/recent sorting, live GPS distance and bearing, GOTO selection, and waypoint deletion. |
 | `lib/pages/compass_page.dart`, `lib/pages/map_page.dart` | Existing live compass and map screens; long-press on the map invokes the waypoint save dialog. |
 | `lib/models/waypoint.dart`, `lib/services/points_service.dart` | Validated named waypoint model and local JSON persistence in the app documents directory. |
-| `lib/models/app_settings.dart`, `lib/services/app_settings_service.dart` | Persisted display preferences and app-window brightness control; separate from waypoint data. |
+| `lib/models/app_settings.dart`, `lib/services/app_settings_service.dart` | Persisted display preferences, compass style, four compass fields, and app-window brightness control; separate from waypoint data. |
 | `lib/utils/distance_formatter.dart`, `lib/utils/coordinate_formatter.dart` | Presentation-only conversion of metre distances and formatting of coordinate values. |
 | `lib/pages/settings_page.dart`, `data_page.dart`, `calendar_page.dart`, `system_info_page.dart` | Separate top-level dashboard sections. |
 | `lib/pages/menu_list_page.dart`, `menu_detail_page.dart` | Shared presentation for the secondary section lists and their current placeholder detail pages. |
@@ -90,7 +90,7 @@ The main state includes:
 - `_deviceHeading`: phone orientation from `true_compass`; magnetic north is used before a GPS location is available, then WMM2025 true north is used while the model is valid.
 - `_compassTrueNorthAvailable`: indicates whether the current phone-sensor reading is corrected to true north; otherwise the dial uses magnetic north.
 - `_targetBearing`: initial true bearing from the current GPS position to the selected saved GOTO waypoint.
-- `_fields`: labels shown in the four compass data boxes.
+- Compass display preferences: the selected `CompassStyle` and exactly four selected information-field labels, both loaded from and saved to `gps_bahar_settings.json` through `AppSettingsController`.
 - `mapController`: controller used to move the map.
 
 GPS readings and live display state remain in `HomePage`. The waypoint list and selected destination ID are loaded from and saved to `gps_bahar_points.json` in the app's documents directory through `PointsService`; they are intended to survive app restarts. The app does not yet offer GPX/CSV import/export or cloud synchronization.
@@ -121,13 +121,14 @@ Observed limitations in the current implementation:
 ### Current compass screen
 
 - Four data boxes are created from `_fields`; long-pressing a box opens the chooser for that box only.
-- The default labels are speed, distance, the boat's current location, and estimated arrival time.
+- Exactly four data boxes are shown. Their current defaults are speed, distance, the boat's current location, and estimated arrival time; each selection is independently editable and saved so it is restored after page navigation or app restart.
 - The «الموقع» data box continues to show the boat's current coordinates. The selected GOTO waypoint's saved name or number is displayed by itself in the white oval between the four data boxes and the compass dial; it shows — when no destination is selected.
 - Speed is shown in knots; distance and arrival time refer to the saved GOTO waypoint selected by the user.
 - GOTO opens the saved-waypoint list; tapping a saved entry selects it as the single active destination. Its saved name (including a numeric name) is displayed alone in the oval field, not as a fifth data box or a selectable information field.
 - The time value is estimated from the distance to the selected destination and current speed. It is shown as unavailable when a destination or valid speed is not available.
 - Latitude and longitude are available as alternate fields.
 - Height and depth are listed as choices but the current value function returns an unavailable placeholder for both.
+- `CompassPainter` supports three selectable dial styles: Numbers, Letters, and Marine. The selected style is stored in app settings and restored after page navigation or app restart.
 - `CompassPainter` draws the existing circular dial with N/E/S/W, degree ticks, and the existing filled triangular pointer. The dial rotates from the phone's orientation sensor. Before GPS coordinates are available it uses magnetic north; `true_compass` corrects the declination to true north once GPS supplies a valid position and while WMM2025 is within its validity window.
 - The triangle rotates by the relative angle from the phone heading to the true bearing of the selected saved GOTO waypoint. Without a destination or valid declination, it retains its original straight-ahead position.
 - If the phone sensor is unavailable or unreliable, the dial remains north-up and the target pointer is hidden; GPS COG stays in its information field and is never used as phone heading. COG remains movement direction and is not HDG. Phone orientation is not automatically the boat's bow heading unless the phone is aligned with the vessel.
@@ -163,11 +164,11 @@ The compass retains four independently configurable fields. The selected saved G
 |---|---|---|
 | Main pages | Compass and Map page bodies | Satellites, Map, Compass |
 | Menus | Basic bottom-sheet menu and simple actions | Waypoints, Tracks, Setup |
-| Compass fields | Four independently changeable field labels in current screen | Four independently configurable fields backed by the selected GOTO destination and accurate data sources |
+| Compass fields | Four independently configurable field labels, saved in app settings | Keep exactly four boxes; each box is independently configurable from the available-field list |
 | Direction | Phone orientation sensor corrected to true north with WMM2025; magnetic north before GPS fix | If the sensor is unavailable, the dial cannot rotate; GPS COG remains separate and is not used as phone heading |
 | Destination pointer | Triangle points toward the selected saved GOTO waypoint using true bearing | Straight bearing only; no hazard avoidance or safe route |
-| Tracks | No complete track recording/persistence workflow | Start/stop/save/list/view/delete recorded GPS tracks |
-| Setup | Interactive persisted language (Arabic/English), distance-unit, coordinate-format, and brightness controls on `feature/settings-units-localization-brightness`; Arabic is the default and Western digits are retained | Complete translation coverage and active sound controls still require review/implementation |
+| Tracks | Menu entry exists in General > Data management; no complete recording/persistence workflow yet | Display the actual track on Map and use one start/stop toggle. Owner will provide the toggle design before implementation; saving/listing/viewing/deleting remain to be completed |
+| Setup | Interactive persisted language (Arabic/English), distance-unit, coordinate-format, brightness, compass-style, and four compass-field controls on `main`; Arabic is the default and Western digits are retained | Complete translation coverage and active sound controls still require review/implementation |
 | Maps | Online OpenStreetMap tiles | Properly sourced marine chart data and a separately designed offline solution if licensed/available |
 | Safety routing | No safe route calculation | Do not promise safe routing unless separately engineered and validated |
 

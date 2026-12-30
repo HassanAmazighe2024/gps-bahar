@@ -66,6 +66,14 @@ class AppSettingsController extends ChangeNotifier {
     await applyBrightness();
   }
 
+  Future<void> setCompassStyle(CompassStyle value) {
+    return _update(_settings.copyWith(compassStyle: value));
+  }
+
+  Future<void> setCompassFields(List<String> values) {
+    return _update(_settings.copyWith(compassFields: values));
+  }
+
   Future<void> reset() async {
     await _update(const AppSettings());
     await applyBrightness();
