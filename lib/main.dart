@@ -8,6 +8,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 import 'models/app_settings.dart';
+import 'models/mark_type.dart';
 import 'models/track.dart';
 import 'models/waypoint.dart';
 import 'pages/compass_page.dart';
@@ -23,6 +24,7 @@ import 'utils/app_text.dart';
 import 'utils/coordinate_formatter.dart';
 import 'utils/distance_formatter.dart';
 import 'utils/navigation_utils.dart';
+import 'widgets/map_markers/mark_icon.dart';
 
 void main() {
   FlutterError.onError = (details) {
@@ -1362,11 +1364,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                           color: Color(0xFFDDE3E8),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(
-                          Icons.flag,
-                          size: 32,
-                          color: Color(0xFF2F3A44),
-                        ),
+                        child: waypoint.markType == null
+                            ? const Icon(
+                                Icons.flag,
+                                size: 32,
+                                color: Color(0xFF2F3A44),
+                              )
+                            : MarkIcon(
+                                waypoint.markType!,
+                                size: 42,
+                              ),
                       ),
                       const SizedBox(height: 12),
                       Text(
@@ -1495,7 +1502,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
-  Future<void> _saveWaypoint(LatLng position) async {
+  Future<void> _saveWaypoint(
+    LatLng position, {
+    MarkType? markType,
+  }) async {
     await _waypointsReady;
     if (!mounted) return;
     final details = await _askWaypointName(position);
@@ -1508,6 +1518,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       longitude: position.longitude,
       note: details.note,
       createdAt: details.createdAt,
+      markType: markType,
     );
     final updatedWaypoints = List<Waypoint>.of(waypoints)..add(waypoint);
     final updatedDestinationId =
@@ -1561,7 +1572,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _addPoint() async {
+  Future<void> _addPoint(MarkType markType) async {
     final position = currentPos;
     if (position == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1569,7 +1580,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       );
       return;
     }
-    await _saveWaypoint(position);
+    await _saveWaypoint(position, markType: markType);
   }
 
   Future<void> _selectDestination(Waypoint waypoint) async {
