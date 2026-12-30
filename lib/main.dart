@@ -48,6 +48,7 @@ class _GpsBaharAppState extends State<GpsBaharApp> {
   void initState() {
     super.initState();
     _settingsController.addListener(_onSettingsChanged);
+    unawaited(_settingsController.load());
   }
 
   void _onSettingsChanged() => setState(() {});
@@ -55,6 +56,7 @@ class _GpsBaharAppState extends State<GpsBaharApp> {
   @override
   void dispose() {
     _settingsController.removeListener(_onSettingsChanged);
+    _settingsController.dispose();
     super.dispose();
   }
 
