@@ -56,7 +56,7 @@ class _CompassPageState extends State<CompassPage>
     'الموقع',
     'وقت الوصول',
     'الارتفاع',
-    'العمق',
+    'الوجهة',
   ];
   static const _settleThreshold = 0.15;
   static const _headingTimeConstantSeconds = 0.075;
@@ -287,7 +287,7 @@ class _CompassPageState extends State<CompassPage>
       'الموقع': Icons.location_on,
       'وقت الوصول': Icons.schedule,
       'الارتفاع': Icons.trending_up,
-      'العمق': Icons.waves,
+      'الوجهة': Icons.navigation,
     };
 
     final selected = await showModalBottomSheet<String>(
@@ -398,36 +398,73 @@ class _CompassPageState extends State<CompassPage>
     }
   }
 
-  Widget _dataBox(int index) => Expanded(
-    child: GestureDetector(
-      onLongPress: () => _chooseField(index),
-      child: Container(
-        height: 80,
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: Colors.grey.shade300),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(AppText.of(context, widget.fields[index]), textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr, maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13, color: Colors.black54)),
-            const SizedBox(height: 5),
-            Flexible(child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(widget.valueForField(widget.fields[index]),
-                textDirection: TextDirection.ltr,
-                style: const TextStyle(fontSize: 17,
-                  fontWeight: FontWeight.bold, color: Colors.black87)),
-            )),
-          ],
+  Widget _dataBox(int index) {
+    final field = widget.fields[index];
+    final bearing = widget.targetBearing;
+    final bearingAngle = bearing != null && bearing.isFinite
+        ? bearing * math.pi / 180
+        : 0.0;
+
+    return Expanded(
+      child: GestureDetector(
+        onLongPress: () => _chooseField(index),
+        child: Container(
+          height: 80,
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.grey.shade300),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                AppText.of(context, field),
+                textDirection: Localizations.localeOf(context).languageCode == 'ar'
+                    ? TextDirection.rtl
+                    : TextDirection.ltr,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 13, color: Colors.black54),
+              ),
+              const SizedBox(height: 5),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (field == 'الوجهة' && bearing != null && bearing.isFinite)
+                        Transform.rotate(
+                          angle: bearingAngle,
+                          child: const Icon(
+                            Icons.navigation,
+                            size: 18,
+                            color: Colors.black87,
+                          ),
+                        ),
+                      if (field == 'الوجهة' && bearing != null && bearing.isFinite)
+                        const SizedBox(width: 4),
+                      Text(
+                        widget.valueForField(field),
+                        textDirection: TextDirection.ltr,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _button(String label, IconData icon, VoidCallback onPressed) =>
       Expanded(
