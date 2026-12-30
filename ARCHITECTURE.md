@@ -167,7 +167,7 @@ The compass retains four independently configurable fields. The selected saved G
 | Direction | Phone orientation sensor corrected to true north with WMM2025; magnetic north before GPS fix | If the sensor is unavailable, the dial cannot rotate; GPS COG remains separate and is not used as phone heading |
 | Destination pointer | Triangle points toward the selected saved GOTO waypoint using true bearing | Straight bearing only; no hazard avoidance or safe route |
 | Tracks | No complete track recording/persistence workflow | Start/stop/save/list/view/delete recorded GPS tracks |
-| Setup | Interactive persisted distance-unit, coordinate-format, and brightness controls on `feature/settings-units-localization-brightness`; Arabic interface with Western digits | Complete Arabic/English localization and language switching, active sound controls, and broader settings still require implementation |
+| Setup | Interactive persisted language (Arabic/English), distance-unit, coordinate-format, and brightness controls on `feature/settings-units-localization-brightness`; Arabic is the default and Western digits are retained | Complete translation coverage and active sound controls still require review/implementation |
 | Maps | Online OpenStreetMap tiles | Properly sourced marine chart data and a separately designed offline solution if licensed/available |
 | Safety routing | No safe route calculation | Do not promise safe routing unless separately engineered and validated |
 
@@ -306,5 +306,8 @@ This section describes work on the feature branch; it is not a claim that these 
 - The Compass, Map, saved Locations list, and MARK coordinate dialog consume the selected display format. Coordinate choices are decimal degrees, degrees/decimal minutes (default `DD° MM.MMM′`), and degrees/minutes/seconds. Numeric strings use Western digits.
 - `SettingsPage` now provides interactive choices while retaining the existing palette and card style. Reset affects display settings only; it does not delete waypoints.
 - Brightness uses `screen_brightness` at app-window scope: system, daylight 100%, normal 75%, and night 30%. The system-wide Android brightness is not changed; actual sunlight readability depends on the device display.
-- The UI locale in this branch is Arabic. Complete Arabic/English translations and a functional language switch are not yet implemented; the language row is informational. Arabic is the primary language. No other locale is in scope. Sound remains marked inactive.
+- The UI locale is selected from persisted `AppSettings.language` (`ar` or `en`); Arabic is the default. The language setting is functional and stored in `gps_bahar_settings.json` alongside display preferences.
+- `AppText` supplies English text for the settings page, dashboard, secondary menu titles/details, compass field labels, map field labels, waypoint list, and waypoint save/delete dialogs. User-entered waypoint names/notes and live numeric/GPS values are not translated or fabricated.
+- MaterialApp supports Arabic and English only. The Flutter locale controls the app's base text direction; individual control rows remain LTR, and numeric/coordinate values remain LTR.
+- Sound remains marked inactive.
 - The current implementation does not alter GPS storage values or NMEA data. It changes formatting only.
