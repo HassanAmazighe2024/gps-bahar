@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gps_bahar/models/waypoint.dart';
 import 'package:gps_bahar/pages/locations_page.dart';
@@ -26,6 +27,13 @@ Widget _buildPage({
   required ValueNotifier<LatLng?> position,
 }) {
   return MaterialApp(
+    locale: const Locale('ar'),
+    supportedLocales: const [Locale('ar'), Locale('en')],
+    localizationsDelegates: const [
+      GlobalMaterialLocalizations.delegate,
+      GlobalWidgetsLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
+    ],
     home: LocationsPage(
       waypoints: waypoints,
       selectedWaypointId: null,
@@ -140,7 +148,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Search'));
+    await tester.tap(find.text('بحث'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'الميناء');
     await tester.pump();

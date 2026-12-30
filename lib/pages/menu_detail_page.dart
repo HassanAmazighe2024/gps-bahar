@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../utils/app_text.dart';
+
 /// Clear, factual information for each secondary menu entry.
 class MenuDetailPage extends StatelessWidget {
   const MenuDetailPage({
@@ -12,20 +14,20 @@ class MenuDetailPage extends StatelessWidget {
   static const Map<String, _MenuInfo> _details = {
     'اللغة': _MenuInfo(
       icon: Icons.language,
-      summary: 'لغة الواجهة الحالية هي العربية.',
-      description: 'واجهة GPS Bahar تعمل حالياً بالعربية. اختيار الفرنسية والإنجليزية لم يُربط بعد بإعدادات التطبيق.',
+      summary: 'اختر العربية أو الإنجليزية من الإعدادات.',
+      description: 'واجهة GPS Bahar تدعم العربية والإنجليزية. يمكن اختيار اللغة من الإعدادات.',
       status: 'قيد التطوير',
     ),
     'الوحدات': _MenuInfo(
       icon: Icons.straighten,
-      summary: 'السرعة بالعقدة والمسافة بالميل البحري.',
-      description: 'الوحدة الحالية للسرعة هي العقدة (kn)، وللمسافة الميل البحري (nm). هذه وحدات مناسبة لعرض بيانات الملاحة البحرية.',
+      summary: 'وحدات العرض قابلة للاختيار من الإعدادات.',
+      description: 'تُعرض السرعة بالعقدة (kn)، ويمكن اختيار وحدة المسافة بين km أو NM أو mi.',
       status: 'موجود',
     ),
     'السطوع': _MenuInfo(
       icon: Icons.brightness_6_outlined,
-      summary: 'يُستخدم سطوع الهاتف الحالي.',
-      description: 'التحكم المستقل في سطوع الشاشة من داخل GPS Bahar غير مفعّل حالياً. يمكنك ضبط السطوع من إعدادات الهاتف.',
+      summary: 'سطوع نافذة التطبيق قابل للضبط.',
+      description: 'يمكن ضبط سطوع نافذة التطبيق من إعدادات GPS Bahar دون تغيير سطوع نظام الهاتف.',
       status: 'غير مفعّل',
     ),
     'الصوت': _MenuInfo(
@@ -146,13 +148,13 @@ class MenuDetailPage extends StatelessWidget {
         );
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         backgroundColor: const Color(0xFFF2F2F2),
         appBar: AppBar(
           backgroundColor: const Color(0xFF7A8A99),
           title: Text(
-            title,
+            AppText.of(context, title),
             style: const TextStyle(
               fontWeight: FontWeight.w900,
               letterSpacing: -1,
@@ -193,8 +195,8 @@ class MenuDetailPage extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        info.summary,
-                        textDirection: TextDirection.rtl,
+                        AppText.of(context, info.summary),
+                        textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
@@ -218,7 +220,7 @@ class MenuDetailPage extends StatelessWidget {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    info.status,
+                    AppText.of(context, info.status),
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
@@ -228,8 +230,8 @@ class MenuDetailPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  info.description,
-                  textAlign: TextAlign.right,
+                  AppText.of(context, info.description),
+                  textAlign: Localizations.localeOf(context).languageCode == 'ar' ? TextAlign.right : TextAlign.left,
                   style: const TextStyle(
                     fontSize: 15,
                     height: 1.7,

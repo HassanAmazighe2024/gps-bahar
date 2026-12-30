@@ -49,6 +49,10 @@ class AppSettingsController extends ChangeNotifier {
     await applyBrightness();
   }
 
+  Future<void> setLanguage(AppLanguage value) {
+    return _update(_settings.copyWith(language: value));
+  }
+
   Future<void> setDistanceUnit(DistanceUnit value) {
     return _update(_settings.copyWith(distanceUnit: value));
   }

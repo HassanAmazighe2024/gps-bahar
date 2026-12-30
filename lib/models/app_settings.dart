@@ -1,6 +1,8 @@
 import '../utils/coordinate_formatter.dart';
 import '../utils/distance_formatter.dart';
 
+enum AppLanguage { arabic, english }
+
 enum BrightnessMode {
   system,
   daylight,
@@ -10,21 +12,25 @@ enum BrightnessMode {
 
 class AppSettings {
   const AppSettings({
+    this.language = AppLanguage.arabic,
     this.distanceUnit = DistanceUnit.nautical,
     this.coordinateFormat = CoordinateFormat.degreesDecimalMinutes,
     this.brightnessMode = BrightnessMode.system,
   });
 
+  final AppLanguage language;
   final DistanceUnit distanceUnit;
   final CoordinateFormat coordinateFormat;
   final BrightnessMode brightnessMode;
 
   AppSettings copyWith({
+    AppLanguage? language,
     DistanceUnit? distanceUnit,
     CoordinateFormat? coordinateFormat,
     BrightnessMode? brightnessMode,
   }) {
     return AppSettings(
+      language: language ?? this.language,
       distanceUnit: distanceUnit ?? this.distanceUnit,
       coordinateFormat: coordinateFormat ?? this.coordinateFormat,
       brightnessMode: brightnessMode ?? this.brightnessMode,
@@ -32,6 +38,7 @@ class AppSettings {
   }
 
   Map<String, Object> toJson() => {
+        'language': language.name,
         'distanceUnit': distanceUnit.name,
         'coordinateFormat': coordinateFormat.name,
         'brightnessMode': brightnessMode.name,
@@ -39,6 +46,7 @@ class AppSettings {
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
     return AppSettings(
+      language: _enumValue(AppLanguage.values, json['language'], AppLanguage.arabic),
       distanceUnit: _enumValue(
         DistanceUnit.values,
         json['distanceUnit'],

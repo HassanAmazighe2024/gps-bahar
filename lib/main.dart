@@ -6,6 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart' hide Path;
+import 'models/app_settings.dart';
 import 'models/waypoint.dart';
 import 'pages/compass_page.dart';
 import 'pages/general_page.dart';
@@ -15,6 +16,7 @@ import 'services/app_settings_service.dart';
 import 'services/compass_service.dart';
 import 'services/gps_service.dart';
 import 'services/points_service.dart';
+import 'utils/app_text.dart';
 import 'utils/coordinate_formatter.dart';
 import 'utils/distance_formatter.dart';
 import 'utils/navigation_utils.dart';
@@ -33,15 +35,40 @@ void main() {
   runApp(const GpsBaharApp());
 }
 
-class GpsBaharApp extends StatelessWidget {
+class GpsBaharApp extends StatefulWidget {
   const GpsBaharApp({super.key});
 
   @override
+  State<GpsBaharApp> createState() => _GpsBaharAppState();
+}
+
+class _GpsBaharAppState extends State<GpsBaharApp> {
+  late final AppSettingsController _settingsController = AppSettingsController();
+
+  @override
+  void initState() {
+    super.initState();
+    _settingsController.addListener(_onSettingsChanged);
+    unawaited(_settingsController.load());
+  }
+
+  void _onSettingsChanged() => setState(() {});
+
+  @override
+  void dispose() {
+    _settingsController.removeListener(_onSettingsChanged);
+    _settingsController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return AnimatedBuilder(
+      animation: _settingsController,
+      builder: (context, _) => MaterialApp(
       debugShowCheckedModeBanner: false,
-      locale: const Locale('ar'),
-      supportedLocales: const [Locale('ar')],
+      locale: Locale(_settingsController.settings.language == AppLanguage.arabic ? 'ar' : 'en'),
+      supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
@@ -49,7 +76,8 @@ class GpsBaharApp extends StatelessWidget {
       ],
       title: 'GPS Bahar',
       theme: ThemeData(primarySwatch: Colors.teal, useMaterial3: true),
-      home: const HomePage(),
+      home: HomePage(settingsController: _settingsController),
+    ),
     );
   }
 }
@@ -69,7 +97,9 @@ class _WaypointSaveDetails {
 }
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, required this.settingsController});
+
+  final AppSettingsController settingsController;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -79,7 +109,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   final MapController mapController = MapController();
   final ValueNotifier<LatLng?> _currentPositionNotifier =
       ValueNotifier<LatLng?>(null);
-  final AppSettingsController _settingsController = AppSettingsController();
+  AppSettingsController get _settingsController => widget.settingsController;
   final GpsService _gpsService = const GpsService();
   final PointsService _pointsService = const PointsService();
   final CompassService _compassService = CompassService();
@@ -112,7 +142,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _settingsController.addListener(_onSettingsChanged);
-    unawaited(_settingsController.load());
     _waypointsReady = _loadWaypoints();
     _arrivalTimeRefreshTimer = Timer.periodic(
       const Duration(seconds: 30),
@@ -402,7 +431,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _arrivalTimeRefreshTimer?.cancel();
     _settingsController.removeListener(_onSettingsChanged);
-    _settingsController.dispose();
     _positionSubscription?.cancel();
     _positionSubscription = null;
     _compassSubscription?.cancel();
@@ -490,7 +518,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       debugPrintStack(stackTrace: stackTrace);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذّر تحميل المواقع المحفوظة')),
+          SnackBar(content: Text(AppText.of(context, 'تعذّر تحميل المواقع المحفوظة'))),
         );
       }
     }
@@ -500,14 +528,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     LatLng position,
   ) async {
     var nextNameIndex = waypoints.length + 1;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    String defaultWaypointName(int index) => isArabic ? 'نقطة $index' : 'Waypoint $index';
     while (waypoints.any(
-      (waypoint) => waypoint.name == 'نقطة $nextNameIndex',
+      (waypoint) => waypoint.name == defaultWaypointName(nextNameIndex),
     )) {
       nextNameIndex++;
     }
 
     final nameController = TextEditingController(
-      text: 'نقطة $nextNameIndex',
+      text: defaultWaypointName(nextNameIndex),
     );
     final noteController = TextEditingController();
     final capturedAt = DateTime.now();
@@ -526,7 +556,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
         return StatefulBuilder(
           builder: (dialogContext, setDialogState) => Directionality(
-            textDirection: TextDirection.rtl,
+            textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
             child: Dialog(
               backgroundColor: Colors.white,
               insetPadding: const EdgeInsets.symmetric(horizontal: 22),
@@ -565,9 +595,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                               autofocus: true,
                               maxLength: 35,
                               textAlign: TextAlign.center,
-                              textDirection: TextDirection.rtl,
+                              textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
                               decoration: InputDecoration(
-                                hintText: 'اسم الموقع',
+                                hintText: AppText.of(context, 'اسم الموقع'),
                                 errorText: validationError,
                                 counterText: '',
                                 filled: true,
@@ -676,11 +706,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                             TextField(
                               controller: noteController,
                               textAlign: TextAlign.center,
-                              textDirection: TextDirection.rtl,
+                              textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
                               maxLines: 2,
                               maxLength: 120,
-                              decoration: const InputDecoration(
-                                hintText: 'ملاحظة...',
+                              decoration: InputDecoration(
+                                hintText: AppText.of(context, 'ملاحظة...'),
                                 counterText: '',
                                 filled: true,
                                 fillColor: Color(0xFFF2F2F2),
@@ -725,7 +755,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                         if (name.isEmpty) {
                                           setDialogState(() {
                                             validationError =
-                                                'اكتب اسماً للموقع';
+                                                AppText.of(context, 'اكتب اسماً للموقع');
                                           });
                                           return;
                                         }
@@ -738,9 +768,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                           ),
                                         );
                                       },
-                                      child: const Text(
-                                        'الذهاب إلى',
-                                        textDirection: TextDirection.rtl,
+                                      child: Text(
+                                        AppText.of(context, 'الذهاب إلى'),
+                                        textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
                                         style: TextStyle(
                                           color: Colors.white,
                                           fontSize: 17,
@@ -769,7 +799,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                         if (name.isEmpty) {
                                           setDialogState(() {
                                             validationError =
-                                                'اكتب اسماً للموقع';
+                                                AppText.of(context, 'اكتب اسماً للموقع');
                                           });
                                           return;
                                         }
@@ -887,8 +917,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         SnackBar(
           content: Text(
             details.setAsDestination
-                ? 'تم حفظ الموقع وتعيينه كوجهة: ${details.name}'
-                : 'تم حفظ الموقع: ${details.name}',
+                ? (Localizations.localeOf(context).languageCode == 'ar' ? 'تم حفظ الموقع وتعيينه كوجهة: ${details.name}' : 'Waypoint saved and set as destination: ${details.name}')
+                : (Localizations.localeOf(context).languageCode == 'ar' ? 'تم حفظ الموقع: ${details.name}' : 'Waypoint saved: ${details.name}'),
           ),
         ),
       );
@@ -897,7 +927,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       debugPrintStack(stackTrace: stackTrace);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذّر حفظ الموقع في الهاتف')),
+        SnackBar(content: Text(AppText.of(context, 'تعذّر حفظ الموقع في الهاتف'))),
       );
     }
   }
@@ -906,7 +936,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final position = currentPos;
     if (position == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('انتظر حتى يتم تحديد موقع GPS')),
+        SnackBar(content: Text(AppText.of(context, 'انتظر حتى يتم تحديد موقع GPS'))),
       );
       return;
     }

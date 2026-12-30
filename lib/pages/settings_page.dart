@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/app_settings.dart';
+import '../utils/app_text.dart';
 import '../services/app_settings_service.dart';
 import '../utils/coordinate_formatter.dart';
 import '../utils/distance_formatter.dart';
@@ -17,38 +18,38 @@ class SettingsPage extends StatelessWidget {
   static const Color _backgroundColor = Color(0xFFF2F2F2);
   static const Color _textColor = Color(0xFF2F3A44);
 
-  String _distanceLabel(DistanceUnit unit) {
+  String _distanceLabel(BuildContext context, DistanceUnit unit) {
     switch (unit) {
       case DistanceUnit.kilometres:
-        return 'كيلومتر (km)';
+        return AppText.of(context, 'كيلومتر (km)');
       case DistanceUnit.nautical:
-        return 'ميل بحري (NM)';
+        return AppText.of(context, 'ميل بحري (NM)');
       case DistanceUnit.internationalMiles:
-        return 'ميل دولي (mi)';
+        return AppText.of(context, 'ميل دولي (mi)');
     }
   }
 
-  String _coordinateLabel(CoordinateFormat format) {
+  String _coordinateLabel(BuildContext context, CoordinateFormat format) {
     switch (format) {
       case CoordinateFormat.decimalDegrees:
-        return 'درجات عشرية  (DD.DDDDD°)';
+        return AppText.of(context, 'درجات عشرية  (DD.DDDDD°)');
       case CoordinateFormat.degreesDecimalMinutes:
-        return 'درجات ودقائق عشرية  (DD° MM.MMM′)';
+        return AppText.of(context, 'درجات ودقائق عشرية  (DD° MM.MMM′)');
       case CoordinateFormat.degreesMinutesSeconds:
-        return 'درجات ودقائق وثوانٍ  (DD° MM′ SS.S″)';
+        return AppText.of(context, 'درجات ودقائق وثوانٍ  (DD° MM′ SS.S″)');
     }
   }
 
-  String _brightnessLabel(BrightnessMode mode) {
+  String _brightnessLabel(BuildContext context, BrightnessMode mode) {
     switch (mode) {
       case BrightnessMode.system:
-        return 'حسب الهاتف';
+        return AppText.of(context, 'حسب الهاتف');
       case BrightnessMode.daylight:
-        return 'نهاري — أقصى سطوع';
+        return AppText.of(context, 'نهاري — أقصى سطوع');
       case BrightnessMode.standard:
-        return 'عادي';
+        return AppText.of(context, 'عادي');
       case BrightnessMode.night:
-        return 'ليلي';
+        return AppText.of(context, 'ليلي');
     }
   }
 
@@ -63,7 +64,7 @@ class SettingsPage extends StatelessWidget {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
         child: Container(
           margin: const EdgeInsets.all(12),
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
@@ -106,7 +107,7 @@ class SettingsPage extends StatelessWidget {
                     contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                     title: Text(
                       labelOf(option),
-                      textDirection: TextDirection.rtl,
+                      textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight:
@@ -132,6 +133,7 @@ class SettingsPage extends StatelessWidget {
   }
 
   Widget _settingTile({
+    required BuildContext context,
     required IconData icon,
     required String title,
     required String value,
@@ -162,7 +164,7 @@ class SettingsPage extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Directionality(
-                  textDirection: TextDirection.rtl,
+                  textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
                   child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -220,18 +222,18 @@ class SettingsPage extends StatelessWidget {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
-        title: const Text('إعادة ضبط الإعدادات'),
-        content: const Text(
-          'ستعود الوحدات وتنسيق الإحداثيات والسطوع إلى الإعدادات الافتراضية. لن تُحذف المواقع المحفوظة.',
+        title: Text(AppText.of(context, 'إعادة الضبط')),
+        content: Text(
+          AppText.of(context, 'ستعود الوحدات وتنسيق الإحداثيات والسطوع إلى الإعدادات الافتراضية. لن تُحذف المواقع المحفوظة.'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('إلغاء'),
+            child: Text(AppText.of(context, 'إلغاء')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('إعادة الضبط'),
+            child: Text(AppText.of(context, 'إعادة ضبط')),
           ),
         ],
       ),
@@ -241,7 +243,7 @@ class SettingsPage extends StatelessWidget {
     await controller.reset();
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تمت إعادة ضبط الإعدادات')),
+      SnackBar(content: Text(AppText.of(context, 'تمت إعادة ضبط الإعدادات'))),
     );
   }
 
@@ -252,13 +254,13 @@ class SettingsPage extends StatelessWidget {
       builder: (context, _) {
         final settings = controller.settings;
         return Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: settings.language == AppLanguage.arabic ? TextDirection.rtl : TextDirection.ltr,
           child: Scaffold(
             backgroundColor: _backgroundColor,
             appBar: AppBar(
               backgroundColor: _headerColor,
-              title: const Text(
-                'الإعدادات',
+              title: Text(
+                AppText.of(context, 'الإعدادات'),
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 22,
@@ -271,10 +273,10 @@ class SettingsPage extends StatelessWidget {
             body: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                const Padding(
-                  padding: EdgeInsets.only(right: 4, bottom: 9),
+                Padding(
+                  padding: const EdgeInsets.only(right: 4, bottom: 9),
                   child: Text(
-                    'العرض والتنسيق',
+                    AppText.of(context, 'العرض والتنسيق'),
                     style: TextStyle(
                       color: _textColor,
                       fontSize: 14,
@@ -283,43 +285,59 @@ class SettingsPage extends StatelessWidget {
                   ),
                 ),
                 _settingTile(
+                  context: context,
                   icon: Icons.language,
-                  title: 'اللغة والأرقام',
-                  value: 'العربية  •  123456789',
-                  description: 'واجهة عربية مع أرقام غربية ثابتة',
-                  onTap: null,
+                  title: AppText.of(context, 'اللغة والأرقام'),
+                  value: settings.language == AppLanguage.arabic
+                      ? AppText.of(context, 'العربية  •  123456789')
+                      : AppText.of(context, 'الإنجليزية  •  123456789'),
+                  description: AppText.of(context, 'واجهة عربية مع أرقام غربية ثابتة'),
+                  onTap: () async {
+                    final value = await _choose<AppLanguage>(
+                      context: context,
+                      title: AppText.of(context, 'اختر اللغة'),
+                      selected: settings.language,
+                      options: AppLanguage.values,
+                      labelOf: (language) => language == AppLanguage.arabic
+                          ? AppText.of(context, 'العربية')
+                          : AppText.of(context, 'الإنجليزية'),
+                    );
+                    if (value != null) await controller.setLanguage(value);
+                  },
                 ),
                 const SizedBox(height: 10),
                 _settingTile(
+                  context: context,
                   icon: Icons.straighten,
-                  title: 'وحدات المسافة',
-                  value: _distanceLabel(settings.distanceUnit),
+                  title: AppText.of(context, 'وحدات المسافة'),
+                  value: _distanceLabel(context, settings.distanceUnit),
                   description:
-                      'أقل من 1 كم بالمتر؛ والمسافات الأطول بالوحدة المختارة',
+                      AppText.of(context, 'أقل من 1 كم بالمتر؛ والمسافات الأطول بالوحدة المختارة'),
                   onTap: () async {
                     final value = await _choose<DistanceUnit>(
                       context: context,
-                      title: 'وحدة المسافة الطويلة',
+                      title: AppText.of(context, 'وحدة المسافة الطويلة'),
                       selected: settings.distanceUnit,
                       options: DistanceUnit.values,
-                      labelOf: _distanceLabel,
+                      labelOf: (value) => _distanceLabel(context, value),
                     );
                     if (value != null) await controller.setDistanceUnit(value);
                   },
                 ),
                 const SizedBox(height: 10),
                 _settingTile(
+                  context: context,
                   icon: Icons.my_location,
-                  title: 'تنسيق الإحداثيات',
-                  value: _coordinateLabel(settings.coordinateFormat),
-                  description: 'تنسيق العرض فقط؛ لا يغيّر الإحداثيات المحفوظة',
+                  title: AppText.of(context, 'تنسيق الإحداثيات'),
+                  value: _coordinateLabel(context, settings.coordinateFormat),
+                  description: AppText.of(context, 'تنسيق العرض فقط؛ لا يغيّر الإحداثيات المحفوظة'),
                   onTap: () async {
                     final value = await _choose<CoordinateFormat>(
                       context: context,
-                      title: 'تنسيق الإحداثيات',
+                      title: AppText.of(context, 'تنسيق الإحداثيات'),
                       selected: settings.coordinateFormat,
                       options: CoordinateFormat.values,
-                      labelOf: _coordinateLabel,
+                      labelOf: (value) => _coordinateLabel(context, value),
                     );
                     if (value != null) {
                       await controller.setCoordinateFormat(value);
@@ -327,10 +345,10 @@ class SettingsPage extends StatelessWidget {
                   },
                 ),
                 const SizedBox(height: 18),
-                const Padding(
-                  padding: EdgeInsets.only(right: 4, bottom: 9),
+                Padding(
+                  padding: const EdgeInsets.only(right: 4, bottom: 9),
                   child: Text(
-                    'الشاشة',
+                    AppText.of(context, 'الشاشة'),
                     style: TextStyle(
                       color: _textColor,
                       fontSize: 14,
@@ -339,17 +357,18 @@ class SettingsPage extends StatelessWidget {
                   ),
                 ),
                 _settingTile(
+                  context: context,
                   icon: Icons.wb_sunny_outlined,
-                  title: 'سطوع الشاشة',
-                  value: _brightnessLabel(settings.brightnessMode),
-                  description: 'سطوع خاص بالتطبيق لتحسين الرؤية نهاراً',
+                  title: AppText.of(context, 'سطوع الشاشة'),
+                  value: _brightnessLabel(context, settings.brightnessMode),
+                  description: AppText.of(context, 'سطوع خاص بالتطبيق لتحسين الرؤية نهاراً'),
                   onTap: () async {
                     final value = await _choose<BrightnessMode>(
                       context: context,
-                      title: 'وضع السطوع',
+                      title: AppText.of(context, 'وضع السطوع'),
                       selected: settings.brightnessMode,
                       options: BrightnessMode.values,
-                      labelOf: _brightnessLabel,
+                      labelOf: (value) => _brightnessLabel(context, value),
                     );
                     if (value != null) {
                       await controller.setBrightnessMode(value);
@@ -357,10 +376,10 @@ class SettingsPage extends StatelessWidget {
                   },
                 ),
                 const SizedBox(height: 18),
-                const Padding(
-                  padding: EdgeInsets.only(right: 4, bottom: 9),
+                Padding(
+                  padding: const EdgeInsets.only(right: 4, bottom: 9),
                   child: Text(
-                    'النظام',
+                    AppText.of(context, 'النظام'),
                     style: TextStyle(
                       color: _textColor,
                       fontSize: 14,
@@ -369,18 +388,20 @@ class SettingsPage extends StatelessWidget {
                   ),
                 ),
                 _settingTile(
+                  context: context,
                   icon: Icons.volume_up_outlined,
-                  title: 'الصوت',
-                  value: 'غير مفعّل حالياً',
-                  description: 'لا توجد تنبيهات صوتية فعّالة في التطبيق حتى الآن',
+                  title: AppText.of(context, 'الصوت'),
+                  value: AppText.of(context, 'غير مفعّل حالياً'),
+                  description: AppText.of(context, 'لا توجد تنبيهات صوتية فعّالة في التطبيق حتى الآن'),
                   onTap: null,
                 ),
                 const SizedBox(height: 10),
                 _settingTile(
+                  context: context,
                   icon: Icons.restart_alt,
-                  title: 'إعادة الضبط',
-                  value: 'إرجاع الإعدادات الافتراضية',
-                  description: 'لا يحذف المواقع أو البيانات المحفوظة',
+                  title: AppText.of(context, 'إعادة ضبط'),
+                  value: AppText.of(context, 'إرجاع الإعدادات الافتراضية'),
+                  description: AppText.of(context, 'لا يحذف المواقع أو البيانات المحفوظة'),
                   onTap: () => _resetSettings(context),
                 ),
               ],

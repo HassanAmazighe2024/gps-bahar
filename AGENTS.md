@@ -61,7 +61,7 @@ Waypoints are individually saved, named locations such as fishing spots, hazards
 Tracks means recording the boat's actual GPS path, stopping the recording, saving it (preferably with a user-selected name), viewing saved tracks, and deleting them. Track Back is explicitly excluded. Recording state must survive navigation between screens; persistence across app restarts must be implemented and tested before it is claimed.
 
 ### Setup
-The approved settings include Arabic/French/English language selection, speed in knots, display brightness, and independent selection of each compass information field. Save and restore settings when implemented.
+The approved settings include Arabic and English language selection only, speed in knots, display brightness, and independent selection of each compass information field. Save and restore settings when implemented. Arabic is the primary/default language.
 
 These are approved product requirements, not proof that the features already exist. Check the current source before modifying or describing implementation status.
 
@@ -82,7 +82,7 @@ These are approved product requirements, not proof that the features already exi
 - Retain and cancel stream subscriptions when their owning State is disposed or the stream is no longer needed.
 - Keep unit conversions explicit and centralized where practical. Do not mix metres, kilometres, knots, and nautical miles.
 - Treat `Position.heading` as GPS course information; do not imply it is a magnetic compass sensor.
-- Keep user-visible strings ready for localization when multilingual support is implemented.
+- Keep every user-visible string localizable through the project's localization system. Support Arabic and English only; Arabic is the default/primary locale. Do not hard-code user-facing text in widgets when a localization resource is appropriate.
 - Avoid broad exception swallowing. Provide a useful, safe state or diagnostic path without crashing the UI.
 
 ## 6. Required change workflow
@@ -128,3 +128,28 @@ Selected upstream Flutter and Dart Agent Skills are stored in `.agents/skills/`.
 - Verify every API, command, package, and example against this repository's actual Flutter/Dart versions and dependencies before applying it.
 - Do not copy example dependencies or architecture blindly, and do not perform broad refactors unless explicitly approved.
 - If a skill recommends a tool unavailable in the current environment, state the limitation and use an available verification path; never claim an unavailable command was run.
+
+## 10. Visual identity, text direction, and control layout
+
+These rules apply to every screen and both supported languages (Arabic and English). Arabic is the primary interface language. They are mandatory unless the owner explicitly approves a specific exception.
+
+- Preserve the established visual identity. Do not change the color palette, theme, fonts, font weights, text sizes, component dimensions, padding, margins, spacing, borders, corner radii, shadows, alignment, placement, icon style, or navigation/interaction design unless the owner explicitly requests and approves that visual change.
+- A localization or RTL fix is not permission to redesign a screen. Make the smallest direction-only change and compare the result with the existing layout.
+- Separate text direction from layout/control direction at the smallest appropriate widget level. Arabic labels and prose must render RTL. Numeric/technical values, coordinates, units, and identifiers must remain LTR where appropriate.
+- Keep control rows, button groups, navigation controls, and other explicitly LTR control sequences in their established left-to-right order, including when the surrounding language is Arabic. Do not apply a blanket app-wide Directionality.ltr or Directionality.rtl; scope directionality to the relevant text or component.
+- Preserve Western digits `0–9` in both Arabic and English interfaces, including dates, times, coordinates, GPS readings, distances, speeds, and satellite information. Do not localize digits to Arabic-Indic forms unless the owner explicitly asks.
+- Do not change the order, labels, size, spacing, or behavior of controls merely to make Arabic text RTL. Text alignment/direction and control sequence are separate concerns.
+- When changing directionality, add or update focused widget tests that verify both the text direction and the control/layout order in the affected screen(s).
+- Do not fabricate or estimate GPS coordinates, satellite counts, fix status, accuracy, heading, speed, or other sensor readings. If the real source value is unavailable or invalid, show the established unavailable placeholder/state.
+
+## 11. Supported languages and localization policy
+
+- Supported languages are **Arabic (`ar`) and English (`en`) only**. Arabic is the primary/default language. Do not add any additional language without the owner's explicit approval.
+- Every user-facing label, button, menu item, dialog, validation message, status, accessibility label, and empty/error state must have Arabic and English translations. Do not leave a mixed-language screen or silently fall back to untranslated keys.
+- Keep translation keys stable and descriptive. Avoid using translated sentences as keys. Keep language selection, persistence, and locale restoration consistent with the existing settings architecture.
+- Arabic prose and labels must use RTL text direction and suitable right alignment where the existing design calls for it. English prose uses LTR.
+- Keep control sequences, button rows, icon/action groups, and navigation controls in their established LTR order in both locales. Apply directionality locally; never reverse control order just because the surrounding text is Arabic.
+- Numeric and technical content—including Western digits `0–9`, coordinates, latitude/longitude, units, GPS values, identifiers, and codes—must remain LTR where appropriate, even inside Arabic screens. Use explicit directional isolation/widgets where needed to prevent punctuation and numbers from reordering.
+- Localization must not change the established visual design: colors, typography, font sizes/weights, dimensions, spacing, padding, margins, borders, radii, shadows, icon style, alignment, control order, navigation, or behavior. Any visual exception requires the owner's explicit approval.
+- Add/update tests for both locales, including Arabic RTL text, LTR control order, Western digits, and English LTR. Verify long translations do not overflow without changing the approved design.
+- Do not claim localization is complete until all visible strings are covered and the language switch/persistence and relevant tests have been verified.

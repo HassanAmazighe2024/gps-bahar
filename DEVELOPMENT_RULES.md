@@ -23,6 +23,19 @@ Never assume an old commit, screenshot, generated build, or history entry descri
 - Keep changes small enough that their purpose can be explained and reviewed.
 - If a requested change has a necessary side effect, explain it and keep it limited to that side effect.
 
+
+### Visual identity and multilingual directionality
+
+Supported languages are Arabic and English only; Arabic is the primary/default language. Do not introduce any additional locale without explicit approval.
+
+- Preserve the existing visual identity unless the owner explicitly requests a design change: colors/theme, fonts and weights, text sizes, component dimensions, padding, margins, spacing, borders, corner radii, shadows, alignment, placement, icon styling, navigation, and interaction patterns must remain unchanged.
+- Localization and RTL corrections must not become redesigns. Make only the smallest necessary directionality change.
+- Treat text direction and control/layout direction as separate properties. Arabic labels and prose are RTL; technical values, coordinates, numeric readings, units, and identifiers are LTR where appropriate.
+- Keep control rows, button groups, and navigation/control sequences LTR in their established order even when Arabic is selected. Scope Directionality to individual text or component regions; never force a blanket app-wide LTR/RTL direction.
+- Keep Western digits `0–9` in Arabic and English. Do not switch to Arabic-Indic digits unless explicitly requested by the owner.
+- A directionality change must not alter control order, labels, dimensions, spacing, colors, or behavior. Add focused widget tests for Arabic text direction and LTR control order when affected.
+- Never invent GPS coordinates, satellite counts, accuracy, fix state, heading, speed, or other sensor data. Display an unavailable placeholder when a real valid reading is not available.
+
 ## 3. Flutter and Dart code quality
 
 - Follow the existing Dart style and the Flutter/Dart versions used by the repository.
@@ -70,7 +83,8 @@ Tracks:
 - Test saved data after app restart before claiming persistence works.
 
 Setup:
-- Approved settings: Arabic/French/English, speed unit knots, display brightness, and independent compass-field selection.
+- Approved languages: Arabic and English only, with Arabic as the primary/default language. Do not add any additional language without explicit owner approval.
+- Other approved settings: speed unit knots, display brightness, and independent compass-field selection.
 - Persist and restore settings when implemented.
 
 Do not add Routes, Meter, Highway, or Track Back.
@@ -140,3 +154,17 @@ Update:
 - `README.md` when user-facing setup, purpose, or build instructions change.
 
 Keep old history. Append a dated entry rather than rewriting the past. A successful build does not prove that the app has been field-tested or is safe for navigation.
+
+## 11. Localization acceptance checklist
+
+- [ ] The application supports Arabic (`ar`) and English (`en`) only; Arabic is the primary/default locale.
+- [ ] All visible strings—including controls, dialogs, errors, empty states, status text, and accessibility labels—have both Arabic and English translations.
+- [ ] Arabic text is RTL; English text is LTR.
+- [ ] Control rows, button groups, action icons, and navigation sequences retain their established LTR order in both languages.
+- [ ] Western digits `0–9` remain unchanged in both locales. Coordinates, numeric readings, units, and identifiers are explicitly LTR where appropriate.
+- [ ] Switching language and restoring the selected language after restart work correctly, if language selection is implemented.
+- [ ] Focused widget tests verify Arabic RTL text, LTR control order, English LTR text, and Western digits.
+- [ ] Localization has not altered the approved visual identity, spacing, sizing, component order, navigation, or behavior.
+- [ ] No unsupported locale, untranslated key, or mixed-language screen remains.
+
+A localization task is not complete merely because locale files exist or the app compiles. Verify actual rendered screens and language switching.

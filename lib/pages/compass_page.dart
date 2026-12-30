@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../utils/app_text.dart';
+
 
 class CompassPage extends StatefulWidget {
   const CompassPage({
@@ -191,7 +193,7 @@ class _CompassPageState extends State<CompassPage>
       context: context,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
         child: Container(
           margin: const EdgeInsets.all(12),
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
@@ -212,10 +214,10 @@ class _CompassPageState extends State<CompassPage>
                   ),
                 ),
                 const SizedBox(height: 12),
-                const Align(
+                Align(
                   alignment: Alignment.centerRight,
                   child: Text(
-                    'اختر المعلومة',
+                    AppText.of(context, 'اختر المعلومة'),
                     style: TextStyle(
                       fontSize: 19,
                       fontWeight: FontWeight.w900,
@@ -259,8 +261,8 @@ class _CompassPageState extends State<CompassPage>
                             const SizedBox(width: 7),
                             Expanded(
                               child: Text(
-                                option,
-                                textDirection: TextDirection.rtl,
+                                AppText.of(context, option),
+                                textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
                                 style: const TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w800,
@@ -309,7 +311,7 @@ class _CompassPageState extends State<CompassPage>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(widget.fields[index], textDirection: TextDirection.rtl, maxLines: 1,
+            Text(AppText.of(context, widget.fields[index]), textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr, maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 13, color: Colors.black54)),
             const SizedBox(height: 5),
@@ -406,7 +408,7 @@ class _CompassPageState extends State<CompassPage>
                         ),
                         child: Center(child: Text(
                           widget.targetName,
-                          textDirection: TextDirection.rtl,
+                          textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
                           maxLines: 1, overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
                           style: const TextStyle(color: Colors.black,

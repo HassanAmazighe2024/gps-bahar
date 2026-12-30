@@ -8,6 +8,16 @@ GPS Bahar is an early Flutter application for viewing the phone's GPS position, 
 
 It is not currently a certified navigation system, does not calculate a safe route, and must not be used as the sole source for navigation or safety decisions at sea.
 
+
+## 1.1 Supported languages and directionality
+
+- The product supports Arabic (`ar`) and English (`en`) only. Arabic is the primary/default language; additional locales require explicit owner approval.
+- Arabic prose and labels are RTL; English prose is LTR. Text direction is independent from control layout direction.
+- Control rows, button groups, navigation controls, and action sequences retain their established LTR order in both locales.
+- Western digits `0–9` are used in both locales. Coordinates, numeric readings, units, and technical identifiers remain LTR where appropriate.
+- Localization must preserve the established visual identity and must not reorder controls or alter sizing, spacing, typography, colors, or behavior.
+- Treat the language row as informational until the language switch, persistence, complete translations, and tests are actually implemented.
+
 ## 2. Verified repository structure
 
 The repository is deliberately small at this stage:
@@ -157,7 +167,7 @@ The compass retains four independently configurable fields. The selected saved G
 | Direction | Phone orientation sensor corrected to true north with WMM2025; magnetic north before GPS fix | If the sensor is unavailable, the dial cannot rotate; GPS COG remains separate and is not used as phone heading |
 | Destination pointer | Triangle points toward the selected saved GOTO waypoint using true bearing | Straight bearing only; no hazard avoidance or safe route |
 | Tracks | No complete track recording/persistence workflow | Start/stop/save/list/view/delete recorded GPS tracks |
-| Setup | Interactive persisted distance-unit, coordinate-format, and brightness controls on `feature/settings-units-localization-brightness`; Arabic interface with Western digits | French/English translations, active sound controls, and broader settings still require implementation |
+| Setup | Interactive persisted language (Arabic/English), distance-unit, coordinate-format, and brightness controls on `feature/settings-units-localization-brightness`; Arabic is the default and Western digits are retained | Complete translation coverage and active sound controls still require review/implementation |
 | Maps | Online OpenStreetMap tiles | Properly sourced marine chart data and a separately designed offline solution if licensed/available |
 | Safety routing | No safe route calculation | Do not promise safe routing unless separately engineered and validated |
 
@@ -296,5 +306,8 @@ This section describes work on the feature branch; it is not a claim that these 
 - The Compass, Map, saved Locations list, and MARK coordinate dialog consume the selected display format. Coordinate choices are decimal degrees, degrees/decimal minutes (default `DD° MM.MMM′`), and degrees/minutes/seconds. Numeric strings use Western digits.
 - `SettingsPage` now provides interactive choices while retaining the existing palette and card style. Reset affects display settings only; it does not delete waypoints.
 - Brightness uses `screen_brightness` at app-window scope: system, daylight 100%, normal 75%, and night 30%. The system-wide Android brightness is not changed; actual sunlight readability depends on the device display.
-- The UI locale is Arabic. French and English translations are not implemented in this branch; the language row is informational rather than a functional language switch. Sound remains marked inactive.
+- The UI locale is selected from persisted `AppSettings.language` (`ar` or `en`); Arabic is the default. The language setting is functional and stored in `gps_bahar_settings.json` alongside display preferences.
+- `AppText` supplies English text for the settings page, dashboard, secondary menu titles/details, compass field labels, map field labels, waypoint list, and waypoint save/delete dialogs. User-entered waypoint names/notes and live numeric/GPS values are not translated or fabricated.
+- MaterialApp supports Arabic and English only. The Flutter locale controls the app's base text direction; individual control rows remain LTR, and numeric/coordinate values remain LTR.
+- Sound remains marked inactive.
 - The current implementation does not alter GPS storage values or NMEA data. It changes formatting only.

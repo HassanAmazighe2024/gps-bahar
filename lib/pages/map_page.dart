@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+
+import '../utils/app_text.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 
 import '../models/waypoint.dart';
@@ -87,8 +89,8 @@ class _MapPageState extends State<MapPage> {
                     contentPadding:
                         const EdgeInsets.symmetric(horizontal: 18),
                     title: Text(
-                      opt,
-                      textDirection: TextDirection.rtl,
+                      AppText.of(context, opt),
+                      textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
@@ -141,8 +143,8 @@ class _MapPageState extends State<MapPage> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                fields[index],
-                textDirection: TextDirection.rtl,
+                AppText.of(context, fields[index]),
+                textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
                 style: const TextStyle(fontSize: 13, color: Colors.black54),
               ),
               const SizedBox(height: 5),

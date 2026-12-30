@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/app_settings_service.dart';
+import '../utils/app_text.dart';
 import 'calendar_page.dart';
 import 'data_page.dart';
 import 'settings_page.dart';
@@ -48,37 +49,37 @@ class GeneralPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = [
       _DashboardItem(
-        'الإعدادات',
+        AppText.of(context, 'الإعدادات'),
         'SETTINGS',
         Icons.settings,
         page: SettingsPage(controller: settingsController),
       ),
       _DashboardItem(
-        'إدارة البيانات',
+        AppText.of(context, 'إدارة البيانات'),
         'DATA MANAGEMENT',
         Icons.folder,
         page: DataPage(onOpenWaypoints: onOpenWaypoints),
       ),
       _DashboardItem(
-        'التقويم البحري',
+        AppText.of(context, 'التقويم البحري'),
         'CALENDAR & MARINE',
         Icons.calendar_month,
         page: const CalendarPage(),
       ),
       _DashboardItem(
-        'البوصلة والملاحة',
+        AppText.of(context, 'البوصلة والملاحة'),
         'COMPASS',
         Icons.explore,
         onTap: onOpenCompass,
       ),
       _DashboardItem(
-        'الخريطة والجهاز',
+        AppText.of(context, 'الخريطة والجهاز'),
         'MAP & DEVICE',
         Icons.map,
         onTap: onOpenMap,
       ),
       _DashboardItem(
-        'معلومات النظام',
+        AppText.of(context, 'معلومات النظام'),
         'SYSTEM INFO',
         Icons.info,
         page: const SystemInfoPage(),
@@ -86,7 +87,7 @@ class GeneralPage extends StatelessWidget {
     ];
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         backgroundColor: bgColor,
         appBar: AppBar(
@@ -163,7 +164,7 @@ class GeneralPage extends StatelessWidget {
                       item.title,
                       textAlign: TextAlign.center,
                       style: titleStyle,
-                      textDirection: TextDirection.rtl,
+                      textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
                     ),
                   ],
                 ),
