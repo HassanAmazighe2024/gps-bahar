@@ -5,6 +5,7 @@ import 'package:gps_bahar/pages/compass_page.dart';
 
 Widget _buildCompass({
   required String targetName,
+  double heading = 0,
   VoidCallback? onGpsStatusTap,
 }) {
   return MaterialApp(
@@ -19,7 +20,7 @@ Widget _buildCompass({
       textDirection: TextDirection.rtl,
       child: Scaffold(
       body: CompassPage(
-        heading: 0,
+        heading: heading,
         targetBearing: 45,
         currentLatitude: 23.7,
         currentLongitude: -15.9,
@@ -64,9 +65,36 @@ void main() {
       find.byWidgetPredicate(
         (widget) => widget is CustomPaint && widget.painter is HeadingTapePainter,
       ),
+      findsNothing,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is CustomPaint && widget.painter is CompassPainter,
+      ),
       findsOneWidget,
     );
   });
+  testWidgets('compass quickly catches up to the latest GPS COG', (tester) async {
+    await tester.pumpWidget(
+      _buildCompass(targetName: 'ميناء الداخلة', heading: 45),
+    );
+    await tester.pumpWidget(
+      _buildCompass(targetName: 'ميناء الداخلة', heading: 82),
+    );
+
+    for (var frame = 0; frame < 25; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+
+    final compass = tester.widget<CustomPaint>(
+      find.byWidgetPredicate(
+        (widget) => widget is CustomPaint && widget.painter is CompassPainter,
+      ),
+    );
+    final painter = compass.painter! as CompassPainter;
+    expect((painter.heading - 82).abs(), lessThan(1));
+  });
+
   testWidgets('shows the selected waypoint name alone in the oval',
       (tester) async {
     await tester.pumpWidget(_buildCompass(targetName: 'ميناء الداخلة'));
