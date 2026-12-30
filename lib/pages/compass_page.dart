@@ -56,8 +56,8 @@ class _CompassPageState extends State<CompassPage>
     'الارتفاع',
     'العمق',
   ];
-  static const _frameInterval = Duration(microseconds: 33333);
   static const _settleThreshold = 0.15;
+  static const _headingTimeConstantSeconds = 0.075;
 
   late final Ticker _ticker;
   double _displayHeading = 0;
@@ -119,9 +119,13 @@ class _CompassPageState extends State<CompassPage>
     if (!_appIsActive || !mounted) return;
     final previous = _lastFrame;
     _lastFrame = elapsed;
-    if (previous != Duration.zero && elapsed - previous < _frameInterval) {
-      return;
-    }
+    final frameSeconds = previous == Duration.zero
+        ? 1 / 60
+        : ((elapsed - previous).inMicroseconds / 1000000)
+            .clamp(0.0, 0.1)
+            .toDouble();
+    final interpolation =
+        1 - math.exp(-frameSeconds / _headingTimeConstantSeconds);
 
     final headingDelta = _shortestAngle(_displayHeading, _targetHeading);
     final targetDelta = _targetBearing == null
@@ -142,11 +146,11 @@ class _CompassPageState extends State<CompassPage>
 
     setState(() {
       if (headingDelta.abs() > _settleThreshold) {
-        final next = (_displayHeading + headingDelta * 0.32) % 360;
+        final next = (_displayHeading + headingDelta * interpolation) % 360;
         _displayHeading = next < 0 ? next + 360 : next;
       }
       if (_targetBearing != null && targetDelta.abs() > _settleThreshold) {
-        final next = (_displayTargetBearing + targetDelta * 0.22) % 360;
+        final next = (_displayTargetBearing + targetDelta * interpolation) % 360;
         _displayTargetBearing = next < 0 ? next + 360 : next;
       }
     });
@@ -424,28 +428,22 @@ class _CompassPageState extends State<CompassPage>
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: Colors.grey.shade300),
                       ),
-                      child: Column(
-                        children: [
-                          Expanded(
-                            child: Center(
-                              child: LayoutBuilder(builder: (context, constraints) {
-                                final side = math.min(constraints.maxWidth,
-                                    constraints.maxHeight).toDouble();
-                                return SizedBox(
-                                  width: side, height: side,
-                                  child: RepaintBoundary(child: CustomPaint(
-                                    painter: CompassPainter(
-                                      heading: _displayHeading,
-                                      targetBearing: _targetBearing == null
-                                          ? null
-                                          : _displayTargetBearing,
-                                    ),
-                                  )),
-                                );
-                              }),
-                            ),
-                          ),
-                        ],
+                      child: Center(
+                        child: LayoutBuilder(builder: (context, constraints) {
+                          final side = math.min(constraints.maxWidth,
+                              constraints.maxHeight).toDouble();
+                          return SizedBox(
+                            width: side, height: side,
+                            child: RepaintBoundary(child: CustomPaint(
+                              painter: CompassPainter(
+                                heading: _displayHeading,
+                                targetBearing: _targetBearing == null
+                                    ? null
+                                    : _displayTargetBearing,
+                              ),
+                            )),
+                          );
+                        }),
                       ),
                     ),
                   ),
