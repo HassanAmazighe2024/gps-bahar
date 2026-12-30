@@ -83,7 +83,7 @@ Tracks:
 - Test saved data after app restart before claiming persistence works.
 
 Setup:
-- Approved languages: Arabic and English only, with Arabic as the primary/default language. Do not add French or any other language without explicit owner approval.
+- Approved languages: Arabic and English only, with Arabic as the primary/default language. Do not add any additional language without explicit owner approval.
 - Other approved settings: speed unit knots, display brightness, and independent compass-field selection.
 - Persist and restore settings when implemented.
 
