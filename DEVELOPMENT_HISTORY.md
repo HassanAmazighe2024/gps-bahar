@@ -961,3 +961,21 @@ build/app/outputs/flutter-apk/app-release.apk
 - تحديث اختبارات `AppSettings` لاختبار حفظ اللغة واستعادة القيمة الافتراضية عند وجود قيمة غير معروفة، وإضافة اختبارات Widget للعربية RTL والإنجليزية LTR والأرقام الغربية.
 - لم تُضف أي لغة ثالثة أو حزمة خارجية. لم يتغير تصميم الألوان أو أحجام الواجهات أو المسافات عمداً.
 - حالة التحقق عند كتابة هذا السجل: GitHub Actions للبناء والتحليل والاختبارات قيد التشغيل؛ لا يُعلن نجاحها قبل ظهور نتيجة نهائية. لم يُجرَ اختبار ميداني على جهاز فعلي ضمن هذا التغيير.
+
+
+## 2026-12-30 — GPS COG-only compass and responsive location stream
+
+**Owner-approved behavior**
+- GPS Position.heading is the only compass heading source. Phone magnetic/gyro compass readings must not affect the compass.
+- Keep the last valid GPS COG on screen through stops and brief heading dropouts; do not fabricate a new course while stationary.
+- Add a scrolling heading tape and a fixed centre marker for direction of movement. Preserve the existing large triangle as the destination pointer.
+- Preserve the established UI palette, opacity, typography, sizes, spacing, dimensions, and component placement apart from the minimum space required for the tape.
+
+**Implementation**
+- Removed the app's active CompassService subscription and lifecycle path.
+- Use Position.heading only when speed is at least 0.5 m/s and the course is finite and in range; retain the last valid value otherwise.
+- Request zero-distance GPS updates, with a one-second Android interval where the platform supports it; actual cadence remains hardware/provider dependent.
+- Increased circular heading interpolation responsiveness while retaining shortest-angle interpolation.
+
+**Verification status**
+- Automated verification is pending the GitHub Actions workflow for this branch. No field test or navigation-safety claim is implied.
