@@ -56,7 +56,7 @@ class _CompassPageState extends State<CompassPage>
     'الموقع',
     'وقت الوصول',
     'الارتفاع',
-    'العمق',
+    'الوجهة',
   ];
   static const _settleThreshold = 0.15;
   static const _headingTimeConstantSeconds = 0.075;
@@ -287,7 +287,7 @@ class _CompassPageState extends State<CompassPage>
       'الموقع': Icons.location_on,
       'وقت الوصول': Icons.schedule,
       'الارتفاع': Icons.trending_up,
-      'العمق': Icons.waves,
+      'الوجهة': Icons.navigation,
     };
 
     final selected = await showModalBottomSheet<String>(
@@ -331,60 +331,66 @@ class _CompassPageState extends State<CompassPage>
                 Directionality(
                   textDirection: TextDirection.ltr,
                   child: GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: _options.length,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    crossAxisSpacing: 8,
-                    mainAxisSpacing: 8,
-                    childAspectRatio: 3.4,
-                  ),
-                  itemBuilder: (context, i) {
-                    final option = _options[i];
-                    final isSelected = widget.fields[index] == option;
-                    return Material(
-                      color: isSelected
-                          ? const Color(0xFFDDE3E8)
-                          : const Color(0xFFF2F2F2),
-                      borderRadius: BorderRadius.circular(14),
-                      child: InkWell(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: _options.length,
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 8,
+                      mainAxisSpacing: 8,
+                      childAspectRatio: 3.4,
+                    ),
+                    itemBuilder: (context, i) {
+                      final option = _options[i];
+                      final isSelected = widget.fields[index] == option;
+                      return Material(
+                        color: isSelected
+                            ? const Color(0xFFDDE3E8)
+                            : const Color(0xFFF2F2F2),
                         borderRadius: BorderRadius.circular(14),
-                        onTap: () => Navigator.pop(sheetContext, option),
-                        child: Row(
-                          children: [
-                            const SizedBox(width: 10),
-                            Icon(
-                              icons[option] ?? Icons.info,
-                              size: 19,
-                              color: const Color(0xFF2F3A44),
-                            ),
-                            const SizedBox(width: 7),
-                            Expanded(
-                              child: Text(
-                                AppText.of(context, option),
-                                textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.5,
-                                  height: 0.9,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () => Navigator.pop(sheetContext, option),
+                          child: Row(
+                            children: [
+                              const SizedBox(width: 10),
+                              Icon(
+                                icons[option] ?? Icons.info,
+                                size: 19,
+                                color: const Color(0xFF2F3A44),
+                              ),
+                              const SizedBox(width: 7),
+                              Expanded(
+                                child: Text(
+                                  AppText.of(context, option),
+                                  textDirection:
+                                      Localizations.localeOf(context)
+                                                  .languageCode ==
+                                              'ar'
+                                          ? TextDirection.rtl
+                                          : TextDirection.ltr,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.5,
+                                    height: 0.9,
+                                  ),
                                 ),
                               ),
-                            ),
-                            if (isSelected)
-                              const Icon(
-                                Icons.check,
-                                color: Colors.teal,
-                                size: 20,
-                              ),
-                            const SizedBox(width: 8),
-                          ],
+                              if (isSelected)
+                                const Icon(
+                                  Icons.check,
+                                  color: Colors.teal,
+                                  size: 20,
+                                ),
+                              const SizedBox(width: 8),
+                            ],
+                          ),
                         ),
-                      ),
-                    );
-                  },
-                ),
+                      );
+                    },
+                  ),
                 ),
               ],
             ),
@@ -398,36 +404,76 @@ class _CompassPageState extends State<CompassPage>
     }
   }
 
-  Widget _dataBox(int index) => Expanded(
-    child: GestureDetector(
-      onLongPress: () => _chooseField(index),
-      child: Container(
-        height: 80,
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: Colors.grey.shade300),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(AppText.of(context, widget.fields[index]), textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr, maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13, color: Colors.black54)),
-            const SizedBox(height: 5),
-            Flexible(child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(widget.valueForField(widget.fields[index]),
-                textDirection: TextDirection.ltr,
-                style: const TextStyle(fontSize: 17,
-                  fontWeight: FontWeight.bold, color: Colors.black87)),
-            )),
-          ],
+  Widget _dataBox(int index) {
+    final field = widget.fields[index];
+    final bearing = widget.targetBearing;
+    final bearingAngle =
+        bearing != null && bearing.isFinite && widget.heading.isFinite
+            ? (((bearing - widget.heading + 540) % 360) - 180) *
+                math.pi /
+                180
+            : 0.0;
+
+    return Expanded(
+      child: GestureDetector(
+        onLongPress: () => _chooseField(index),
+        child: Container(
+          height: 80,
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.grey.shade300),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                AppText.of(context, field),
+                textDirection: Localizations.localeOf(context).languageCode == 'ar'
+                    ? TextDirection.rtl
+                    : TextDirection.ltr,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 13, color: Colors.black54),
+              ),
+              const SizedBox(height: 5),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (field == 'الوجهة' && bearing != null && bearing.isFinite)
+                        Transform.rotate(
+                          angle: bearingAngle,
+                          child: const Icon(
+                            Icons.navigation,
+                            size: 18,
+                            color: Colors.black87,
+                          ),
+                        ),
+                      if (field == 'الوجهة' && bearing != null && bearing.isFinite)
+                        const SizedBox(width: 4),
+                      Text(
+                        widget.valueForField(field),
+                        textDirection: TextDirection.ltr,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _button(String label, IconData icon, VoidCallback onPressed) =>
       Expanded(

@@ -6,6 +6,9 @@ import 'package:gps_bahar/pages/compass_page.dart';
 Widget _buildCompass({
   required String targetName,
   double heading = 0,
+  double? targetBearing = 45,
+  List<String>? fields,
+  String destinationBearingValue = '123°',
   VoidCallback? onGpsStatusTap,
 }) {
   return MaterialApp(
@@ -21,13 +24,17 @@ Widget _buildCompass({
       child: Scaffold(
       body: CompassPage(
         heading: heading,
-        targetBearing: 45,
+        targetBearing: targetBearing,
         currentLatitude: 23.7,
         currentLongitude: -15.9,
         gpsStatus: 'GPS متصل',
         targetName: targetName,
-        fields: const ['السرعة', 'المسافة', 'الموقع', 'وقت الوصول'],
-        valueForField: (field) => field == 'الموقع' ? '23.7, -15.9' : '—',
+        fields: fields ?? const ['السرعة', 'المسافة', 'الموقع', 'وقت الوصول'],
+        valueForField: (field) => field == 'الموقع'
+            ? '23.7, -15.9'
+            : field == 'الوجهة'
+                ? destinationBearingValue
+                : '—',
         onFieldChanged: (_, __) {},
         onGpsStatusTap: onGpsStatusTap ?? () {},
         onPage: () {},
@@ -74,6 +81,39 @@ void main() {
       findsOneWidget,
     );
   });
+  testWidgets('destination field displays bearing with a directional icon',
+      (tester) async {
+    await tester.pumpWidget(
+      _buildCompass(
+        targetName: 'ميناء الداخلة',
+        targetBearing: 90,
+        fields: const ['الوجهة', 'المسافة', 'الموقع', 'وقت الوصول'],
+        destinationBearingValue: '90°',
+      ),
+    );
+
+    expect(find.text('الوجهة'), findsOneWidget);
+    expect(find.text('90°'), findsOneWidget);
+    expect(find.byIcon(Icons.navigation), findsOneWidget);
+  });
+
+  testWidgets('field selector offers target bearing instead of depth',
+      (tester) async {
+    // Match a typical portrait phone viewport so the original, non-scrollable
+    // eight-option picker is tested at its intended on-device size.
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(_buildCompass(targetName: 'ميناء الداخلة'));
+    await tester.longPress(find.text('السرعة'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('الوجهة'), findsOneWidget);
+    expect(find.text('العمق'), findsNothing);
+    expect(find.byIcon(Icons.navigation), findsOneWidget);
+  });
+
   testWidgets('compass quickly catches up to the latest GPS COG', (tester) async {
     await tester.pumpWidget(
       _buildCompass(targetName: 'ميناء الداخلة', heading: 45),

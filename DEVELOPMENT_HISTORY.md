@@ -980,3 +980,11 @@ build/app/outputs/flutter-apk/app-release.apk
 
 **Verification status**
 - Automated verification is pending the GitHub Actions workflow for this branch. No field test or navigation-safety claim is implied.
+
+
+## 2026-12-30 — Replace Depth field with destination bearing
+
+- Replaced the unused compass information choice Depth (العمق) with Target bearing (الوجهة).
+- The value uses the existing GPS-derived target bearing from the current fix to the selected GOTO waypoint, displayed in degrees clockwise from north.
+- Added a navigation icon to the field selector and a bearing-rotated arrow beside the value. The field shows an unavailable placeholder until both current position and destination are available.
+- Movement COG remains a separate compass field and is not substituted for destination bearing.

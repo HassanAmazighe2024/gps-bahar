@@ -155,7 +155,7 @@ class AppText {
     'الخريطة الحالية مبنية على بلاطات OpenStreetMap عبر الإنترنت، وليست خريطة بحرية رسمية أو خريطة Offline. يجب مراعاة شروط نسبة البيانات والترخيص عند إعادة الاستخدام.': 'The current map uses online OpenStreetMap tiles. It is not an official nautical chart or an offline map. Attribution and licence terms apply.',
     'قناة الدعم لم تُحدّد داخل التطبيق.': 'An in-app support channel has not been configured.',
     'لا توجد حالياً صفحة اتصال أو قناة دعم مدمجة. يمكن إرسال ملاحظات التطوير عبر مستودع GPS Bahar على GitHub.': 'There is no in-app contact or support channel yet. Development feedback can be submitted through the GPS Bahar GitHub repository.',
-    'العمق': 'Depth',
+    'الوجهة': 'Target bearing',
     'خط العرض': 'Latitude',
     'خط الطول': 'Longitude',
     'الارتفاع': 'Altitude',

@@ -74,6 +74,7 @@ Compass:
 - Keep exactly four information boxes above the compass.
 - Each box must be configured independently.
 - Default choices are speed, distance, time to destination, and direction.
+- Offer a selectable `الوجهة` (Target bearing) field with a navigation icon. Its value is the GPS bearing from the current position to the selected GOTO waypoint, in degrees; show `—` when either position or destination is unavailable.
 - The compass pointer is a large filled triangle with a soft visual treatment.
 - Keep N/E/S/W and degree markings legible and uncluttered.
 
