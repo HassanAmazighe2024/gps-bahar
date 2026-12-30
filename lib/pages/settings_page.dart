@@ -221,7 +221,7 @@ class SettingsPage extends StatelessWidget {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
-        title: const Text(AppText.of(context, AppText.of(context, 'إعادة ضبط'))),
+        title: Text(AppText.of(context, 'إعادة الضبط')),
         content: Text(
           AppText.of(context, 'ستعود الوحدات وتنسيق الإحداثيات والسطوع إلى الإعدادات الافتراضية. لن تُحذف المواقع المحفوظة.'),
         ),
