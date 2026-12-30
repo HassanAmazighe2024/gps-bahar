@@ -14,19 +14,19 @@ class MenuDetailPage extends StatelessWidget {
   static const Map<String, _MenuInfo> _details = {
     'اللغة': _MenuInfo(
       icon: Icons.language,
-      summary: 'لغة الواجهة الحالية هي العربية.',
+      summary: 'اختر العربية أو الإنجليزية من الإعدادات.',
       description: 'واجهة GPS Bahar تدعم العربية والإنجليزية. يمكن اختيار اللغة من الإعدادات.',
       status: 'قيد التطوير',
     ),
     'الوحدات': _MenuInfo(
       icon: Icons.straighten,
-      summary: 'السرعة بالعقدة والمسافة بالميل البحري.',
-      description: 'الوحدة الحالية للسرعة هي العقدة (kn)، وللمسافة الميل البحري (nm). هذه وحدات مناسبة لعرض بيانات الملاحة البحرية.',
+      summary: 'وحدات العرض قابلة للاختيار من الإعدادات.',
+      description: 'تُعرض السرعة بالعقدة (kn)، ويمكن اختيار وحدة المسافة بين km أو NM أو mi.',
       status: 'موجود',
     ),
     'السطوع': _MenuInfo(
       icon: Icons.brightness_6_outlined,
-      summary: 'يُستخدم سطوع الهاتف الحالي.',
+      summary: 'سطوع نافذة التطبيق قابل للضبط.',
       description: 'يمكن ضبط سطوع نافذة التطبيق من إعدادات GPS Bahar دون تغيير سطوع نظام الهاتف.',
       status: 'غير مفعّل',
     ),
