@@ -408,7 +408,7 @@ class _CompassPageState extends State<CompassPage>
                         ),
                         child: Center(child: Text(
                           widget.targetName,
-                          textDirection: TextDirection.rtl,
+                          textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
                           maxLines: 1, overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
                           style: const TextStyle(color: Colors.black,
