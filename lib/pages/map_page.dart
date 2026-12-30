@@ -462,7 +462,7 @@ class _MapPageState extends State<MapPage> {
                                     width: 36,
                                     height: 36,
                                     decoration: BoxDecoration(
-                                      color: _trackColors[index],
+                                      color: Color(_trackColorValues[index]),
                                       shape: BoxShape.circle,
                                       border: Border.all(
                                         color: selected
@@ -474,7 +474,7 @@ class _MapPageState extends State<MapPage> {
                                     child: selected
                                         ? Icon(
                                             Icons.check,
-                                            color: _trackColors[index] ==
+                                            color: Color(_trackColorValues[index]) ==
                                                     Colors.yellow
                                                 ? const Color(0xFF2F3A44)
                                                 : Colors.white,
