@@ -1,3 +1,5 @@
+import 'mark_type.dart';
+
 /// A named geographic position saved by the user.
 class Waypoint {
   const Waypoint({
@@ -7,6 +9,7 @@ class Waypoint {
     required this.longitude,
     this.note = '',
     this.createdAt,
+    this.markType,
   });
 
   final String id;
@@ -15,6 +18,7 @@ class Waypoint {
   final double longitude;
   final String note;
   final DateTime? createdAt;
+  final MarkType? markType;
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -23,6 +27,7 @@ class Waypoint {
         'longitude': longitude,
         'note': note,
         'createdAt': createdAt?.toIso8601String(),
+        'markType': markType?.name,
       };
 
   factory Waypoint.fromJson(Map<String, dynamic> json) {
@@ -32,6 +37,7 @@ class Waypoint {
     final longitudeValue = json['longitude'];
     final noteValue = json['note'];
     final createdAtValue = json['createdAt'];
+    final markType = markTypeFromJson(json['markType']);
 
     if (id is! String || id.isEmpty) {
       throw const FormatException('Invalid waypoint id');
@@ -75,6 +81,7 @@ class Waypoint {
       longitude: longitude,
       note: (noteValue as String?) ?? '',
       createdAt: createdAt,
+      markType: markType,
     );
   }
 }
