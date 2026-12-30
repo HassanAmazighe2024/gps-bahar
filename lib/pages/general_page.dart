@@ -164,7 +164,7 @@ class GeneralPage extends StatelessWidget {
                       item.title,
                       textAlign: TextAlign.center,
                       style: titleStyle,
-                      textDirection: TextDirection.rtl,
+                      textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
                     ),
                   ],
                 ),
