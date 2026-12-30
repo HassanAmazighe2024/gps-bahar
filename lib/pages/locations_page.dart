@@ -291,7 +291,7 @@ class _LocationsPageState extends State<LocationsPage> {
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
         title: Text(AppText.of(context, 'حذف الموقع')),
-        content: Text(AppText.of(context, 'هل تريد حذف «$name»؟')),
+        content: Text(Localizations.localeOf(context).languageCode == 'ar' ? 'هل تريد حذف «$name»؟' : 'Delete “$name”?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -493,7 +493,7 @@ class _LocationsPageState extends State<LocationsPage> {
               children: [
                 Text(
                   waypoint.name,
-                  textDirection: TextDirection.rtl,
+                  textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
