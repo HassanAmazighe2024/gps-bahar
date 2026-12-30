@@ -25,6 +25,7 @@ import 'utils/coordinate_formatter.dart';
 import 'utils/distance_formatter.dart';
 import 'utils/navigation_utils.dart';
 import 'widgets/map_markers/mark_icon.dart';
+import 'widgets/map_markers/mark_picker.dart';
 
 void main() {
   FlutterError.onError = (details) {
@@ -1572,7 +1573,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _addPoint([MarkType? markType]) async {
+  Future<void> _chooseMark() async {
+    final selected = await showMarkPicker(context);
+    if (!mounted || selected == null) return;
+    await _addPoint(selected);
+  }
+
+  Future<void> _addPoint(MarkType markType) async {
     final position = currentPos;
     if (position == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1797,7 +1804,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       onPage: _openMap,
       onMenu: _openGeneralPage,
       onGoto: _openLocationsPage,
-      onMark: _addPoint,
+      onMark: _chooseMark,
     );
   }
 
@@ -1822,7 +1829,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       onPage: _openCompass,
       onMenu: _openGeneralPage,
       onGoto: _openLocationsPage,
-      onMark: _addPoint,
+      onMark: _chooseMark,
       onMyLocation: () {
         if (currentPos != null) {
           mapController.move(currentPos!, 13);
