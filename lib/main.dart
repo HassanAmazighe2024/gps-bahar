@@ -127,6 +127,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   double distanceToDestination = 0;
   bool _showCompass = true;
   Timer? _arrivalTimeRefreshTimer;
+  Timer? _gpsRetryTimer;
 
   final List<String> _fields = ['السرعة', 'المسافة', 'الموقع', 'وقت الوصول'];
   @override
@@ -170,6 +171,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Future<void> _stopGps() async {
     _gpsLifecycleGeneration++;
+    _gpsRetryTimer?.cancel();
+    _gpsRetryTimer = null;
     _gpsStarting = false;
     final subscription = _positionSubscription;
     _positionSubscription = null;
@@ -178,6 +181,20 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   bool _isGpsStartCurrent(int generation) {
     return mounted && _appIsActive && generation == _gpsLifecycleGeneration;
+  }
+
+  void _scheduleGpsRetry() {
+    _gpsRetryTimer?.cancel();
+    if (!mounted || !_appIsActive) return;
+    _gpsRetryTimer = Timer(const Duration(seconds: 3), () {
+      _gpsRetryTimer = null;
+      if (mounted &&
+          _appIsActive &&
+          !_gpsStarting &&
+          _positionSubscription == null) {
+        unawaited(_startGps());
+      }
+    });
   }
 
   Future<void> _startGps() async {
@@ -268,17 +285,19 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           if (!_isGpsStartCurrent(generation)) return;
           _positionSubscription = null;
           if (mounted) {
-            setState(() => _gpsStatus = 'خطأ في استقبال GPS');
+            setState(() => _gpsStatus = 'خطأ في استقبال GPS؛ جارٍ إعادة الاتصال');
           }
+          _scheduleGpsRetry();
         },
         onDone: () {
           if (!_isGpsStartCurrent(generation)) return;
           _positionSubscription = null;
           if (mounted && _appIsActive) {
             setState(
-              () => _gpsStatus = 'انقطع تدفق GPS؛ اضغط لإعادة المحاولة',
+              () => _gpsStatus = 'انقطع تدفق GPS؛ جارٍ إعادة الاتصال',
             );
           }
+          _scheduleGpsRetry();
         },
       );
     } catch (error, stackTrace) {
@@ -319,6 +338,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _arrivalTimeRefreshTimer?.cancel();
+    _gpsRetryTimer?.cancel();
     _settingsController.removeListener(_onSettingsChanged);
     _positionSubscription?.cancel();
     _positionSubscription = null;
