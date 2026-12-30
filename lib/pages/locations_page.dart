@@ -6,6 +6,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 
 import '../models/waypoint.dart';
+import '../utils/app_text.dart';
 import '../utils/distance_formatter.dart';
 
 class NameIcon extends StatelessWidget {
@@ -277,7 +278,7 @@ class _LocationsPageState extends State<LocationsPage> {
       debugPrint('Unable to select waypoint: $error');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذّر تعيين هذه النقطة كوجهة')),
+        SnackBar(content: Text(AppText.of(context, 'تعذّر تعيين هذه النقطة كوجهة'))),
       );
     }
   }
@@ -289,16 +290,16 @@ class _LocationsPageState extends State<LocationsPage> {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
-        title: const Text('حذف الموقع'),
-        content: Text('هل تريد حذف «$name»؟'),
+        title: Text(AppText.of(context, 'حذف الموقع')),
+        content: Text(AppText.of(context, 'هل تريد حذف «$name»؟')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('إلغاء'),
+            child: Text(AppText.of(context, 'إلغاء')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('حذف'),
+            child: Text(AppText.of(context, 'حذف')),
           ),
         ],
       ),
@@ -316,7 +317,7 @@ class _LocationsPageState extends State<LocationsPage> {
       debugPrint('Unable to delete waypoint: $error');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذّر حذف الموقع')),
+        SnackBar(content: Text(AppText.of(context, 'تعذّر حذف الموقع'))),
       );
     }
   }
@@ -387,10 +388,10 @@ class _LocationsPageState extends State<LocationsPage> {
         onChanged: (_) => setState(() {}),
         decoration: InputDecoration(
           border: InputBorder.none,
-          hintText: 'ابحث عن موقع محفوظ',
+          hintText: AppText.of(context, 'ابحث عن موقع محفوظ'),
           prefixIcon: const Icon(Icons.search, color: Color(0xFF7A8A99)),
           suffixIcon: IconButton(
-            tooltip: 'مسح البحث',
+            tooltip: AppText.of(context, 'مسح البحث'),
             onPressed: () {
               _searchController.clear();
               setState(() {});
@@ -403,10 +404,10 @@ class _LocationsPageState extends State<LocationsPage> {
   }
 
   Widget _buildEmptyState({required bool noSearchResults}) {
-    final title = noSearchResults ? 'لا توجد نتائج مطابقة' : 'لا توجد مواقع محفوظة';
+    final title = AppText.of(context, noSearchResults ? 'لا توجد نتائج مطابقة' : 'لا توجد مواقع محفوظة');
     final message = noSearchResults
-        ? 'جرّب البحث باسم آخر.'
-        : 'اضغط MARK لحفظ موقع القارب، أو اضغط مطولاً على الخريطة لحفظ أي موقع تختاره.';
+        ? AppText.of(context, 'جرّب البحث باسم آخر.')
+        : AppText.of(context, 'اضغط MARK لحفظ موقع القارب، أو اضغط مطولاً على الخريطة لحفظ أي موقع تختاره.');
 
     return Center(
       child: Padding(
@@ -519,7 +520,7 @@ class _LocationsPageState extends State<LocationsPage> {
                 ),
                 if (isSelected)
                   const Text(
-                    'وجهة GOTO الحالية',
+                    AppText.of(context, 'وجهة GOTO الحالية'),
                     textDirection: TextDirection.rtl,
                     style: TextStyle(
                       color: Color(0xFF537A67),
@@ -535,7 +536,7 @@ class _LocationsPageState extends State<LocationsPage> {
             width: 32,
             height: 38,
             child: PopupMenuButton<String>(
-              tooltip: 'خيارات الموقع',
+              tooltip: AppText.of(context, 'خيارات الموقع'),
               padding: EdgeInsets.zero,
               iconSize: 20,
               constraints: const BoxConstraints(
@@ -556,7 +557,7 @@ class _LocationsPageState extends State<LocationsPage> {
                     children: [
                       Icon(Icons.delete_outline, size: 18),
                       SizedBox(width: 8),
-                      Text('حذف الموقع', textDirection: TextDirection.rtl),
+                      Text(AppText.of(context, 'حذف الموقع'), textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr),
                     ],
                     ),
                   ),
@@ -605,13 +606,13 @@ class _LocationsPageState extends State<LocationsPage> {
     const light = Color(0xFF7A8A99);
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         backgroundColor: const Color(0xFFF2F2F2),
         appBar: AppBar(
           backgroundColor: light,
-          title: const Text(
-            'المواقع',
+          title: Text(
+            AppText.of(context, 'المواقع'),
             style: TextStyle(
               color: Colors.white,
               fontSize: 22,
