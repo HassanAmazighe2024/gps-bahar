@@ -330,71 +330,66 @@ class _CompassPageState extends State<CompassPage>
                 const SizedBox(height: 12),
                 Directionality(
                   textDirection: TextDirection.ltr,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxHeight: MediaQuery.of(sheetContext).size.height * 0.4,
+                  child: GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: _options.length,
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 8,
+                      mainAxisSpacing: 8,
+                      childAspectRatio: 3.4,
                     ),
-                    child: GridView.builder(
-                      shrinkWrap: true,
-                      physics: const BouncingScrollPhysics(),
-                      itemCount: _options.length,
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 8,
-                        mainAxisSpacing: 8,
-                        childAspectRatio: 3.4,
-                      ),
-                      itemBuilder: (context, i) {
-                        final option = _options[i];
-                        final isSelected = widget.fields[index] == option;
-                        return Material(
-                          color: isSelected
-                              ? const Color(0xFFDDE3E8)
-                              : const Color(0xFFF2F2F2),
+                    itemBuilder: (context, i) {
+                      final option = _options[i];
+                      final isSelected = widget.fields[index] == option;
+                      return Material(
+                        color: isSelected
+                            ? const Color(0xFFDDE3E8)
+                            : const Color(0xFFF2F2F2),
+                        borderRadius: BorderRadius.circular(14),
+                        child: InkWell(
                           borderRadius: BorderRadius.circular(14),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(14),
-                            onTap: () => Navigator.pop(sheetContext, option),
-                            child: Row(
-                              children: [
-                                const SizedBox(width: 10),
-                                Icon(
-                                  icons[option] ?? Icons.info,
-                                  size: 19,
-                                  color: const Color(0xFF2F3A44),
-                                ),
-                                const SizedBox(width: 7),
-                                Expanded(
-                                  child: Text(
-                                    AppText.of(context, option),
-                                    textDirection:
-                                        Localizations.localeOf(context)
-                                                    .languageCode ==
-                                                'ar'
-                                            ? TextDirection.rtl
-                                            : TextDirection.ltr,
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: -0.5,
-                                      height: 0.9,
-                                    ),
+                          onTap: () => Navigator.pop(sheetContext, option),
+                          child: Row(
+                            children: [
+                              const SizedBox(width: 10),
+                              Icon(
+                                icons[option] ?? Icons.info,
+                                size: 19,
+                                color: const Color(0xFF2F3A44),
+                              ),
+                              const SizedBox(width: 7),
+                              Expanded(
+                                child: Text(
+                                  AppText.of(context, option),
+                                  textDirection:
+                                      Localizations.localeOf(context)
+                                                  .languageCode ==
+                                              'ar'
+                                          ? TextDirection.rtl
+                                          : TextDirection.ltr,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.5,
+                                    height: 0.9,
                                   ),
                                 ),
-                                if (isSelected)
-                                  const Icon(
-                                    Icons.check,
-                                    color: Colors.teal,
-                                    size: 20,
-                                  ),
-                                const SizedBox(width: 8),
-                              ],
-                            ),
+                              ),
+                              if (isSelected)
+                                const Icon(
+                                  Icons.check,
+                                  color: Colors.teal,
+                                  size: 20,
+                                ),
+                              const SizedBox(width: 8),
+                            ],
                           ),
-                        );
-                      },
-                    ),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ],
