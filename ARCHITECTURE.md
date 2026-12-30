@@ -318,4 +318,4 @@ This section describes work on the feature branch; it is not a claim that these 
 - The compass consumes GPS Position.heading as Course Over Ground (COG) only. The phone compass sensor is not part of the active heading path.
 - A COG update is accepted only when GPS speed is at least 0.5 m/s and the heading is finite and within 0–359 degrees. The last accepted COG remains displayed during stops or short invalid-heading intervals; no stationary course is invented.
 - GpsService.getPositionStream() requests zero-distance-filter updates. Android additionally requests a one-second interval; actual updates depend on the operating system, location provider, satellite reception, and device power policy.
-- The compass page presents a scrolling heading tape with a fixed centre movement marker. The existing large triangle continues to represent the selected destination.
+- The compass rose rotates from GPS COG; the screen's fixed top is the movement-direction reference. The existing large triangle continues to represent the selected destination. No horizontal heading tape is displayed.
