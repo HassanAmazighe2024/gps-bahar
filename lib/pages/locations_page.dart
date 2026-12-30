@@ -549,7 +549,7 @@ class _LocationsPageState extends State<LocationsPage> {
                 }
               },
               itemBuilder: (context) => [
-                const PopupMenuItem<String>(
+                PopupMenuItem<String>(
                   value: 'delete',
                   child: Directionality(
                     textDirection: TextDirection.ltr,
