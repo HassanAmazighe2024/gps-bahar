@@ -312,13 +312,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
       if (permission == LocationPermission.denied) {
         setState(() {
-          _gpsStatus = AppText.of(context, 'إذن الموقع مرفوض');
+          _gpsStatus = 'إذن الموقع مرفوض';
         });
         return;
       }
       if (permission == LocationPermission.deniedForever) {
         setState(() {
-          _gpsStatus = AppText.of(context, 'فعّل إذن الموقع من إعدادات التطبيق');
+          _gpsStatus = 'فعّل إذن الموقع من إعدادات التطبيق';
         });
         return;
       }
@@ -327,12 +327,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (!_isGpsStartCurrent(generation)) return;
       if (!serviceEnabled) {
         setState(() {
-          _gpsStatus = AppText.of(context, 'شغّل GPS من إعدادات الهاتف');
+          _gpsStatus = 'شغّل GPS من إعدادات الهاتف';
         });
         return;
       }
 
-      setState(() => _gpsStatus = AppText.of(context, 'في انتظار إشارة GPS'));
+      setState(() => _gpsStatus = 'في انتظار إشارة GPS');
       _positionSubscription = _gpsService.getPositionStream().listen(
         (Position p) {
           if (!_isGpsStartCurrent(generation)) return;
@@ -358,7 +358,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           );
           setState(() {
             currentPos = nextPosition;
-            _gpsStatus = AppText.of(context, 'GPS متصل');
+            _gpsStatus = 'GPS متصل';
             speed = p.speed.isFinite && p.speed > 0 ? p.speed * 3.6 : 0;
             if (p.heading.isFinite && p.heading >= 0) {
               heading = p.heading % 360;
@@ -380,7 +380,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           if (!_isGpsStartCurrent(generation)) return;
           _positionSubscription = null;
           if (mounted) {
-            setState(() => _gpsStatus = AppText.of(context, 'خطأ في استقبال GPS'));
+            setState(() => _gpsStatus = 'خطأ في استقبال GPS');
           }
         },
         onDone: () {
@@ -388,7 +388,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           _positionSubscription = null;
           if (mounted && _appIsActive) {
             setState(
-              () => _gpsStatus = AppText.of(context, 'انقطع تدفق GPS؛ اضغط لإعادة المحاولة'),
+              () => _gpsStatus = 'انقطع تدفق GPS؛ اضغط لإعادة المحاولة',
             );
           }
         },
@@ -398,7 +398,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       debugPrintStack(stackTrace: stackTrace);
       if (_isGpsStartCurrent(generation)) {
         if (mounted) {
-          setState(() => _gpsStatus = AppText.of(context, 'تعذر تشغيل GPS'));
+          setState(() => _gpsStatus = 'تعذر تشغيل GPS');
         }
       }
     } finally {
@@ -520,7 +520,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       debugPrintStack(stackTrace: stackTrace);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(AppText.of(context, 'تعذّر تحميل المواقع المحفوظة'))),
+          SnackBar(content: Text(AppText.of(context, 'تعذّر تحميل المواقع المحفوظة'))),
         );
       }
     }
@@ -709,7 +709,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                               textDirection: TextDirection.rtl,
                               maxLines: 2,
                               maxLength: 120,
-                              decoration: const InputDecoration(
+                              decoration: InputDecoration(
                                 hintText: AppText.of(context, 'ملاحظة...'),
                                 counterText: '',
                                 filled: true,
@@ -927,7 +927,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       debugPrintStack(stackTrace: stackTrace);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppText.of(context, 'تعذّر حفظ الموقع في الهاتف'))),
+        SnackBar(content: Text(AppText.of(context, 'تعذّر حفظ الموقع في الهاتف'))),
       );
     }
   }
@@ -936,7 +936,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final position = currentPos;
     if (position == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppText.of(context, 'انتظر حتى يتم تحديد موقع GPS'))),
+        SnackBar(content: Text(AppText.of(context, 'انتظر حتى يتم تحديد موقع GPS'))),
       );
       return;
     }
