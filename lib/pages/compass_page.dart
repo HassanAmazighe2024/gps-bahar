@@ -6,6 +6,8 @@ import 'package:flutter/scheduler.dart';
 import '../utils/app_text.dart';
 
 
+enum CompassStyle { marine, letters }
+
 class CompassPage extends StatefulWidget {
   const CompassPage({
     super.key,
@@ -66,6 +68,7 @@ class _CompassPageState extends State<CompassPage>
   double? _targetBearing;
   Duration _lastFrame = Duration.zero;
   bool _appIsActive = true;
+  CompassStyle _compassStyle = CompassStyle.marine;
 
   double _normalise(double value) =>
       !value.isFinite || value < 0 ? 0 : value % 360;
@@ -177,6 +180,102 @@ class _CompassPageState extends State<CompassPage>
     WidgetsBinding.instance.removeObserver(this);
     _ticker.dispose();
     super.dispose();
+  }
+
+  Future<void> _chooseCompassStyle() async {
+    final selected = await showModalBottomSheet<CompassStyle>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => Container(
+        margin: const EdgeInsets.all(12),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF2F2F2),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Colors.grey.shade300),
+        ),
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 38,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade400,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'Compass background',
+                style: TextStyle(
+                  color: Color(0xFF2F3A44),
+                  fontSize: 17,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 12),
+              ...CompassStyle.values.map((style) {
+                final isSelected = _compassStyle == style;
+                final label = style == CompassStyle.marine ? 'Marine' : 'Letters';
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 7),
+                  child: Material(
+                    color: isSelected
+                        ? const Color(0xFFDDE3E8)
+                        : Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => Navigator.pop(sheetContext, style),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              style == CompassStyle.marine
+                                  ? Icons.explore_outlined
+                                  : Icons.navigation_outlined,
+                              color: const Color(0xFF2F3A44),
+                              size: 20,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                label,
+                                style: const TextStyle(
+                                  color: Color(0xFF2F3A44),
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                            if (isSelected)
+                              const Icon(
+                                Icons.check_circle,
+                                color: Color(0xFF527D78),
+                                size: 19,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (selected != null && mounted && selected != _compassStyle) {
+      setState(() => _compassStyle = selected);
+    }
   }
 
   Future<void> _chooseField(int index) async {
@@ -441,9 +540,33 @@ class _CompassPageState extends State<CompassPage>
                                     ? null
                                     : _displayTargetBearing,
                               ),
-                            )),
-                          );
-                        }),
+                            ),
+                          ),
+                          Expanded(
+                            child: Center(
+                              child: LayoutBuilder(builder: (context, constraints) {
+                                final side = math.min(constraints.maxWidth,
+                                    constraints.maxHeight).toDouble();
+                                return GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onLongPress: _chooseCompassStyle,
+                                  child: SizedBox(
+                                    width: side, height: side,
+                                    child: RepaintBoundary(child: CustomPaint(
+                                      painter: CompassPainter(
+                                        heading: _displayHeading,
+                                        targetBearing: _targetBearing == null
+                                            ? null
+                                            : _displayTargetBearing,
+                                        style: _compassStyle,
+                                      ),
+                                    )),
+                                  ),
+                                );
+                              }),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -480,9 +603,15 @@ class _CompassPageState extends State<CompassPage>
 }
 
 class CompassPainter extends CustomPainter {
-  const CompassPainter({required this.heading, this.targetBearing});
+  const CompassPainter({
+    required this.heading,
+    this.targetBearing,
+    this.style = CompassStyle.marine,
+  });
+
   final double heading;
   final double? targetBearing;
+  final CompassStyle style;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -490,25 +619,35 @@ class CompassPainter extends CustomPainter {
     final h = heading.isFinite && heading >= 0 ? heading % 360 : 0.0;
     final center = Offset(size.width / 2, size.height / 2);
     final radius = math.max(10.0, math.min(size.width, size.height) / 2 - 15);
-    canvas.drawCircle(center, radius,
-        Paint()..color = const Color(0xFFE8EDE6));
-    canvas.drawCircle(center, radius, Paint()
-      ..color = Colors.grey
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1);
+
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()..color = const Color(0xFFE8EDE6),
+    );
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..color = Colors.grey
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
 
     canvas.save();
     canvas.translate(center.dx, center.dy);
     canvas.rotate(-h * math.pi / 180);
-    _label(canvas, 'N', const Offset(0, -1), radius - 28, Colors.red);
-    _label(canvas, 'E', const Offset(1, 0), radius - 28, Colors.black);
-    _label(canvas, 'S', const Offset(0, 1), radius - 28, Colors.black);
-    _label(canvas, 'W', const Offset(-1, 0), radius - 28, Colors.black);
-    for (final degree in [45, 135, 225, 315]) {
-      final angle = degree * math.pi / 180;
-      final pos = Offset(math.sin(angle) * (radius - 35),
-          -math.cos(angle) * (radius - 35));
-      _text(canvas, '$degree', pos, 22, Colors.black);
+
+    switch (style) {
+      case CompassStyle.marine:
+        _ticks(canvas, radius, 5, 8);
+        _ticks(canvas, radius, 30, 18, width: 2);
+        _numbers(canvas, radius);
+        break;
+      case CompassStyle.letters:
+        _ticks(canvas, radius, 45, 12);
+        _letters(canvas, radius);
+        break;
     }
     canvas.restore();
 
@@ -525,9 +664,12 @@ class CompassPainter extends CustomPainter {
       ..lineTo(-22, 28)
       ..quadraticBezierTo(-30, 28, -30, 20)
       ..close();
-    canvas.drawPath(triangle, Paint()
-      ..color = Colors.black
-      ..style = PaintingStyle.fill);
+    canvas.drawPath(
+      triangle,
+      Paint()
+        ..color = Colors.black
+        ..style = PaintingStyle.fill,
+    );
     canvas.restore();
 
     // Fixed movement-direction marker above the compass rose.
@@ -552,23 +694,103 @@ class CompassPainter extends CustomPainter {
     );
   }
 
-  void _label(Canvas canvas, String label, Offset direction,
-      double distance, Color color) =>
-      _text(canvas, label, direction * distance, 22, color);
+  void _letters(Canvas c, double r) {
+    const labels = <String, int>{
+      'N': 0,
+      'NE': 45,
+      'E': 90,
+      'SE': 135,
+      'S': 180,
+      'SW': 225,
+      'W': 270,
+      'NW': 315,
+    };
+    labels.forEach((label, degree) {
+      final main = label.length == 1;
+      final angle = degree * math.pi / 180;
+      final position = Offset(
+        math.sin(angle) * (r - 32),
+        -math.cos(angle) * (r - 32),
+      );
+      _text(
+        c,
+        label,
+        position,
+        main ? 28 : 18,
+        label == 'N' ? Colors.red : Colors.black,
+      );
+    });
+  }
 
-  void _text(Canvas canvas, String value, Offset position,
-      double fontSize, Color color) {
+  void _ticks(
+    Canvas c,
+    double r,
+    int step,
+    double length, {
+    double width = 1,
+  }) {
+    for (int degree = 0; degree < 360; degree += step) {
+      final angle = degree * math.pi / 180;
+      c.drawLine(
+        Offset(
+          math.sin(angle) * (r - 4),
+          -math.cos(angle) * (r - 4),
+        ),
+        Offset(
+          math.sin(angle) * (r - 4 - length),
+          -math.cos(angle) * (r - 4 - length),
+        ),
+        Paint()
+          ..color = degree == 0 ? Colors.red : Colors.black54
+          ..strokeWidth = degree == 0 ? 3 : width,
+      );
+    }
+  }
+
+  void _numbers(Canvas c, double r) {
+    for (int degree = 0; degree < 360; degree += 30) {
+      final angle = degree * math.pi / 180;
+      final position = Offset(
+        math.sin(angle) * (r - 38),
+        -math.cos(angle) * (r - 38),
+      );
+      _text(
+        c,
+        '$degree',
+        position,
+        16,
+        degree == 0 ? Colors.red : Colors.black,
+      );
+    }
+  }
+
+  void _text(
+    Canvas canvas,
+    String value,
+    Offset position,
+    double fontSize,
+    Color color,
+  ) {
     final painter = TextPainter(
-      text: TextSpan(text: value, style: TextStyle(color: color,
-        fontSize: fontSize, fontWeight: FontWeight.bold)),
+      text: TextSpan(
+        text: value,
+        style: TextStyle(
+          color: color,
+          fontSize: fontSize,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
       textDirection: TextDirection.ltr,
     )..layout();
-    painter.paint(canvas,
-        position - Offset(painter.width / 2, painter.height / 2));
+    painter.paint(
+      canvas,
+      position - Offset(painter.width / 2, painter.height / 2),
+    );
   }
 
   @override
   bool shouldRepaint(covariant CompassPainter oldDelegate) =>
       oldDelegate.heading != heading ||
-      oldDelegate.targetBearing != targetBearing;
+      oldDelegate.targetBearing != targetBearing ||
+      oldDelegate.style != style;
 }
