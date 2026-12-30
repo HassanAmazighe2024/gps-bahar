@@ -426,17 +426,6 @@ class _CompassPageState extends State<CompassPage>
                       ),
                       child: Column(
                         children: [
-                          SizedBox(
-                            height: 54,
-                            width: double.infinity,
-                            child: RepaintBoundary(
-                              child: CustomPaint(
-                                painter: HeadingTapePainter(
-                                  heading: _displayHeading,
-                                ),
-                              ),
-                            ),
-                          ),
                           Expanded(
                             child: Center(
                               child: LayoutBuilder(builder: (context, constraints) {
@@ -490,89 +479,6 @@ class _CompassPageState extends State<CompassPage>
       ),
     ),
   );
-}
-
-class HeadingTapePainter extends CustomPainter {
-  const HeadingTapePainter({required this.heading});
-
-  final double heading;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.width < 80 || size.height < 30) return;
-
-    final current = heading.isFinite ? heading % 360 : 0.0;
-    final centerX = size.width / 2;
-    final baseline = size.height - 8;
-    final tickPaint = Paint()
-      ..color = Colors.grey.shade700
-      ..strokeWidth = 1;
-    final markerPaint = Paint()
-      ..color = const Color(0xFF2F3A44)
-      ..style = PaintingStyle.fill;
-
-    // Draw fixed geographic bearings and move them under the centre COG marker.
-    for (var bearing = 0; bearing < 360; bearing += 5) {
-      final delta = ((bearing - current + 540) % 360) - 180;
-      if (delta.abs() > 90) continue;
-      final x = centerX + (delta / 90) * (size.width / 2 - 12);
-      final isCardinal = bearing % 90 == 0;
-      final isIntercardinal = bearing % 45 == 0;
-      final tickHeight = isCardinal ? 17.0 : (isIntercardinal ? 13.0 : 7.0);
-      canvas.drawLine(Offset(x, baseline - tickHeight), Offset(x, baseline), tickPaint);
-
-      if (isIntercardinal) {
-        final label = switch (bearing) {
-          0 => 'N',
-          45 => 'NE',
-          90 => 'E',
-          135 => 'SE',
-          180 => 'S',
-          225 => 'SW',
-          270 => 'W',
-          315 => 'NW',
-          _ => '',
-        };
-        _drawLabel(canvas, label, Offset(x, 10), 10);
-      } else if (bearing % 30 == 0) {
-        _drawLabel(canvas, '$bearing°', Offset(x, 10), 9);
-      }
-    }
-
-    final marker = Path()
-      ..moveTo(centerX - 6, 0)
-      ..lineTo(centerX + 6, 0)
-      ..lineTo(centerX, 9)
-      ..close();
-    canvas.drawPath(marker, markerPaint);
-    canvas.drawLine(
-      Offset(centerX, 9),
-      Offset(centerX, baseline),
-      Paint()
-        ..color = const Color(0xFF2F3A44)
-        ..strokeWidth = 1.4,
-    );
-  }
-
-  void _drawLabel(Canvas canvas, String value, Offset center, double fontSize) {
-    if (value.isEmpty) return;
-    final painter = TextPainter(
-      text: TextSpan(
-        text: value,
-        style: TextStyle(
-          color: Colors.black87,
-          fontSize: fontSize,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    painter.paint(canvas, Offset(center.dx - painter.width / 2, center.dy));
-  }
-
-  @override
-  bool shouldRepaint(covariant HeadingTapePainter oldDelegate) =>
-      oldDelegate.heading != heading;
 }
 
 class CompassPainter extends CustomPainter {
