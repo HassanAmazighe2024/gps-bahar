@@ -142,7 +142,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _settingsController.addListener(_onSettingsChanged);
-    unawaited(_settingsController.load());
     _waypointsReady = _loadWaypoints();
     _arrivalTimeRefreshTimer = Timer.periodic(
       const Duration(seconds: 30),
@@ -432,7 +431,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _arrivalTimeRefreshTimer?.cancel();
     _settingsController.removeListener(_onSettingsChanged);
-    _settingsController.dispose();
     _positionSubscription?.cancel();
     _positionSubscription = null;
     _compassSubscription?.cancel();
