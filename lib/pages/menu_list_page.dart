@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'menu_detail_page.dart';
+import '../utils/app_text.dart';
 
 /// Shared list layout for the dashboard's secondary sections.
 class MenuListPage extends StatelessWidget {
@@ -21,13 +22,13 @@ class MenuListPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         backgroundColor: _backgroundColor,
         appBar: AppBar(
           backgroundColor: _headerColor,
           title: Text(
-            title,
+            AppText.of(context, title),
             style: const TextStyle(
               fontWeight: FontWeight.w900,
               letterSpacing: -1,
@@ -50,8 +51,8 @@ class MenuListPage extends StatelessWidget {
                 textDirection: TextDirection.ltr,
                 child: ListTile(
                 title: Text(
-                  item,
-                  textDirection: TextDirection.rtl,
+                  AppText.of(context, item),
+                  textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
                   style: const TextStyle(
                     fontSize: 19,
                     fontWeight: FontWeight.w900,
@@ -62,8 +63,8 @@ class MenuListPage extends StatelessWidget {
                 subtitle: Padding(
                   padding: const EdgeInsets.only(top: 5),
                   child: Text(
-                    MenuDetailPage.summaryFor(item),
-                    textDirection: TextDirection.rtl,
+                    AppText.of(context, MenuDetailPage.summaryFor(item)),
+                    textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
                     style: const TextStyle(
                       fontSize: 12,
                       color: Colors.black54,
