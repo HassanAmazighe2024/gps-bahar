@@ -92,6 +92,22 @@ jobs:
               )
           if sdk_count != 1:
               raise SystemExit("Could not set generated app compileSdk to 36")
+
+          app_gradle, ndk_count = re.subn(
+              r"ndkVersion\s*=\s*flutter\.ndkVersion",
+              'ndkVersion = "27.0.12077973"',
+              app_gradle,
+              count=1,
+          )
+          if ndk_count == 0:
+              app_gradle, ndk_count = re.subn(
+                  r"ndkVersion\s+flutter\.ndkVersion",
+                  'ndkVersion = "27.0.12077973"',
+                  app_gradle,
+                  count=1,
+              )
+          if ndk_count != 1:
+              raise SystemExit("Could not pin generated app NDK to 27.0.12077973")
           app_gradle_path.write_text(app_gradle)
           PY
 
