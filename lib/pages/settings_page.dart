@@ -107,7 +107,7 @@ class SettingsPage extends StatelessWidget {
                     contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                     title: Text(
                       labelOf(option),
-                      textDirection: TextDirection.rtl,
+                      textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight:
@@ -133,6 +133,7 @@ class SettingsPage extends StatelessWidget {
   }
 
   Widget _settingTile({
+    required BuildContext context,
     required IconData icon,
     required String title,
     required String value,
@@ -163,7 +164,7 @@ class SettingsPage extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Directionality(
-                  textDirection: TextDirection.rtl,
+                  textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
                   child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -284,6 +285,7 @@ class SettingsPage extends StatelessWidget {
                   ),
                 ),
                 _settingTile(
+                  context: context,
                   icon: Icons.language,
                   title: AppText.of(context, 'اللغة والأرقام'),
                   value: settings.language == AppLanguage.arabic
