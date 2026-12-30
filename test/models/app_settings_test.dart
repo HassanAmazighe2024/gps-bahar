@@ -8,6 +8,7 @@ void main() {
     test('uses nautical distance and DD MM.MMM as defaults', () {
       const settings = AppSettings();
 
+      expect(settings.language, AppLanguage.arabic);
       expect(settings.distanceUnit, DistanceUnit.nautical);
       expect(
         settings.coordinateFormat,
@@ -18,6 +19,7 @@ void main() {
 
     test('round-trips selected settings through JSON', () {
       const settings = AppSettings(
+        language: AppLanguage.english,
         distanceUnit: DistanceUnit.kilometres,
         coordinateFormat: CoordinateFormat.decimalDegrees,
         brightnessMode: BrightnessMode.daylight,
@@ -25,6 +27,7 @@ void main() {
 
       final restored = AppSettings.fromJson(settings.toJson());
 
+      expect(restored.language, AppLanguage.english);
       expect(restored.distanceUnit, DistanceUnit.kilometres);
       expect(restored.coordinateFormat, CoordinateFormat.decimalDegrees);
       expect(restored.brightnessMode, BrightnessMode.daylight);
@@ -32,11 +35,13 @@ void main() {
 
     test('falls back safely for unknown stored values', () {
       final restored = AppSettings.fromJson({
+        'language': 'unsupported',
         'distanceUnit': 'unknown',
         'coordinateFormat': 'unknown',
         'brightnessMode': 'unknown',
       });
 
+      expect(restored.language, AppLanguage.arabic);
       expect(restored.distanceUnit, DistanceUnit.nautical);
       expect(
         restored.coordinateFormat,
