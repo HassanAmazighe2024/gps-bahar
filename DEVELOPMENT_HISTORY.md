@@ -975,6 +975,7 @@ build/app/outputs/flutter-apk/app-release.apk
 - Removed the app's active CompassService subscription and lifecycle path.
 - Use Position.heading only when speed is at least 0.5 m/s and the course is finite and in range; retain the last valid value otherwise.
 - Request zero-distance GPS updates, with a one-second Android interval where the platform supports it; actual cadence remains hardware/provider dependent.
+- Retry the GPS stream after unexpected errors or completion while the app remains active; cancel pending retries when paused/disposed.
 - Increased circular heading interpolation responsiveness while retaining shortest-angle interpolation.
 
 **Verification status**
