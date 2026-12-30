@@ -61,7 +61,7 @@ Waypoints are individually saved, named locations such as fishing spots, hazards
 Tracks means recording the boat's actual GPS path, stopping the recording, saving it (preferably with a user-selected name), viewing saved tracks, and deleting them. Track Back is explicitly excluded. Recording state must survive navigation between screens; persistence across app restarts must be implemented and tested before it is claimed.
 
 ### Setup
-The approved settings include Arabic/French/English language selection, speed in knots, display brightness, and independent selection of each compass information field. Save and restore settings when implemented.
+The approved settings include Arabic and English language selection only, speed in knots, display brightness, and independent selection of each compass information field. Save and restore settings when implemented. Arabic is the primary/default language.
 
 These are approved product requirements, not proof that the features already exist. Check the current source before modifying or describing implementation status.
 
@@ -144,7 +144,7 @@ These rules apply to every screen and both supported languages (Arabic and Engli
 
 ## 11. Supported languages and localization policy
 
-- Supported languages are **Arabic (`ar`) and English (`en`) only**. Arabic is the primary/default language. Do not add French or any other language without the owner's explicit approval.
+- Supported languages are **Arabic (`ar`) and English (`en`) only**. Arabic is the primary/default language. Do not add any additional language without the owner's explicit approval.
 - Every user-facing label, button, menu item, dialog, validation message, status, accessibility label, and empty/error state must have Arabic and English translations. Do not leave a mixed-language screen or silently fall back to untranslated keys.
 - Keep translation keys stable and descriptive. Avoid using translated sentences as keys. Keep language selection, persistence, and locale restoration consistent with the existing settings architecture.
 - Arabic prose and labels must use RTL text direction and suitable right alignment where the existing design calls for it. English prose uses LTR.
