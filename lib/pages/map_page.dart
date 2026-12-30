@@ -215,15 +215,15 @@ class _MapPageState extends State<MapPage> {
   }
 
 
-  static const List<Color> _trackColors = [
-    Colors.red,
-    Color(0xFFF28C28),
-    Colors.yellow,
-    Colors.green,
-    Colors.cyan,
-    Color(0xFF197BBF),
-    Colors.purple,
-    Colors.black,
+  static const List<int> _trackColorValues = [
+    0xFFFF0000,
+    0xFFF28C28,
+    0xFFFFFF00,
+    0xFF008000,
+    0xFF00FFFF,
+    0xFF197BBF,
+    0xFF800080,
+    0xFF000000,
   ];
 
   List<Polyline> _mapPolylines() {
@@ -449,12 +449,12 @@ class _MapPageState extends State<MapPage> {
                               builder: (context) {
                                 final index = col * 4 + row;
                                 final selected =
-                                    _trackColors[index].value ==
+                                    _trackColorValues[index] ==
                                     widget.trackColorValue;
                                 return GestureDetector(
                                   onTap: () {
                                     widget.onTrackColorChanged(
-                                      _trackColors[index].value,
+                                      _trackColorValues[index],
                                     );
                                     Navigator.pop(dialogContext);
                                   },

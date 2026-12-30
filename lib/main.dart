@@ -1381,17 +1381,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       const SizedBox(height: 12),
                       _detailValueCard(
                         AppText.of(dialogContext, 'الإحداثيات'),
-                        formatCoordinate(
+                        '${formatCoordinate(
                           waypoint.latitude,
                           latitude: true,
                           format: _settingsController.settings.coordinateFormat,
-                        ) +
-                            '\n' +
-                            formatCoordinate(
-                              waypoint.longitude,
-                              latitude: false,
-                              format: _settingsController.settings.coordinateFormat,
-                            ),
+                        )}\n${formatCoordinate(
+                          waypoint.longitude,
+                          latitude: false,
+                          format: _settingsController.settings.coordinateFormat,
+                        )}',
                       ),
                       const SizedBox(height: 8),
                       _detailValueCard(
