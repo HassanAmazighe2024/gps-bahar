@@ -59,6 +59,7 @@ Supported languages are Arabic and English only; Arabic is the primary/default l
 - Do not use the phone magnetometer, gyroscope, or true_compass as a heading fallback.
 - Keep the last valid COG displayed during stationary periods and brief GPS dropouts; update it when a new valid moving-course reading arrives. Never fabricate a new heading.
 - Request frequent location updates with the smallest practical movement filter; on Android use a one-second interval where supported. The device/provider still controls the actual delivered cadence.
+- If the active location stream ends unexpectedly or reports an error, retry it automatically while the app is active; cancel retry timers when the app pauses or is disposed.
 - The compass heading tape scrolls beneath a fixed centre marker for the current COG. Keep the existing large centre triangle as the destination pointer.
 - Preserve the existing screen design exactly: do not change colours, opacity/transparency, fonts, sizes, spacing, dimensions, or existing component placement except for the space strictly needed to add the requested heading tape.
 - Distance and ETA must refer to the currently selected destination. A start point is not automatically a destination.
