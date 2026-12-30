@@ -6,7 +6,7 @@ import 'package:flutter/scheduler.dart';
 import '../utils/app_text.dart';
 
 
-enum CompassStyle { marine, letters }
+enum CompassStyle { numbers, letters, marine }
 
 class CompassPage extends StatefulWidget {
   const CompassPage({
@@ -68,7 +68,7 @@ class _CompassPageState extends State<CompassPage>
   double? _targetBearing;
   Duration _lastFrame = Duration.zero;
   bool _appIsActive = true;
-  CompassStyle _compassStyle = CompassStyle.marine;
+  CompassStyle _compassStyle = CompassStyle.numbers;
 
   double _normalise(double value) =>
       !value.isFinite || value < 0 ? 0 : value % 360;
@@ -207,8 +207,8 @@ class _CompassPageState extends State<CompassPage>
                 ),
               ),
               const SizedBox(height: 14),
-              const Text(
-                'Compass background',
+              Text(
+                AppText.of(context, 'خلفية البوصلة'),
                 style: TextStyle(
                   color: Color(0xFF2F3A44),
                   fontSize: 17,
@@ -218,7 +218,16 @@ class _CompassPageState extends State<CompassPage>
               const SizedBox(height: 12),
               ...CompassStyle.values.map((style) {
                 final isSelected = _compassStyle == style;
-                final label = style == CompassStyle.marine ? 'Marine' : 'Letters';
+                final label = switch (style) {
+                  CompassStyle.numbers => AppText.of(context, 'الأرقام'),
+                  CompassStyle.letters => AppText.of(context, 'الحروف'),
+                  CompassStyle.marine => AppText.of(context, 'بحري'),
+                };
+                final icon = switch (style) {
+                  CompassStyle.numbers => Icons.format_list_numbered,
+                  CompassStyle.letters => Icons.navigation_outlined,
+                  CompassStyle.marine => Icons.explore_outlined,
+                };
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 7),
                   child: Material(
@@ -237,9 +246,7 @@ class _CompassPageState extends State<CompassPage>
                         child: Row(
                           children: [
                             Icon(
-                              style == CompassStyle.marine
-                                  ? Icons.explore_outlined
-                                  : Icons.navigation_outlined,
+                              icon,
                               color: const Color(0xFF2F3A44),
                               size: 20,
                             ),
@@ -640,7 +647,7 @@ class CompassPainter extends CustomPainter {
   const CompassPainter({
     required this.heading,
     this.targetBearing,
-    this.style = CompassStyle.marine,
+    this.style = CompassStyle.numbers,
   });
 
   final double heading;
@@ -673,7 +680,7 @@ class CompassPainter extends CustomPainter {
     canvas.rotate(-h * math.pi / 180);
 
     switch (style) {
-      case CompassStyle.marine:
+      case CompassStyle.numbers:
         _ticks(canvas, radius, 5, 8);
         _ticks(canvas, radius, 30, 18, width: 2);
         _numbers(canvas, radius);
@@ -681,6 +688,11 @@ class CompassPainter extends CustomPainter {
       case CompassStyle.letters:
         _ticks(canvas, radius, 45, 12);
         _letters(canvas, radius);
+        break;
+      case CompassStyle.marine:
+        _ticks(canvas, radius, 5, 8);
+        _ticks(canvas, radius, 30, 18, width: 2);
+        _marineNumbers(canvas, radius, h);
         break;
     }
     canvas.restore();
@@ -778,6 +790,60 @@ class CompassPainter extends CustomPainter {
           ..color = degree == 0 ? Colors.red : Colors.black54
           ..strokeWidth = degree == 0 ? 3 : width,
       );
+    }
+  }
+
+  void _marineNumbers(Canvas c, double r, double h) {
+    const letterSize = 20.0;
+    const cardinalNumberSize = 20.0;
+    const numberSize = 14.0;
+    const cardinals = {0: 'N', 180: 'S'};
+    const stacked = {90: 'E', 270: 'W'};
+
+    for (int degree = 0; degree < 360; degree += 30) {
+      final angle = degree * math.pi / 180;
+      final isCardinal =
+          cardinals.containsKey(degree) || stacked.containsKey(degree);
+      final distance = isCardinal ? r - 40 : r - 38;
+      final position = Offset(
+        math.sin(angle) * distance,
+        -math.cos(angle) * distance,
+      );
+
+      c.save();
+      c.translate(position.dx, position.dy);
+      c.rotate(h * math.pi / 180);
+
+      if (stacked.containsKey(degree)) {
+        _text(c, stacked[degree]!, const Offset(0, -12), letterSize, Colors.black);
+        _text(
+          c,
+          '$degree',
+          const Offset(0, 12),
+          cardinalNumberSize,
+          Colors.black,
+        );
+      } else if (cardinals.containsKey(degree)) {
+        final color = degree == 0 ? Colors.red : Colors.black;
+        final gap = degree == 0 ? 10.0 : 14.0;
+        _text(
+          c,
+          '$degree',
+          Offset(-gap, 0),
+          cardinalNumberSize,
+          color,
+        );
+        _text(
+          c,
+          cardinals[degree]!,
+          Offset(gap, 0),
+          letterSize,
+          color,
+        );
+      } else {
+        _text(c, '$degree', Offset.zero, numberSize, Colors.black);
+      }
+      c.restore();
     }
   }
 
