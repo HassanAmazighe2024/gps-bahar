@@ -207,3 +207,9 @@ This file records meaningful repository changes in reverse chronological order. 
 - Removed the horizontal heading tape at the owner's request; the original compass face remains the direction display.
 - Replaced fixed per-frame heading interpolation with time-based easing so the compass follows the latest GPS COG much faster without abrupt jumps.
 - Request more responsive GPS updates (zero distance filter and a one-second Android interval where supported), with automatic retry after unexpected stream interruption.
+
+
+## 2026-12-30 — Destination bearing compass field
+- Replaced the unused Depth compass-field option with Target bearing (الوجهة) and a navigation icon.
+- Display the GPS bearing from the current position to the selected GOTO destination in degrees, and rotate the field arrow to that bearing.
+- Show an unavailable placeholder when there is no current GPS position, selected destination, or valid bearing.
