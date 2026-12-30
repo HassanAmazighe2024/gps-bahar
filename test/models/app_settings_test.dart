@@ -26,7 +26,7 @@ void main() {
         coordinateFormat: CoordinateFormat.decimalDegrees,
         brightnessMode: BrightnessMode.daylight,
         compassStyle: CompassStyle.marine,
-        compassFields: const ['الوجهة', 'المسافة', 'السرعة', 'وقت الوصول'],
+        compassFields: ['الوجهة', 'المسافة', 'السرعة', 'وقت الوصول'],
       );
 
       final restored = AppSettings.fromJson(settings.toJson());
