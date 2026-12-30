@@ -62,8 +62,10 @@ class _CompassPageState extends State<CompassPage>
   Duration _lastFrame = Duration.zero;
   bool _appIsActive = true;
 
-  double _normalise(double value) =>
-      !value.isFinite || value < 0 ? 0 : value % 360;
+  double _normalise(double value) {
+    if (!value.isFinite) return 0;
+    return (value % 360 + 360) % 360;
+  }
 
   double _shortestAngle(double from, double to) =>
       ((to - from + 540) % 360) - 180;
