@@ -99,6 +99,12 @@ void main() {
 
   testWidgets('field selector offers target bearing instead of depth',
       (tester) async {
+    // Match a typical portrait phone viewport so the original, non-scrollable
+    // eight-option picker is tested at its intended on-device size.
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(_buildCompass(targetName: 'ميناء الداخلة'));
     await tester.longPress(find.text('السرعة'));
     await tester.pumpAndSettle();
