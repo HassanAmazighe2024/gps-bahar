@@ -909,6 +909,19 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     return '—';
   }
 
+  String _formatTargetBearing() {
+    final bearing = _targetBearing;
+    if (currentPos == null ||
+        destinationPos == null ||
+        bearing == null ||
+        !bearing.isFinite) {
+      return '—';
+    }
+    final normalized = (bearing % 360 + 360) % 360;
+    final degrees = normalized.round() % 360;
+    return '$degrees°';
+  }
+
   String _fieldValue(String field) {
     switch (field) {
       case 'السرعة':
@@ -922,6 +935,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               );
       case 'الاتجاه':
         return currentPos == null ? '—' : '${heading.toStringAsFixed(0)}°';
+      case 'الوجهة':
+        return _formatTargetBearing();
       case 'الوقت':
         return NavigationUtils.formatPhoneTime(DateTime.now());
       case 'وقت الوصول':
@@ -952,7 +967,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ? '—'
             : currentPos!.longitude.toStringAsFixed(5);
       case 'الارتفاع':
-      case 'العمق':
         return '—';
       default:
         return '—';
