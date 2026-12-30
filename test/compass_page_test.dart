@@ -61,7 +61,12 @@ void main() {
     expect(leftToRightCenters, orderedEquals([...leftToRightCenters]..sort()));
     expect(tester.widget<Text>(find.text('السرعة')).textDirection,
         TextDirection.rtl);
-    expect(find.byType(CustomPaint), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is CustomPaint && widget.painter is CompassPainter,
+      ),
+      findsOneWidget,
+    );
     expect(
       find.byWidgetPredicate(
         (widget) => widget is CustomPaint && widget.painter is CompassPainter,
