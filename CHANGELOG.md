@@ -204,5 +204,6 @@ This file records meaningful repository changes in reverse chronological order. 
 ## 2026-12-30
 - Use GPS Course Over Ground (COG) as the compass's only heading source; remove phone compass-sensor input from the app flow.
 - Keep the last valid moving COG through stops and short GPS heading gaps.
-- Add a scrolling heading tape with a fixed movement-direction marker; preserve the existing target triangle and visual styling.
+- Removed the horizontal heading tape at the owner's request; the original compass face remains the direction display.
+- Replaced fixed per-frame heading interpolation with time-based easing so the compass follows the latest GPS COG much faster without abrupt jumps.
 - Request more responsive GPS updates (zero distance filter and a one-second Android interval where supported), with automatic retry after unexpected stream interruption.
