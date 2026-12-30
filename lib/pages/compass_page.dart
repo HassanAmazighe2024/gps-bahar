@@ -214,7 +214,7 @@ class _CompassPageState extends State<CompassPage>
                   ),
                 ),
                 const SizedBox(height: 12),
-                const Align(
+                Align(
                   alignment: Alignment.centerRight,
                   child: Text(
                     AppText.of(context, 'اختر المعلومة'),
