@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart' hide Path;
 import '../models/waypoint.dart';
 import '../utils/app_text.dart';
 import '../utils/distance_formatter.dart';
+import '../widgets/map_markers/mark_icon.dart';
 
 class NameIcon extends StatelessWidget {
   final Color color;
@@ -479,11 +480,16 @@ class _LocationsPageState extends State<LocationsPage> {
               color: Color(0xFFDDE3E8),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
-              Icons.location_on,
-              size: 24,
-              color: Color(0xFF2F3A44),
-            ),
+            child: waypoint.markType == null
+                ? const Icon(
+                    Icons.location_on,
+                    size: 24,
+                    color: Color(0xFF2F3A44),
+                  )
+                : MarkIcon(
+                    waypoint.markType!,
+                    size: 32,
+                  ),
           ),
           const SizedBox(width: 12),
           Expanded(
