@@ -222,7 +222,7 @@ class SettingsPage extends StatelessWidget {
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
         title: const Text(AppText.of(context, AppText.of(context, 'إعادة ضبط'))),
-        content: const Text(
+        content: Text(
           AppText.of(context, 'ستعود الوحدات وتنسيق الإحداثيات والسطوع إلى الإعدادات الافتراضية. لن تُحذف المواقع المحفوظة.'),
         ),
         actions: [
@@ -258,7 +258,7 @@ class SettingsPage extends StatelessWidget {
             backgroundColor: _backgroundColor,
             appBar: AppBar(
               backgroundColor: _headerColor,
-              title: const Text(
+              title: Text(
                 AppText.of(context, 'الإعدادات'),
                 style: TextStyle(
                   color: Colors.white,
