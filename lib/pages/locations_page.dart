@@ -646,24 +646,24 @@ class _LocationsPageState extends State<LocationsPage> {
                     _buildFilterButton(
                       0,
                       (color) => Icon(Icons.search, size: 20, color: color),
-                      'Search',
+                      AppText.of(context, 'بحث'),
                     ),
                     Container(width: 1, height: 32, color: Colors.grey[200]),
                     _buildFilterButton(
                       1,
                       (color) =>
                           Icon(Icons.my_location, size: 18, color: color),
-                      'Nearest',
+                      AppText.of(context, 'الأقرب'),
                     ),
                     _buildFilterButton(
                       2,
                       (color) => NameIcon(color: color),
-                      'Name',
+                      AppText.of(context, 'الاسم'),
                     ),
                     _buildFilterButton(
                       3,
                       (color) => Icon(Icons.history, size: 18, color: color),
-                      'Recent',
+                      AppText.of(context, 'الأحدث'),
                     ),
                   ],
                 ),
