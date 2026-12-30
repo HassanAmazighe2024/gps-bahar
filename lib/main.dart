@@ -1572,7 +1572,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _addPoint(MarkType markType) async {
+  Future<void> _addPoint([MarkType? markType]) async {
     final position = currentPos;
     if (position == null) {
       ScaffoldMessenger.of(context).showSnackBar(
