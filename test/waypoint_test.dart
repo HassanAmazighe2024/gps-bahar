@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gps_bahar/models/mark_type.dart';
 import 'package:gps_bahar/models/waypoint.dart';
 
 void main() {
@@ -11,6 +12,7 @@ void main() {
         longitude: -15.9355,
         note: 'قاع رملي قرب العلامة',
         createdAt: DateTime(2026, 12, 28, 14, 30, 25),
+        markType: MarkType.rocks,
       );
 
       final restored = Waypoint.fromJson(waypoint.toJson());
@@ -21,6 +23,7 @@ void main() {
       expect(restored.longitude, waypoint.longitude);
       expect(restored.note, waypoint.note);
       expect(restored.createdAt, waypoint.createdAt);
+      expect(restored.markType, MarkType.rocks);
     });
 
     test('reads older saved data without note or creation date', () {
@@ -33,6 +36,20 @@ void main() {
 
       expect(restored.note, '');
       expect(restored.createdAt, isNull);
+      expect(restored.markType, isNull);
+    });
+
+
+    test('treats an unknown saved marker type as an ordinary waypoint', () {
+      final restored = Waypoint.fromJson({
+        'id': 'future-marker',
+        'name': 'موقع بعلامة مستقبلية',
+        'latitude': 23.7,
+        'longitude': -15.9,
+        'markType': 'markerAddedInAFutureVersion',
+      });
+
+      expect(restored.markType, isNull);
     });
 
     test('rejects coordinates outside valid latitude and longitude ranges',
