@@ -702,7 +702,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                               ),
                             ),
                             const SizedBox(height: 16),
-                            Row(
+                            Directionality(
+                              textDirection: TextDirection.ltr,
+                              child: Row(
+                              key: const ValueKey('waypointDialogActionButtonsRow'),
                               children: [
                                 Expanded(
                                   child: SizedBox(
@@ -737,6 +740,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                       },
                                       child: const Text(
                                         'الذهاب إلى',
+                                        textDirection: TextDirection.rtl,
                                         style: TextStyle(
                                           color: Colors.white,
                                           fontSize: 17,
@@ -791,6 +795,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                   ),
                                 ),
                               ],
+                              ),
                             ),
                           ],
                         ),

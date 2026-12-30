@@ -62,6 +62,33 @@ void main() {
     expect(find.text('نقطة 001'), findsNothing);
   });
 
+
+  testWidgets('keeps waypoint controls LTR while the Arabic name stays RTL',
+      (tester) async {
+    final position = ValueNotifier<LatLng?>(const LatLng(0, 0));
+    addTearDown(position.dispose);
+    await tester.pumpWidget(
+      _buildPage(
+        waypoints: [
+          _waypoint(
+            id: 'east',
+            name: 'مكان الصيد',
+            latitude: 0,
+            longitude: 1,
+          ),
+        ],
+        position: position,
+      ),
+    );
+
+    final row = find.byKey(const ValueKey('waypointControlsRow-east'));
+    expect(row, findsOneWidget);
+    expect(Directionality.of(tester.element(row)), TextDirection.ltr);
+    expect(tester.widget<Text>(find.text('مكان الصيد')).textDirection,
+        TextDirection.rtl);
+    expect(tester.widget<Text>(find.text('GOTO')).textDirection,
+        TextDirection.ltr);
+  });
   testWidgets('sorts saved locations by nearest GPS distance', (tester) async {
     final position = ValueNotifier<LatLng?>(const LatLng(0, 0));
     addTearDown(position.dispose);
@@ -151,6 +178,6 @@ void main() {
     position.value = const LatLng(23.7, -15.9);
     await tester.pump();
 
-    expect(find.text('0 Cable  •  0°'), findsOneWidget);
+    expect(find.text('0 m  •  0°'), findsOneWidget);
   });
 }

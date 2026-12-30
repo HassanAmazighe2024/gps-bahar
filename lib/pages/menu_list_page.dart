@@ -46,9 +46,12 @@ class MenuListPage extends StatelessWidget {
             return Material(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
-              child: ListTile(
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: ListTile(
                 title: Text(
                   item,
+                  textDirection: TextDirection.rtl,
                   style: const TextStyle(
                     fontSize: 19,
                     fontWeight: FontWeight.w900,
@@ -60,6 +63,7 @@ class MenuListPage extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 5),
                   child: Text(
                     MenuDetailPage.summaryFor(item),
+                    textDirection: TextDirection.rtl,
                     style: const TextStyle(
                       fontSize: 12,
                       color: Colors.black54,
@@ -67,7 +71,7 @@ class MenuListPage extends StatelessWidget {
                     ),
                   ),
                 ),
-                trailing: const Icon(Icons.arrow_back_ios, size: 18),
+                trailing: const Icon(Icons.chevron_right, size: 18),
                 onTap: () {
                   final handled = onItemTap?.call(context, item) ?? false;
                   if (handled) return;
@@ -78,6 +82,7 @@ class MenuListPage extends StatelessWidget {
                     ),
                   );
                 },
+              ),
               ),
             );
           },

@@ -20,9 +20,11 @@ class SettingsPage extends StatelessWidget {
   String _distanceLabel(DistanceUnit unit) {
     switch (unit) {
       case DistanceUnit.kilometres:
-        return 'الكيلومتر (km)';
+        return 'كيلومتر (km)';
       case DistanceUnit.nautical:
-        return 'النظام البحري (NM / Cable)';
+        return 'ميل بحري (NM)';
+      case DistanceUnit.internationalMiles:
+        return 'ميل دولي (mi)';
     }
   }
 
@@ -97,11 +99,14 @@ class SettingsPage extends StatelessWidget {
                 const SizedBox(height: 8),
                 ...options.map((option) {
                   final isSelected = option == selected;
-                  return ListTile(
+                  return Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: ListTile(
                     dense: true,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                     title: Text(
                       labelOf(option),
+                      textDirection: TextDirection.rtl,
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight:
@@ -115,6 +120,7 @@ class SettingsPage extends StatelessWidget {
                         : const Icon(Icons.circle_outlined,
                             color: Colors.black26, size: 21),
                     onTap: () => Navigator.of(sheetContext).pop(option),
+                    ),
                   );
                 }),
               ],
@@ -140,7 +146,9 @@ class SettingsPage extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-          child: Row(
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Row(
             children: [
               Container(
                 width: 42,
@@ -153,7 +161,9 @@ class SettingsPage extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Column(
+                child: Directionality(
+                  textDirection: TextDirection.rtl,
+                  child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
@@ -187,15 +197,17 @@ class SettingsPage extends StatelessWidget {
                       ),
                     ),
                   ],
+                  ),
                 ),
               ),
               const SizedBox(width: 6),
               Icon(
-                onTap == null ? Icons.lock_outline : Icons.chevron_left,
+                onTap == null ? Icons.lock_outline : Icons.chevron_right,
                 color: Colors.black38,
                 size: 20,
               ),
             ],
+            ),
           ),
         ),
       ),
@@ -282,11 +294,12 @@ class SettingsPage extends StatelessWidget {
                   icon: Icons.straighten,
                   title: 'وحدات المسافة',
                   value: _distanceLabel(settings.distanceUnit),
-                  description: 'اختر طريقة عرض المسافة في صفحات الملاحة',
+                  description:
+                      'أقل من 1 كم بالمتر؛ والمسافات الأطول بالوحدة المختارة',
                   onTap: () async {
                     final value = await _choose<DistanceUnit>(
                       context: context,
-                      title: 'وحدة المسافة',
+                      title: 'وحدة المسافة الطويلة',
                       selected: settings.distanceUnit,
                       options: DistanceUnit.values,
                       labelOf: _distanceLabel,

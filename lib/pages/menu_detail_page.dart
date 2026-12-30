@@ -173,7 +173,9 @@ class MenuDetailPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Row(
                   children: [
                     Container(
                       width: 52,
@@ -192,6 +194,7 @@ class MenuDetailPage extends StatelessWidget {
                     Expanded(
                       child: Text(
                         info.summary,
+                        textDirection: TextDirection.rtl,
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
@@ -201,6 +204,7 @@ class MenuDetailPage extends StatelessWidget {
                       ),
                     ),
                   ],
+                  ),
                 ),
                 const SizedBox(height: 16),
                 Container(

@@ -466,7 +466,10 @@ class _LocationsPageState extends State<LocationsPage> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
       ),
-      child: Row(
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Row(
+        key: ValueKey('waypointControlsRow-${waypoint.id}'),
         children: [
           Container(
             width: 46,
@@ -489,6 +492,7 @@ class _LocationsPageState extends State<LocationsPage> {
               children: [
                 Text(
                   waypoint.name,
+                  textDirection: TextDirection.rtl,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -516,6 +520,7 @@ class _LocationsPageState extends State<LocationsPage> {
                 if (isSelected)
                   const Text(
                     'وجهة GOTO الحالية',
+                    textDirection: TextDirection.rtl,
                     style: TextStyle(
                       color: Color(0xFF537A67),
                       fontSize: 10,
@@ -545,12 +550,15 @@ class _LocationsPageState extends State<LocationsPage> {
               itemBuilder: (context) => [
                 const PopupMenuItem<String>(
                   value: 'delete',
-                  child: Row(
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Row(
                     children: [
                       Icon(Icons.delete_outline, size: 18),
                       SizedBox(width: 8),
-                      Text('حذف الموقع'),
+                      Text('حذف الموقع', textDirection: TextDirection.rtl),
                     ],
+                    ),
                   ),
                 ),
               ],
@@ -576,6 +584,7 @@ class _LocationsPageState extends State<LocationsPage> {
               onPressed: () => _select(waypoint),
               child: const Text(
                 'GOTO',
+                textDirection: TextDirection.ltr,
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 14,
@@ -586,6 +595,7 @@ class _LocationsPageState extends State<LocationsPage> {
             ),
           ),
         ],
+        ),
       ),
     );
   }
