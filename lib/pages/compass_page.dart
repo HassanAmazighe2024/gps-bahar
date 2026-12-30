@@ -529,6 +529,27 @@ class CompassPainter extends CustomPainter {
       ..color = Colors.black
       ..style = PaintingStyle.fill);
     canvas.restore();
+
+    // Fixed movement-direction marker above the compass rose.
+    _headingMarker(canvas, center, radius);
+  }
+
+  void _headingMarker(Canvas canvas, Offset center, double radius) {
+    final top = center.dy - radius;
+    final bar = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: Offset(center.dx, top - 7),
+        width: 5,
+        height: 16,
+      ),
+      const Radius.circular(3),
+    );
+    canvas.drawRRect(bar, Paint()..color = const Color(0xFF36BDFB));
+    canvas.drawCircle(
+      Offset(center.dx, top + 3),
+      3,
+      Paint()..color = const Color(0xFF36BDFB),
+    );
   }
 
   void _label(Canvas canvas, String label, Offset direction,
