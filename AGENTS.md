@@ -128,3 +128,16 @@ Selected upstream Flutter and Dart Agent Skills are stored in `.agents/skills/`.
 - Verify every API, command, package, and example against this repository's actual Flutter/Dart versions and dependencies before applying it.
 - Do not copy example dependencies or architecture blindly, and do not perform broad refactors unless explicitly approved.
 - If a skill recommends a tool unavailable in the current environment, state the limitation and use an available verification path; never claim an unavailable command was run.
+
+## 10. Visual identity, text direction, and control layout
+
+These rules apply to every screen and every language. They are mandatory unless the owner explicitly approves a specific exception.
+
+- Preserve the established visual identity. Do not change the color palette, theme, fonts, font weights, text sizes, component dimensions, padding, margins, spacing, borders, corner radii, shadows, alignment, placement, icon style, or navigation/interaction design unless the owner explicitly requests and approves that visual change.
+- A localization or RTL fix is not permission to redesign a screen. Make the smallest direction-only change and compare the result with the existing layout.
+- Separate text direction from layout/control direction at the smallest appropriate widget level. Arabic labels and prose must render RTL. Numeric/technical values, coordinates, units, and identifiers must remain LTR where appropriate.
+- Keep control rows, button groups, navigation controls, and other explicitly LTR control sequences in their established left-to-right order, including when the surrounding language is Arabic. Do not apply a blanket app-wide Directionality.ltr or Directionality.rtl; scope directionality to the relevant text or component.
+- Preserve Western digits 0–9 in Arabic, French, and English interfaces. Do not localize digits to Arabic-Indic forms unless the owner explicitly asks.
+- Do not change the order, labels, size, spacing, or behavior of controls merely to make Arabic text RTL. Text alignment/direction and control sequence are separate concerns.
+- When changing directionality, add or update focused widget tests that verify both the text direction and the control/layout order in the affected screen(s).
+- Do not fabricate or estimate GPS coordinates, satellite counts, fix status, accuracy, heading, speed, or other sensor readings. If the real source value is unavailable or invalid, show the established unavailable placeholder/state.
