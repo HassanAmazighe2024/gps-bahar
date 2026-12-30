@@ -6,6 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart' hide Path;
+import 'models/app_settings.dart';
 import 'models/waypoint.dart';
 import 'pages/compass_page.dart';
 import 'pages/general_page.dart';
@@ -33,15 +34,38 @@ void main() {
   runApp(const GpsBaharApp());
 }
 
-class GpsBaharApp extends StatelessWidget {
+class GpsBaharApp extends StatefulWidget {
   const GpsBaharApp({super.key});
 
   @override
+  State<GpsBaharApp> createState() => _GpsBaharAppState();
+}
+
+class _GpsBaharAppState extends State<GpsBaharApp> {
+  late final AppSettingsController _settingsController = AppSettingsController();
+
+  @override
+  void initState() {
+    super.initState();
+    _settingsController.addListener(_onSettingsChanged);
+  }
+
+  void _onSettingsChanged() => setState(() {});
+
+  @override
+  void dispose() {
+    _settingsController.removeListener(_onSettingsChanged);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return AnimatedBuilder(
+      animation: _settingsController,
+      builder: (context, _) => MaterialApp(
       debugShowCheckedModeBanner: false,
-      locale: const Locale('ar'),
-      supportedLocales: const [Locale('ar')],
+      locale: Locale(_settingsController.settings.language == AppLanguage.arabic ? 'ar' : 'en'),
+      supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
@@ -49,7 +73,8 @@ class GpsBaharApp extends StatelessWidget {
       ],
       title: 'GPS Bahar',
       theme: ThemeData(primarySwatch: Colors.teal, useMaterial3: true),
-      home: const HomePage(),
+      home: HomePage(settingsController: _settingsController),
+    ),
     );
   }
 }
@@ -69,7 +94,9 @@ class _WaypointSaveDetails {
 }
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, required this.settingsController});
+
+  final AppSettingsController settingsController;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -79,7 +106,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   final MapController mapController = MapController();
   final ValueNotifier<LatLng?> _currentPositionNotifier =
       ValueNotifier<LatLng?>(null);
-  final AppSettingsController _settingsController = AppSettingsController();
+  AppSettingsController get _settingsController => widget.settingsController;
   final GpsService _gpsService = const GpsService();
   final PointsService _pointsService = const PointsService();
   final CompassService _compassService = CompassService();
