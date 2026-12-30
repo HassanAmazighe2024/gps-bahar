@@ -511,18 +511,18 @@ class HeadingTapePainter extends CustomPainter {
       ..color = const Color(0xFF2F3A44)
       ..style = PaintingStyle.fill;
 
-    // The tape scrolls beneath a fixed centre marker for the latest GPS COG.
-    for (var offset = -90; offset <= 90; offset += 10) {
-      final x = centerX + (offset / 90) * (size.width / 2 - 12);
-      final bearing = (current + offset + 360) % 360;
-      final rounded = bearing.round() % 360;
-      final isCardinal = rounded % 90 == 0;
-      final isIntercardinal = rounded % 45 == 0;
+    // Draw fixed geographic bearings and move them under the centre COG marker.
+    for (var bearing = 0; bearing < 360; bearing += 5) {
+      final delta = ((bearing - current + 540) % 360) - 180;
+      if (delta.abs() > 90) continue;
+      final x = centerX + (delta / 90) * (size.width / 2 - 12);
+      final isCardinal = bearing % 90 == 0;
+      final isIntercardinal = bearing % 45 == 0;
       final tickHeight = isCardinal ? 17.0 : (isIntercardinal ? 13.0 : 7.0);
       canvas.drawLine(Offset(x, baseline - tickHeight), Offset(x, baseline), tickPaint);
 
       if (isIntercardinal) {
-        final label = switch (rounded) {
+        final label = switch (bearing) {
           0 => 'N',
           45 => 'NE',
           90 => 'E',
@@ -534,8 +534,8 @@ class HeadingTapePainter extends CustomPainter {
           _ => '',
         };
         _drawLabel(canvas, label, Offset(x, 10), 10);
-      } else if (rounded % 30 == 0) {
-        _drawLabel(canvas, '$rounded°', Offset(x, 10), 9);
+      } else if (bearing % 30 == 0) {
+        _drawLabel(canvas, '$bearing°', Offset(x, 10), 9);
       }
     }
 
