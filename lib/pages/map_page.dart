@@ -6,12 +6,10 @@ import 'package:flutter_map/flutter_map.dart';
 import '../utils/app_text.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 
-import '../models/mark_type.dart';
 import '../models/track.dart';
 import '../models/waypoint.dart';
 import '../utils/coordinate_formatter.dart';
 import '../widgets/map_markers/mark_icon.dart';
-import '../widgets/map_markers/mark_picker.dart';
 
 /// صفحة الخريطة وفق تصميم DartPad، مع إبقاء مصدر الموقع والنقاط والوجهة
 /// في HomePage حتى تبقى بيانات الملاحة مشتركة بين الصفحات.
@@ -60,7 +58,7 @@ class MapPage extends StatefulWidget {
   final VoidCallback onPage;
   final VoidCallback onMenu;
   final VoidCallback onGoto;
-  final ValueChanged<MarkType> onMark;
+  final VoidCallback onMark;
   final VoidCallback onMyLocation;
 
   @override
@@ -181,12 +179,6 @@ class _MapPageState extends State<MapPage> {
         ),
       ),
     );
-  }
-
-  Future<void> _chooseMark() async {
-    final selected = await showMarkPicker(context);
-    if (!mounted || selected == null) return;
-    widget.onMark(selected);
   }
 
   Widget _coordinateCard() {
@@ -815,7 +807,7 @@ class _MapPageState extends State<MapPage> {
                     Expanded(child: _btn('PAGE', Icons.layers_outlined, widget.onPage)),
                     Expanded(child: _btn('MENU', Icons.menu, widget.onMenu)),
                     Expanded(child: _btn('GOTO', Icons.place_outlined, widget.onGoto)),
-                    Expanded(child: _btn('MARK', Icons.flag_outlined, _chooseMark)),
+                    Expanded(child: _btn('MARK', Icons.flag_outlined, widget.onMark)),
                   ],
                 ),
                 ),
