@@ -58,8 +58,8 @@ class _CompassPageState extends State<CompassPage>
     'الارتفاع',
     'العمق',
   ];
-  static const _frameInterval = Duration(microseconds: 33333);
   static const _settleThreshold = 0.15;
+  static const _headingTimeConstantSeconds = 0.075;
 
   late final Ticker _ticker;
   double _displayHeading = 0;
@@ -122,9 +122,13 @@ class _CompassPageState extends State<CompassPage>
     if (!_appIsActive || !mounted) return;
     final previous = _lastFrame;
     _lastFrame = elapsed;
-    if (previous != Duration.zero && elapsed - previous < _frameInterval) {
-      return;
-    }
+    final frameSeconds = previous == Duration.zero
+        ? 1 / 60
+        : ((elapsed - previous).inMicroseconds / 1000000)
+            .clamp(0.0, 0.1)
+            .toDouble();
+    final interpolation =
+        1 - math.exp(-frameSeconds / _headingTimeConstantSeconds);
 
     final headingDelta = _shortestAngle(_displayHeading, _targetHeading);
     final targetDelta = _targetBearing == null
@@ -145,11 +149,11 @@ class _CompassPageState extends State<CompassPage>
 
     setState(() {
       if (headingDelta.abs() > _settleThreshold) {
-        final next = (_displayHeading + headingDelta * 0.32) % 360;
+        final next = (_displayHeading + headingDelta * interpolation) % 360;
         _displayHeading = next < 0 ? next + 360 : next;
       }
       if (_targetBearing != null && targetDelta.abs() > _settleThreshold) {
-        final next = (_displayTargetBearing + targetDelta * 0.22) % 360;
+        final next = (_displayTargetBearing + targetDelta * interpolation) % 360;
         _displayTargetBearing = next < 0 ? next + 360 : next;
       }
     });
@@ -523,44 +527,34 @@ class _CompassPageState extends State<CompassPage>
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: Colors.grey.shade300),
                       ),
-                      child: Column(
-                        children: [
-                          SizedBox(
-                            height: 54,
-                            width: double.infinity,
-                            child: RepaintBoundary(
-                              child: CustomPaint(
-                                painter: HeadingTapePainter(
-                                  heading: _displayHeading,
+                      child: Center(
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            final side = math.min(
+                              constraints.maxWidth,
+                              constraints.maxHeight,
+                            ).toDouble();
+                            return GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onLongPress: _chooseCompassStyle,
+                              child: SizedBox(
+                                width: side,
+                                height: side,
+                                child: RepaintBoundary(
+                                  child: CustomPaint(
+                                    painter: CompassPainter(
+                                      heading: _displayHeading,
+                                      targetBearing: _targetBearing == null
+                                          ? null
+                                          : _displayTargetBearing,
+                                      style: _compassStyle,
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
-                          ),
-                          Expanded(
-                            child: Center(
-                              child: LayoutBuilder(builder: (context, constraints) {
-                                final side = math.min(constraints.maxWidth,
-                                    constraints.maxHeight).toDouble();
-                                return GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onLongPress: _chooseCompassStyle,
-                                  child: SizedBox(
-                                    width: side, height: side,
-                                    child: RepaintBoundary(child: CustomPaint(
-                                      painter: CompassPainter(
-                                        heading: _displayHeading,
-                                        targetBearing: _targetBearing == null
-                                            ? null
-                                            : _displayTargetBearing,
-                                        style: _compassStyle,
-                                      ),
-                                    )),
-                                  ),
-                                );
-                              }),
-                            ),
-                          ),
-                        ],
+                            );
+                          },
+                        ),
                       ),
                     ),
                   ),
@@ -594,89 +588,6 @@ class _CompassPageState extends State<CompassPage>
       ),
     ),
   );
-}
-
-class HeadingTapePainter extends CustomPainter {
-  const HeadingTapePainter({required this.heading});
-
-  final double heading;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.width < 80 || size.height < 30) return;
-
-    final current = heading.isFinite ? heading % 360 : 0.0;
-    final centerX = size.width / 2;
-    final baseline = size.height - 8;
-    final tickPaint = Paint()
-      ..color = Colors.grey.shade700
-      ..strokeWidth = 1;
-    final markerPaint = Paint()
-      ..color = const Color(0xFF2F3A44)
-      ..style = PaintingStyle.fill;
-
-    // Draw fixed geographic bearings and move them under the centre COG marker.
-    for (var bearing = 0; bearing < 360; bearing += 5) {
-      final delta = ((bearing - current + 540) % 360) - 180;
-      if (delta.abs() > 90) continue;
-      final x = centerX + (delta / 90) * (size.width / 2 - 12);
-      final isCardinal = bearing % 90 == 0;
-      final isIntercardinal = bearing % 45 == 0;
-      final tickHeight = isCardinal ? 17.0 : (isIntercardinal ? 13.0 : 7.0);
-      canvas.drawLine(Offset(x, baseline - tickHeight), Offset(x, baseline), tickPaint);
-
-      if (isIntercardinal) {
-        final label = switch (bearing) {
-          0 => 'N',
-          45 => 'NE',
-          90 => 'E',
-          135 => 'SE',
-          180 => 'S',
-          225 => 'SW',
-          270 => 'W',
-          315 => 'NW',
-          _ => '',
-        };
-        _drawLabel(canvas, label, Offset(x, 10), 10);
-      } else if (bearing % 30 == 0) {
-        _drawLabel(canvas, '$bearing°', Offset(x, 10), 9);
-      }
-    }
-
-    final marker = Path()
-      ..moveTo(centerX - 6, 0)
-      ..lineTo(centerX + 6, 0)
-      ..lineTo(centerX, 9)
-      ..close();
-    canvas.drawPath(marker, markerPaint);
-    canvas.drawLine(
-      Offset(centerX, 9),
-      Offset(centerX, baseline),
-      Paint()
-        ..color = const Color(0xFF2F3A44)
-        ..strokeWidth = 1.4,
-    );
-  }
-
-  void _drawLabel(Canvas canvas, String value, Offset center, double fontSize) {
-    if (value.isEmpty) return;
-    final painter = TextPainter(
-      text: TextSpan(
-        text: value,
-        style: TextStyle(
-          color: Colors.black87,
-          fontSize: fontSize,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    painter.paint(canvas, Offset(center.dx - painter.width / 2, center.dy));
-  }
-
-  @override
-  bool shouldRepaint(covariant HeadingTapePainter oldDelegate) =>
-      oldDelegate.heading != heading;
 }
 
 class CompassPainter extends CustomPainter {
@@ -748,6 +659,27 @@ class CompassPainter extends CustomPainter {
         ..style = PaintingStyle.fill,
     );
     canvas.restore();
+
+    // Fixed movement-direction marker above the compass rose.
+    _headingMarker(canvas, center, radius);
+  }
+
+  void _headingMarker(Canvas canvas, Offset center, double radius) {
+    final top = center.dy - radius;
+    final bar = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: Offset(center.dx, top - 7),
+        width: 5,
+        height: 16,
+      ),
+      const Radius.circular(3),
+    );
+    canvas.drawRRect(bar, Paint()..color = const Color(0xFF36BDFB));
+    canvas.drawCircle(
+      Offset(center.dx, top + 3),
+      3,
+      Paint()..color = const Color(0xFF36BDFB),
+    );
   }
 
   void _letters(Canvas c, double r) {

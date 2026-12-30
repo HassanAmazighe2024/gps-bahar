@@ -968,7 +968,7 @@ build/app/outputs/flutter-apk/app-release.apk
 **Owner-approved behavior**
 - GPS Position.heading is the only compass heading source. Phone magnetic/gyro compass readings must not affect the compass.
 - Keep the last valid GPS COG on screen through stops and brief heading dropouts; do not fabricate a new course while stationary.
-- Add a scrolling heading tape and a fixed centre marker for direction of movement. Preserve the existing large triangle as the destination pointer.
+- The initial heading tape was removed at the owner's request. The rotating compass face alone represents movement direction; the large triangle remains the destination pointer.
 - Preserve the established UI palette, opacity, typography, sizes, spacing, dimensions, and component placement apart from the minimum space required for the tape.
 
 **Implementation**
@@ -976,7 +976,7 @@ build/app/outputs/flutter-apk/app-release.apk
 - Use Position.heading only when speed is at least 0.5 m/s and the course is finite and in range; retain the last valid value otherwise.
 - Request zero-distance GPS updates, with a one-second Android interval where the platform supports it; actual cadence remains hardware/provider dependent.
 - Retry the GPS stream after unexpected errors or completion while the app remains active; cancel pending retries when paused/disposed.
-- Increased circular heading interpolation responsiveness while retaining shortest-angle interpolation.
+- Replaced fixed per-frame interpolation with time-based smoothing (75 ms time constant) and shortest-angle interpolation to reduce visible delay without abrupt jumps.
 
 **Verification status**
 - Automated verification is pending the GitHub Actions workflow for this branch. No field test or navigation-safety claim is implied.
