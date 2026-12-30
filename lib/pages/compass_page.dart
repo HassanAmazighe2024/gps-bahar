@@ -528,45 +528,33 @@ class _CompassPageState extends State<CompassPage>
                         border: Border.all(color: Colors.grey.shade300),
                       ),
                       child: Center(
-                        child: LayoutBuilder(builder: (context, constraints) {
-                          final side = math.min(constraints.maxWidth,
-                              constraints.maxHeight).toDouble();
-                          return SizedBox(
-                            width: side, height: side,
-                            child: RepaintBoundary(child: CustomPaint(
-                              painter: CompassPainter(
-                                heading: _displayHeading,
-                                targetBearing: _targetBearing == null
-                                    ? null
-                                    : _displayTargetBearing,
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: Center(
-                              child: LayoutBuilder(builder: (context, constraints) {
-                                final side = math.min(constraints.maxWidth,
-                                    constraints.maxHeight).toDouble();
-                                return GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onLongPress: _chooseCompassStyle,
-                                  child: SizedBox(
-                                    width: side, height: side,
-                                    child: RepaintBoundary(child: CustomPaint(
-                                      painter: CompassPainter(
-                                        heading: _displayHeading,
-                                        targetBearing: _targetBearing == null
-                                            ? null
-                                            : _displayTargetBearing,
-                                        style: _compassStyle,
-                                      ),
-                                    )),
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            final side = math.min(
+                              constraints.maxWidth,
+                              constraints.maxHeight,
+                            ).toDouble();
+                            return GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onLongPress: _chooseCompassStyle,
+                              child: SizedBox(
+                                width: side,
+                                height: side,
+                                child: RepaintBoundary(
+                                  child: CustomPaint(
+                                    painter: CompassPainter(
+                                      heading: _displayHeading,
+                                      targetBearing: _targetBearing == null
+                                          ? null
+                                          : _displayTargetBearing,
+                                      style: _compassStyle,
+                                    ),
                                   ),
-                                );
-                              }),
-                            ),
-                          ),
-                        ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
                       ),
                     ),
                   ),
