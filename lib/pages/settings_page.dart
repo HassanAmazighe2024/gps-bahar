@@ -64,7 +64,7 @@ class SettingsPage extends StatelessWidget {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
         child: Container(
           margin: const EdgeInsets.all(12),
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
@@ -221,18 +221,18 @@ class SettingsPage extends StatelessWidget {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
-        title: const Text('إعادة ضبط الإعدادات'),
+        title: const Text(AppText.of(context, AppText.of(context, 'إعادة ضبط'))),
         content: const Text(
-          'ستعود الوحدات وتنسيق الإحداثيات والسطوع إلى الإعدادات الافتراضية. لن تُحذف المواقع المحفوظة.',
+          AppText.of(context, 'ستعود الوحدات وتنسيق الإحداثيات والسطوع إلى الإعدادات الافتراضية. لن تُحذف المواقع المحفوظة.'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('إلغاء'),
+            child: const Text(AppText.of(context, 'إلغاء')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('إعادة الضبط'),
+            child: const Text(AppText.of(context, 'إعادة ضبط')),
           ),
         ],
       ),
@@ -242,7 +242,7 @@ class SettingsPage extends StatelessWidget {
     await controller.reset();
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تمت إعادة ضبط الإعدادات')),
+      const SnackBar(content: Text(AppText.of(context, 'تمت إعادة ضبط الإعدادات'))),
     );
   }
 
@@ -253,13 +253,13 @@ class SettingsPage extends StatelessWidget {
       builder: (context, _) {
         final settings = controller.settings;
         return Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: settings.language == AppLanguage.arabic ? TextDirection.rtl : TextDirection.ltr,
           child: Scaffold(
             backgroundColor: _backgroundColor,
             appBar: AppBar(
               backgroundColor: _headerColor,
               title: const Text(
-                'الإعدادات',
+                AppText.of(context, 'الإعدادات'),
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 22,
@@ -275,7 +275,7 @@ class SettingsPage extends StatelessWidget {
                 const Padding(
                   padding: EdgeInsets.only(right: 4, bottom: 9),
                   child: Text(
-                    'العرض والتنسيق',
+                    AppText.of(context, 'العرض والتنسيق'),
                     style: TextStyle(
                       color: _textColor,
                       fontSize: 14,
@@ -306,14 +306,14 @@ class SettingsPage extends StatelessWidget {
                 const SizedBox(height: 10),
                 _settingTile(
                   icon: Icons.straighten,
-                  title: 'وحدات المسافة',
+                  title: AppText.of(context, 'وحدات المسافة'),
                   value: _distanceLabel(context, settings.distanceUnit),
                   description:
-                      'أقل من 1 كم بالمتر؛ والمسافات الأطول بالوحدة المختارة',
+                      AppText.of(context, 'أقل من 1 كم بالمتر؛ والمسافات الأطول بالوحدة المختارة'),
                   onTap: () async {
                     final value = await _choose<DistanceUnit>(
                       context: context,
-                      title: 'وحدة المسافة الطويلة',
+                      title: AppText.of(context, 'وحدة المسافة الطويلة'),
                       selected: settings.distanceUnit,
                       options: DistanceUnit.values,
                       labelOf: (value) => _distanceLabel(context, value),
@@ -324,13 +324,13 @@ class SettingsPage extends StatelessWidget {
                 const SizedBox(height: 10),
                 _settingTile(
                   icon: Icons.my_location,
-                  title: 'تنسيق الإحداثيات',
+                  title: AppText.of(context, 'تنسيق الإحداثيات'),
                   value: _coordinateLabel(context, settings.coordinateFormat),
-                  description: 'تنسيق العرض فقط؛ لا يغيّر الإحداثيات المحفوظة',
+                  description: AppText.of(context, 'تنسيق العرض فقط؛ لا يغيّر الإحداثيات المحفوظة'),
                   onTap: () async {
                     final value = await _choose<CoordinateFormat>(
                       context: context,
-                      title: 'تنسيق الإحداثيات',
+                      title: AppText.of(context, 'تنسيق الإحداثيات'),
                       selected: settings.coordinateFormat,
                       options: CoordinateFormat.values,
                       labelOf: (value) => _coordinateLabel(context, value),
@@ -344,7 +344,7 @@ class SettingsPage extends StatelessWidget {
                 const Padding(
                   padding: EdgeInsets.only(right: 4, bottom: 9),
                   child: Text(
-                    'الشاشة',
+                    AppText.of(context, 'الشاشة'),
                     style: TextStyle(
                       color: _textColor,
                       fontSize: 14,
@@ -354,13 +354,13 @@ class SettingsPage extends StatelessWidget {
                 ),
                 _settingTile(
                   icon: Icons.wb_sunny_outlined,
-                  title: 'سطوع الشاشة',
+                  title: AppText.of(context, 'سطوع الشاشة'),
                   value: _brightnessLabel(context, settings.brightnessMode),
-                  description: 'سطوع خاص بالتطبيق لتحسين الرؤية نهاراً',
+                  description: AppText.of(context, 'سطوع خاص بالتطبيق لتحسين الرؤية نهاراً'),
                   onTap: () async {
                     final value = await _choose<BrightnessMode>(
                       context: context,
-                      title: 'وضع السطوع',
+                      title: AppText.of(context, 'وضع السطوع'),
                       selected: settings.brightnessMode,
                       options: BrightnessMode.values,
                       labelOf: (value) => _brightnessLabel(context, value),
@@ -374,7 +374,7 @@ class SettingsPage extends StatelessWidget {
                 const Padding(
                   padding: EdgeInsets.only(right: 4, bottom: 9),
                   child: Text(
-                    'النظام',
+                    AppText.of(context, 'النظام'),
                     style: TextStyle(
                       color: _textColor,
                       fontSize: 14,
@@ -384,17 +384,17 @@ class SettingsPage extends StatelessWidget {
                 ),
                 _settingTile(
                   icon: Icons.volume_up_outlined,
-                  title: 'الصوت',
-                  value: 'غير مفعّل حالياً',
-                  description: 'لا توجد تنبيهات صوتية فعّالة في التطبيق حتى الآن',
+                  title: AppText.of(context, 'الصوت'),
+                  value: AppText.of(context, 'غير مفعّل حالياً'),
+                  description: AppText.of(context, 'لا توجد تنبيهات صوتية فعّالة في التطبيق حتى الآن'),
                   onTap: null,
                 ),
                 const SizedBox(height: 10),
                 _settingTile(
                   icon: Icons.restart_alt,
-                  title: 'إعادة الضبط',
-                  value: 'إرجاع الإعدادات الافتراضية',
-                  description: 'لا يحذف المواقع أو البيانات المحفوظة',
+                  title: AppText.of(context, 'إعادة ضبط'),
+                  value: AppText.of(context, 'إرجاع الإعدادات الافتراضية'),
+                  description: AppText.of(context, 'لا يحذف المواقع أو البيانات المحفوظة'),
                   onTap: () => _resetSettings(context),
                 ),
               ],
