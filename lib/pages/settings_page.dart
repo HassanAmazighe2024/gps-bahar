@@ -345,8 +345,8 @@ class SettingsPage extends StatelessWidget {
                   },
                 ),
                 const SizedBox(height: 18),
-                const Padding(
-                  padding: EdgeInsets.only(right: 4, bottom: 9),
+                Padding(
+                  padding: const EdgeInsets.only(right: 4, bottom: 9),
                   child: Text(
                     AppText.of(context, 'الشاشة'),
                     style: TextStyle(
@@ -376,8 +376,8 @@ class SettingsPage extends StatelessWidget {
                   },
                 ),
                 const SizedBox(height: 18),
-                const Padding(
-                  padding: EdgeInsets.only(right: 4, bottom: 9),
+                Padding(
+                  padding: const EdgeInsets.only(right: 4, bottom: 9),
                   child: Text(
                     AppText.of(context, 'النظام'),
                     style: TextStyle(
