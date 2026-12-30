@@ -519,7 +519,7 @@ class _LocationsPageState extends State<LocationsPage> {
                   ),
                 ),
                 if (isSelected)
-                  const Text(
+                  Text(
                     AppText.of(context, 'وجهة GOTO الحالية'),
                     textDirection: TextDirection.rtl,
                     style: TextStyle(
