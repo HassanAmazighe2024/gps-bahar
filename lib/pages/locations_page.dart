@@ -384,7 +384,7 @@ class _LocationsPageState extends State<LocationsPage> {
       child: TextField(
         controller: _searchController,
         autofocus: true,
-        textDirection: TextDirection.rtl,
+        textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
         onChanged: (_) => setState(() {}),
         decoration: InputDecoration(
           border: InputBorder.none,
@@ -521,7 +521,7 @@ class _LocationsPageState extends State<LocationsPage> {
                 if (isSelected)
                   Text(
                     AppText.of(context, 'وجهة GOTO الحالية'),
-                    textDirection: TextDirection.rtl,
+                    textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
                     style: TextStyle(
                       color: Color(0xFF537A67),
                       fontSize: 10,
