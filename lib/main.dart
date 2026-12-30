@@ -530,14 +530,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     LatLng position,
   ) async {
     var nextNameIndex = waypoints.length + 1;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    String defaultWaypointName(int index) => isArabic ? 'نقطة $index' : 'Waypoint $index';
     while (waypoints.any(
-      (waypoint) => waypoint.name == 'نقطة $nextNameIndex',
+      (waypoint) => waypoint.name == defaultWaypointName(nextNameIndex),
     )) {
       nextNameIndex++;
     }
 
     final nameController = TextEditingController(
-      text: 'نقطة $nextNameIndex',
+      text: defaultWaypointName(nextNameIndex),
     );
     final noteController = TextEditingController();
     final capturedAt = DateTime.now();
@@ -556,7 +558,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
         return StatefulBuilder(
           builder: (dialogContext, setDialogState) => Directionality(
-            textDirection: TextDirection.rtl,
+            textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
             child: Dialog(
               backgroundColor: Colors.white,
               insetPadding: const EdgeInsets.symmetric(horizontal: 22),
@@ -595,7 +597,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                               autofocus: true,
                               maxLength: 35,
                               textAlign: TextAlign.center,
-                              textDirection: TextDirection.rtl,
+                              textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
                               decoration: InputDecoration(
                                 hintText: AppText.of(context, 'اسم الموقع'),
                                 errorText: validationError,
@@ -706,7 +708,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                             TextField(
                               controller: noteController,
                               textAlign: TextAlign.center,
-                              textDirection: TextDirection.rtl,
+                              textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
                               maxLines: 2,
                               maxLength: 120,
                               decoration: InputDecoration(
@@ -770,7 +772,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                       },
                                       child: Text(
                                         AppText.of(context, 'الذهاب إلى'),
-                                        textDirection: TextDirection.rtl,
+                                        textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
                                         style: TextStyle(
                                           color: Colors.white,
                                           fontSize: 17,
@@ -917,8 +919,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         SnackBar(
           content: Text(
             details.setAsDestination
-                ? AppText.of(context, 'تم حفظ الموقع وتعيينه كوجهة: ${details.name}')
-                : AppText.of(context, 'تم حفظ الموقع: ${details.name}'),
+                ? (Localizations.localeOf(context).languageCode == 'ar' ? 'تم حفظ الموقع وتعيينه كوجهة: ${details.name}' : 'Waypoint saved and set as destination: ${details.name}')
+                : (Localizations.localeOf(context).languageCode == 'ar' ? 'تم حفظ الموقع: ${details.name}' : 'Waypoint saved: ${details.name}'),
           ),
         ),
       );
