@@ -54,6 +54,31 @@ void main() {
     expect(direction, TextDirection.ltr);
   });
 
+  testWidgets('Tracks labels translate in English', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        supportedLocales: const [Locale('ar'), Locale('en')],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        home: Builder(
+          builder: (context) => Column(
+            children: [
+              Text(AppText.of(context, 'سجل المسارات')),
+              Text(AppText.of(context, 'إخفاء المسار')),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Track log'), findsOneWidget);
+    expect(find.text('Hide track'), findsOneWidget);
+  });
+
   testWidgets('Western digits remain unchanged in English', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

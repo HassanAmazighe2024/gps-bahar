@@ -50,9 +50,9 @@ class MenuDetailPage extends StatelessWidget {
     ),
     'المسارات': _MenuInfo(
       icon: Icons.timeline,
-      summary: 'تسجيل مسار حركة القارب.',
-      description: 'تسجيل المسار الفعلي وحفظه وعرضه وحذفه لم يُنفّذ بعد. هذا يختلف عن خط الوجهة المستقيم الظاهر على الخريطة.',
-      status: 'قيد التطوير',
+      summary: 'سجل المسارات المسجلة وحفظها وعرضها على الخريطة.',
+      description: 'سجّل حركة القارب من GPS، وأوقف التسجيل لحفظ المسار باسم تختاره. يمكنك فتح المسار على الخريطة أو حذفه من السجل.',
+      status: 'موجود',
     ),
     'استيراد': _MenuInfo(
       icon: Icons.file_open_outlined,

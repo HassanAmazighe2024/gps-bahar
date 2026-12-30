@@ -31,6 +31,8 @@ The repository is deliberately small at this stage:
 | `lib/pages/locations_page.dart` | Saved-waypoint list with search, nearest/name/recent sorting, live GPS distance and bearing, GOTO selection, and waypoint deletion. |
 | `lib/pages/compass_page.dart`, `lib/pages/map_page.dart` | Existing live compass and map screens; long-press on the map invokes the waypoint save dialog. |
 | `lib/models/waypoint.dart`, `lib/services/points_service.dart` | Validated named waypoint model and local JSON persistence in the app documents directory. |
+| `lib/models/track.dart`, `lib/services/track_service.dart` | Timestamped GPS track points, active draft and saved-track JSON persistence, color choice, and deletion. |
+| `lib/pages/tracks_page.dart` | Saved track log opened from General > Data Management, with show-on-map and delete actions. |
 | `lib/models/app_settings.dart`, `lib/services/app_settings_service.dart` | Persisted display preferences, compass style, four compass fields, and app-window brightness control; separate from waypoint data. |
 | `lib/utils/distance_formatter.dart`, `lib/utils/coordinate_formatter.dart` | Presentation-only conversion of metre distances and formatting of coordinate values. |
 | `lib/pages/settings_page.dart`, `data_page.dart`, `calendar_page.dart`, `system_info_page.dart` | Separate top-level dashboard sections. |
@@ -92,8 +94,10 @@ The main state includes:
 - `_targetBearing`: initial true bearing from the current GPS position to the selected saved GOTO waypoint.
 - Compass display preferences: the selected `CompassStyle` and exactly four selected information-field labels, both loaded from and saved to `gps_bahar_settings.json` through `AppSettingsController`.
 - `mapController`: controller used to move the map.
+- `_trackService`: shared recording state, selected track color, saved tracks, and the active draft.
+- `_displayedTrack`: the saved track currently selected for drawing on the map.
 
-GPS readings and live display state remain in `HomePage`. The waypoint list and selected destination ID are loaded from and saved to `gps_bahar_points.json` in the app's documents directory through `PointsService`; they are intended to survive app restarts. The app does not yet offer GPX/CSV import/export or cloud synchronization.
+GPS readings and live display state remain in `HomePage`. The waypoint list and selected destination ID are loaded from and saved to `gps_bahar_points.json` in the app's documents directory through `PointsService`; they are intended to survive app restarts. Completed track data is stored in `gps_bahar_tracks.json`, while the active recording uses the append-only companion file `gps_bahar_tracks.json.active`. The app does not yet offer GPX/CSV import/export or cloud synchronization.
 
 ### GPS data flow
 
@@ -107,7 +111,8 @@ GPS readings and live display state remain in `HomePage`. The waypoint list and 
 8. The GPS heading value updates `heading` when it is finite and non-negative; this remains GPS COG.
 9. The latest GPS coordinates are passed to `CompassService.setLocation()` so `true_compass` can calculate WMM2025 true north, and to `GpsService.bearingBetween()` to calculate the true bearing to the selected saved GOTO waypoint.
 10. If a destination exists, the code recalculates distance through `GpsService.distanceBetween()`.
-11. The UI rebuilds from the updated state.
+11. If a track recording is active, the latest GPS fix is passed to `TrackService.recordPosition()`; accepted samples are appended and persisted to `gps_bahar_tracks.json`.
+12. The UI rebuilds from the updated state.
 
 Observed limitations in the current implementation:
 - The GPS stream subscription is retained by the home-page State and cancelled in `dispose()`.
@@ -145,6 +150,9 @@ The compass retains four independently configurable fields. The selected saved G
 - The map shows the current position marker when a GPS reading is available.
 - Saved `waypoints` are rendered as markers; their names appear as marker tooltips.
 - When both current position and a selected destination exist, a straight red polyline is drawn between them. It does not calculate a safe route.
+- The active recorded GPS track and one selected saved track can be drawn as colored polylines. Long GPS gaps of two minutes or more are split to avoid drawing a misleading connecting segment.
+- The map's single track control toggles recording; its adjacent color circle opens the supplied eight-color picker. The selected color is persisted and assigned to the current track.
+- Tapping near a displayed track line opens its information dialog. Tapping a waypoint marker opens the saved-point details dialog, including its name, coordinates, date/time and note.
 
 ### Current point and destination actions
 
@@ -157,6 +165,8 @@ The compass retains four independently configurable fields. The selected saved G
 - Each saved location displays its real distance and initial bearing from the latest GPS position; values remain unavailable (—) until a valid current position is available. These are straight-line measurements, not a safe marine route.
 - Selecting a point sets the single GOTO destination and updates the compass/map navigation state; deleting the selected waypoint clears that destination.
 - Waypoints and the selected destination ID are persisted in the app documents directory. This has not yet been verified on a physical device after an app restart.
+- Completed tracks and their selected color are persisted in `gps_bahar_tracks.json`; the active track's metadata and accepted GPS points are stored in the append-only companion file `gps_bahar_tracks.json.active`. Each appended point is flushed, avoiding a full rewrite of the saved track history on every GPS fix; current service tests exercise restoration through a new service instance.
+- GPS recording remains owned by HomePage, so switching Compass/Map or opening General/Data Management does not cancel the recording. The current lifecycle deliberately cancels the GPS stream when the app is paused or detached. A saved active draft is restored and can continue receiving positions after the app returns to the foreground; there is no Android background-location service or continuous recording while the app is closed.
 
 ## 5. Current versus approved target
 
@@ -167,7 +177,7 @@ The compass retains four independently configurable fields. The selected saved G
 | Compass fields | Four independently configurable field labels, saved in app settings | Keep exactly four boxes; each box is independently configurable from the available-field list |
 | Direction | Phone orientation sensor corrected to true north with WMM2025; magnetic north before GPS fix | If the sensor is unavailable, the dial cannot rotate; GPS COG remains separate and is not used as phone heading |
 | Destination pointer | Triangle points toward the selected saved GOTO waypoint using true bearing | Straight bearing only; no hazard avoidance or safe route |
-| Tracks | Menu entry exists in General > Data management; no complete recording/persistence workflow yet | Display the actual track on Map and use one start/stop toggle. Owner will provide the toggle design before implementation; saving/listing/viewing/deleting remain to be completed |
+| Tracks | GPS track recording, stop-and-name saving, active-draft restore, local saved log, show-on-map, colored lines, detail dialogs, and deletion from Data Management | No background GPS collection while the app is paused/closed; no GPX export/import yet |
 | Setup | Interactive persisted language (Arabic/English), distance-unit, coordinate-format, brightness, compass-style, and four compass-field controls on `main`; Arabic is the default and Western digits are retained | Complete translation coverage and active sound controls still require review/implementation |
 | Maps | Online OpenStreetMap tiles | Properly sourced marine chart data and a separately designed offline solution if licensed/available |
 | Safety routing | No safe route calculation | Do not promise safe routing unless separately engineered and validated |

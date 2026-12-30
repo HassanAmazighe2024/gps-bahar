@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/material.dart';
@@ -7,14 +8,17 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 import 'models/app_settings.dart';
+import 'models/track.dart';
 import 'models/waypoint.dart';
 import 'pages/compass_page.dart';
 import 'pages/general_page.dart';
 import 'pages/locations_page.dart';
 import 'pages/map_page.dart';
+import 'pages/tracks_page.dart';
 import 'services/app_settings_service.dart';
 import 'services/gps_service.dart';
 import 'services/points_service.dart';
+import 'services/track_service.dart';
 import 'utils/app_text.dart';
 import 'utils/coordinate_formatter.dart';
 import 'utils/distance_formatter.dart';
@@ -111,6 +115,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   AppSettingsController get _settingsController => widget.settingsController;
   final GpsService _gpsService = const GpsService();
   final PointsService _pointsService = const PointsService();
+  final TrackService _trackService = TrackService();
   StreamSubscription<Position>? _positionSubscription;
   double? _targetBearing;
   bool _gpsStarting = false;
@@ -118,7 +123,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   int _gpsLifecycleGeneration = 0;
   String _gpsStatus = 'جارٍ طلب إذن الموقع';
   LatLng? currentPos;
+  DateTime? currentPosTimestamp;
   LatLng? destinationPos;
+  Track? _displayedTrack;
+  late Future<void> _tracksReady;
   List<Waypoint> waypoints = [];
   String? _selectedWaypointId;
   late Future<void> _waypointsReady;
@@ -135,6 +143,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _settingsController.addListener(_onSettingsChanged);
+    _trackService.addListener(_onTrackServiceChanged);
+    _tracksReady = _loadTracks();
     _waypointsReady = _loadWaypoints();
     _arrivalTimeRefreshTimer = Timer.periodic(
       const Duration(seconds: 30),
@@ -152,6 +162,44 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   void _onSettingsChanged() {
     if (mounted) setState(() {});
+  }
+
+  Future<void> _loadTracks() async {
+    try {
+      await _trackService.load();
+    } catch (error, stackTrace) {
+      debugPrint('Unable to load saved tracks: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppText.of(context, 'تعذّر تحميل المسارات'))),
+      );
+    }
+  }
+
+  void _onTrackServiceChanged() {
+    if (!mounted) return;
+    final displayed = _displayedTrack;
+    if (displayed != null &&
+        _trackService.activeTrack?.id != displayed.id &&
+        !_trackService.tracks.any((track) => track.id == displayed.id)) {
+      _displayedTrack = null;
+    }
+    setState(() {});
+  }
+
+  Future<void> _recordTrackPosition(Position position) async {
+    try {
+      await _trackService.recordPosition(
+        latitude: position.latitude,
+        longitude: position.longitude,
+        recordedAt: position.timestamp,
+        accuracyMeters: position.accuracy,
+      );
+    } catch (error, stackTrace) {
+      debugPrint('Unable to append GPS point to active track: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
   }
 
   @override
@@ -177,6 +225,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final subscription = _positionSubscription;
     _positionSubscription = null;
     await subscription?.cancel();
+    await _trackService.flush();
   }
 
   bool _isGpsStartCurrent(int generation) {
@@ -257,6 +306,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           );
           setState(() {
             currentPos = nextPosition;
+            currentPosTimestamp = p.timestamp;
             _gpsStatus = 'GPS متصل';
             speed = p.speed.isFinite && p.speed > 0 ? p.speed * 3.6 : 0;
             // COG is valid only while moving; keep the last valid GPS course
@@ -278,6 +328,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               );
             }
           });
+          unawaited(_recordTrackPosition(p));
         },
         cancelOnError: true,
         onError: (Object error, StackTrace stackTrace) {
@@ -340,6 +391,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _arrivalTimeRefreshTimer?.cancel();
     _gpsRetryTimer?.cancel();
     _settingsController.removeListener(_onSettingsChanged);
+    _trackService.removeListener(_onTrackServiceChanged);
+    unawaited(_trackService.flush());
+    _trackService.dispose();
     _positionSubscription?.cancel();
     _positionSubscription = null;
     mapController.dispose();
@@ -770,6 +824,679 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     return result;
   }
 
+
+  String _twoDigits(int value) => value.toString().padLeft(2, '0');
+
+  String _formatDate(DateTime value) {
+    final local = value.toLocal();
+    return '${_twoDigits(local.day)}/${_twoDigits(local.month)}/${local.year}';
+  }
+
+  String _formatTime(DateTime value) {
+    final local = value.toLocal();
+    return '${_twoDigits(local.hour)}:${_twoDigits(local.minute)}';
+  }
+
+  String _formatTrackStamp(DateTime value) =>
+      '${_formatDate(value)}   ${_formatTime(value)}';
+
+  String _formatTrackDuration(Duration duration) {
+    final hours = duration.inHours.toString().padLeft(2, '0');
+    final minutes =
+        duration.inMinutes.remainder(60).toString().padLeft(2, '0');
+    return '$hours:$minutes';
+  }
+
+  Future<String?> _askTrackName() async {
+    final controller = TextEditingController();
+    String? validationError;
+    final isArabic =
+        Localizations.localeOf(context).languageCode == 'ar';
+
+    final result = await showDialog<String>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.35),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => Directionality(
+          textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+          child: Dialog(
+            backgroundColor: Colors.white,
+            insetPadding: const EdgeInsets.symmetric(horizontal: 22),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Stack(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 62,
+                        height: 62,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFDDE3E8),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.route_outlined,
+                          size: 32,
+                          color: Color(0xFF2F3A44),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        AppText.of(context, 'حفظ المسار'),
+                        style: const TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF2F3A44),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: controller,
+                        autofocus: true,
+                        maxLength: 35,
+                        textAlign: TextAlign.center,
+                        textDirection:
+                            isArabic ? TextDirection.rtl : TextDirection.ltr,
+                        decoration: InputDecoration(
+                          hintText: AppText.of(context, 'اسم المسار'),
+                          errorText: validationError,
+                          counterText: '',
+                          filled: true,
+                          fillColor: const Color(0xFFF2F2F2),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide.none,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide.none,
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide.none,
+                          ),
+                        ),
+                        style: const TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: SizedBox(
+                                height: 52,
+                                child: ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF7A8A99),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                  ),
+                                  onPressed: () {
+                                    final name = controller.text.trim();
+                                    if (name.isEmpty) {
+                                      setDialogState(() {
+                                        validationError = AppText.of(
+                                          context,
+                                          'اكتب اسماً للمسار',
+                                        );
+                                      });
+                                      return;
+                                    }
+                                    Navigator.of(dialogContext).pop(name);
+                                  },
+                                  child: Text(
+                                    AppText.of(context, 'حفظ'),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: SizedBox(
+                                height: 52,
+                                child: ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF2F3A44),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                  ),
+                                  onPressed: () =>
+                                      Navigator.of(dialogContext).pop(),
+                                  child: Text(
+                                    AppText.of(context, 'إلغاء'),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  child: GestureDetector(
+                    onTap: () => Navigator.pop(dialogContext),
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF8E1F1F),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.close,
+                        size: 22,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    controller.dispose();
+    return result;
+  }
+
+  Future<void> _toggleTrackRecording() async {
+    if (!_trackService.isRecording) {
+      final position = currentPos;
+      if (position == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppText.of(context, 'انتظر حتى يتم تحديد موقع GPS'),
+            ),
+          ),
+        );
+        return;
+      }
+
+      try {
+        await _trackService.startRecording(
+          latitude: position.latitude,
+          longitude: position.longitude,
+          recordedAt: currentPosTimestamp ?? DateTime.now(),
+        );
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppText.of(context, 'بدأ تسجيل المسار'))),
+        );
+      } catch (error, stackTrace) {
+        debugPrint('Unable to start track recording: $error');
+        debugPrintStack(stackTrace: stackTrace);
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppText.of(context, 'تعذّر بدء التسجيل'))),
+        );
+      }
+      return;
+    }
+
+    final name = await _askTrackName();
+    if (name == null || !mounted) return;
+
+    try {
+      final saved = await _trackService.stopRecording(name: name);
+      if (!mounted) return;
+      setState(() => _displayedTrack = saved);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppText.of(context, 'تم حفظ المسار'))),
+      );
+    } catch (error, stackTrace) {
+      debugPrint('Unable to stop and save track: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppText.of(context, 'تعذّر حفظ المسار'))),
+      );
+    }
+  }
+
+  Future<void> _setTrackColor(int colorValue) async {
+    try {
+      await _trackService.setSelectedColor(colorValue);
+    } catch (error, stackTrace) {
+      debugPrint('Unable to save track color: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppText.of(context, 'تعذّر حفظ لون المسار'))),
+      );
+    }
+  }
+
+  void _showSavedTrackOnMap(Track track) {
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    if (!mounted) return;
+    setState(() {
+      _displayedTrack = track;
+      _showCompass = false;
+    });
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || track.points.isEmpty) return;
+      final latitudes = track.points.map((point) => point.latitude);
+      final longitudes = track.points.map((point) => point.longitude);
+      final minLatitude = latitudes.reduce((a, b) => a < b ? a : b);
+      final maxLatitude = latitudes.reduce((a, b) => a > b ? a : b);
+      final minLongitude = longitudes.reduce((a, b) => a < b ? a : b);
+      final maxLongitude = longitudes.reduce((a, b) => a > b ? a : b);
+      final center = LatLng(
+        (minLatitude + maxLatitude) / 2,
+        (minLongitude + maxLongitude) / 2,
+      );
+      final span = math.max(
+        maxLatitude - minLatitude,
+        maxLongitude - minLongitude,
+      ).toDouble();
+      final zoom = span < 0.01
+          ? 14.0
+          : span < 0.05
+              ? 12.0
+              : span < 0.2
+                  ? 10.0
+                  : 8.0;
+      mapController.move(center, zoom);
+    });
+  }
+
+  Future<void> _showTrackDetails(Track track) async {
+    final startedAt = track.startedAt;
+    final endedAt = track.endedAt;
+    final displayName = track.name.isEmpty
+        ? AppText.of(context, 'تسجيل جارٍ')
+        : track.name;
+    final startText = _formatTrackStamp(startedAt);
+    final endText = endedAt == null
+        ? AppText.of(context, 'حتى الآن')
+        : _formatTrackStamp(endedAt);
+    final duration = (endedAt ?? DateTime.now()).difference(startedAt);
+    final canHide = _displayedTrack?.id == track.id &&
+        _trackService.activeTrack?.id != track.id;
+
+    await showDialog<void>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.35),
+      builder: (dialogContext) {
+        final isArabic =
+            Localizations.localeOf(dialogContext).languageCode == 'ar';
+        return Directionality(
+          textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+          child: Dialog(
+            backgroundColor: Colors.white,
+            insetPadding: const EdgeInsets.symmetric(horizontal: 22),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Stack(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 62,
+                          height: 62,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFDDE3E8),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.route_outlined,
+                            size: 32,
+                            color: Color(track.colorValue),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          displayName,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFF2F3A44),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        _detailValueCard(
+                          AppText.of(dialogContext, 'من'),
+                          startText,
+                        ),
+                        const SizedBox(height: 8),
+                        _detailValueCard(
+                          AppText.of(dialogContext, 'إلى'),
+                          endText,
+                        ),
+                        const SizedBox(height: 8),
+                        _detailValueCard(
+                          AppText.of(dialogContext, 'المدة'),
+                          _formatTrackDuration(duration),
+                        ),
+                        const SizedBox(height: 8),
+                        _detailValueCard(
+                          AppText.of(dialogContext, 'عدد النقاط'),
+                          track.points.length.toString(),
+                        ),
+                        const SizedBox(height: 16),
+                        Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: Row(
+                            children: [
+                              if (canHide) ...[
+                                Expanded(
+                                  child: SizedBox(
+                                    height: 48,
+                                    child: OutlinedButton(
+                                      onPressed: () {
+                                        setState(() => _displayedTrack = null);
+                                        Navigator.of(dialogContext).pop();
+                                      },
+                                      child: Text(
+                                        AppText.of(
+                                          dialogContext,
+                                          'إخفاء المسار',
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                              ],
+                              Expanded(
+                                child: SizedBox(
+                                  height: 48,
+                                  child: ElevatedButton(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor:
+                                          const Color(0xFF2F3A44),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                    ),
+                                    onPressed: () =>
+                                        Navigator.of(dialogContext).pop(),
+                                    child: Text(
+                                      AppText.of(dialogContext, 'إغلاق'),
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  child: GestureDetector(
+                    onTap: () => Navigator.pop(dialogContext),
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF8E1F1F),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.close,
+                        size: 22,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _detailValueCard(
+    String label,
+    String value, {
+    TextDirection valueDirection = TextDirection.ltr,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF2F2F2),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        children: [
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 13,
+              color: Colors.black54,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Directionality(
+            textDirection: valueDirection,
+            child: Text(
+              value,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 16,
+                color: Color(0xFF2F3A44),
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showWaypointDetails(Waypoint waypoint) async {
+    final isArabic =
+        Localizations.localeOf(context).languageCode == 'ar';
+    final createdAt = waypoint.createdAt;
+    await showDialog<void>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.35),
+      builder: (dialogContext) => Directionality(
+        textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+        child: Dialog(
+          backgroundColor: Colors.white,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 22),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Stack(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 62,
+                        height: 62,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFDDE3E8),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.flag,
+                          size: 32,
+                          color: Color(0xFF2F3A44),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        waypoint.name,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF2F3A44),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      _detailValueCard(
+                        AppText.of(dialogContext, 'الإحداثيات'),
+                        formatCoordinate(
+                          waypoint.latitude,
+                          latitude: true,
+                          format: _settingsController.settings.coordinateFormat,
+                        ) +
+                            '\n' +
+                            formatCoordinate(
+                              waypoint.longitude,
+                              latitude: false,
+                              format: _settingsController.settings.coordinateFormat,
+                            ),
+                      ),
+                      const SizedBox(height: 8),
+                      _detailValueCard(
+                        AppText.of(dialogContext, 'تاريخ ووقت الحفظ'),
+                        createdAt == null
+                            ? '—'
+                            : _formatTrackStamp(createdAt),
+                      ),
+                      if (waypoint.note.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        _detailValueCard(
+                          AppText.of(dialogContext, 'ملاحظة'),
+                          waypoint.note,
+                          valueDirection:
+                              isArabic ? TextDirection.rtl : TextDirection.ltr,
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: SizedBox(
+                                height: 48,
+                                child: ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF7A8A99),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                  ),
+                                  onPressed: () async {
+                                    await _selectDestination(waypoint);
+                                    if (dialogContext.mounted) {
+                                      Navigator.of(dialogContext).pop();
+                                    }
+                                  },
+                                  child: Text(
+                                    AppText.of(dialogContext, 'الذهاب إلى'),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: SizedBox(
+                                height: 48,
+                                child: ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF2F3A44),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                  ),
+                                  onPressed: () =>
+                                      Navigator.of(dialogContext).pop(),
+                                  child: Text(
+                                    AppText.of(dialogContext, 'إغلاق'),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 8,
+                left: 8,
+                child: GestureDetector(
+                  onTap: () => Navigator.pop(dialogContext),
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF8E1F1F),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.close,
+                      size: 22,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _saveWaypoint(LatLng position) async {
     await _waypointsReady;
     if (!mounted) return;
@@ -993,6 +1720,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             builder: (_) => GeneralPage(
               settingsController: _settingsController,
               onOpenWaypoints: _openLocationsPage,
+              onOpenTracks: _openTracksPage,
               onOpenCompass: _openCompass,
               onOpenMap: _openMap,
             ),
@@ -1013,6 +1741,24 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           distanceUnit: _settingsController.settings.distanceUnit,
           onSelect: _selectDestination,
           onDelete: _deleteWaypoint,
+        ),
+      ),
+    );
+  }
+
+
+  Future<void> _openTracksPage() async {
+    try {
+      await _tracksReady;
+    } catch (_) {
+      if (!mounted) return;
+    }
+    if (!mounted) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TracksPage(
+          trackService: _trackService,
+          onShowOnMap: _showSavedTrackOnMap,
         ),
       ),
     );
@@ -1052,6 +1798,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       currentPos: currentPos,
       destinationPos: destinationPos,
       waypoints: waypoints,
+      activeTrack: _trackService.activeTrack,
+      displayedTrack: _displayedTrack,
+      isTracking: _trackService.isRecording,
+      trackColorValue: _trackService.selectedColorValue,
+      onToggleTrack: () => unawaited(_toggleTrackRecording()),
+      onTrackColorChanged: (value) => unawaited(_setTrackColor(value)),
+      onTrackTap: (track) => unawaited(_showTrackDetails(track)),
+      onWaypointTap: (waypoint) => unawaited(_showWaypointDetails(waypoint)),
       heading: heading,
       coordinateFormat: _settingsController.settings.coordinateFormat,
       valueForField: _mapFieldValue,

@@ -1,0 +1,102 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gps_bahar/services/track_service.dart';
+
+void main() {
+  late Directory temporaryDirectory;
+  late File trackFile;
+
+  setUp(() async {
+    temporaryDirectory =
+        await Directory.systemTemp.createTemp('gps_bahar_tracks_test_');
+    trackFile = File('${temporaryDirectory.path}/gps_bahar_tracks.json');
+  });
+
+  tearDown(() async {
+    if (await temporaryDirectory.exists()) {
+      await temporaryDirectory.delete(recursive: true);
+    }
+  });
+
+  TrackService createService() {
+    return TrackService(fileProvider: () async => trackFile);
+  }
+
+  test('records, saves and restores a track after service recreation', () async {
+    final service = createService();
+    await service.load();
+
+    final start = DateTime.utc(2026, 12, 30, 8);
+    await service.startRecording(
+      latitude: 23.7000,
+      longitude: -15.9000,
+      recordedAt: start,
+    );
+    await service.recordPosition(
+      latitude: 23.7010,
+      longitude: -15.9000,
+      recordedAt: start.add(const Duration(seconds: 10)),
+      accuracyMeters: 5,
+    );
+
+    final saved = await service.stopRecording(
+      name: 'رحلة الصيد',
+      endedAt: start.add(const Duration(minutes: 20)),
+    );
+    await service.flush();
+
+    final restoredService = createService();
+    await restoredService.load();
+
+    expect(restoredService.isRecording, isFalse);
+    expect(restoredService.tracks, hasLength(1));
+    expect(restoredService.tracks.single.id, saved.id);
+    expect(restoredService.tracks.single.name, 'رحلة الصيد');
+    expect(restoredService.tracks.single.points, hasLength(2));
+
+    await restoredService.deleteTrack(saved.id);
+    expect(restoredService.tracks, isEmpty);
+
+    service.dispose();
+    restoredService.dispose();
+  });
+
+  test('restores an active recording after reopening the service', () async {
+    final service = createService();
+    await service.startRecording(
+      latitude: 23.7000,
+      longitude: -15.9000,
+      recordedAt: DateTime.utc(2026, 12, 30, 8),
+    );
+    await service.flush();
+
+    final restoredService = createService();
+    await restoredService.load();
+
+    expect(restoredService.isRecording, isTrue);
+    expect(restoredService.activeTrack?.points, hasLength(1));
+
+    service.dispose();
+    restoredService.dispose();
+  });
+
+  test('does not add inaccurate GPS samples', () async {
+    final service = createService();
+    await service.startRecording(
+      latitude: 23.7000,
+      longitude: -15.9000,
+      recordedAt: DateTime.utc(2026, 12, 30, 8),
+    );
+
+    await service.recordPosition(
+      latitude: 23.7010,
+      longitude: -15.9000,
+      recordedAt: DateTime.utc(2026, 12, 30, 8, 0, 10),
+      accuracyMeters: 150,
+    );
+
+    expect(service.activeTrack?.points, hasLength(1));
+    service.dispose();
+  });
+}

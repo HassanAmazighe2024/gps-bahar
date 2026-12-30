@@ -6,6 +6,7 @@ import 'package:flutter_map/flutter_map.dart';
 import '../utils/app_text.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 
+import '../models/track.dart';
 import '../models/waypoint.dart';
 import '../utils/coordinate_formatter.dart';
 
@@ -18,6 +19,14 @@ class MapPage extends StatefulWidget {
     required this.currentPos,
     required this.destinationPos,
     required this.waypoints,
+    required this.activeTrack,
+    required this.displayedTrack,
+    required this.isTracking,
+    required this.trackColorValue,
+    required this.onToggleTrack,
+    required this.onTrackColorChanged,
+    required this.onTrackTap,
+    required this.onWaypointTap,
     required this.heading,
     required this.valueForField,
     required this.coordinateFormat,
@@ -33,6 +42,14 @@ class MapPage extends StatefulWidget {
   final LatLng? currentPos;
   final LatLng? destinationPos;
   final List<Waypoint> waypoints;
+  final Track? activeTrack;
+  final Track? displayedTrack;
+  final bool isTracking;
+  final int trackColorValue;
+  final VoidCallback onToggleTrack;
+  final ValueChanged<int> onTrackColorChanged;
+  final ValueChanged<Track> onTrackTap;
+  final ValueChanged<Waypoint> onWaypointTap;
   final double heading;
   final String Function(String field) valueForField;
   final CoordinateFormat coordinateFormat;
@@ -197,6 +214,364 @@ class _MapPageState extends State<MapPage> {
     );
   }
 
+
+  static const List<Color> _trackColors = [
+    Colors.red,
+    Color(0xFFF28C28),
+    Colors.yellow,
+    Colors.green,
+    Colors.cyan,
+    Color(0xFF197BBF),
+    Colors.purple,
+    Colors.black,
+  ];
+
+  List<Polyline> _mapPolylines() {
+    final polylines = <Polyline>[];
+
+    if (widget.destinationPos != null && widget.currentPos != null) {
+      polylines.add(
+        Polyline(
+          points: [widget.currentPos!, widget.destinationPos!],
+          color: Colors.red,
+          strokeWidth: 3,
+        ),
+      );
+    }
+
+    void addTrack(Track? track) {
+      if (track == null || track.points.length < 2) return;
+      final color = Color(track.colorValue);
+      var segment = <LatLng>[];
+      DateTime? previousTime;
+
+      for (final point in track.points) {
+        if (previousTime != null &&
+            point.recordedAt.difference(previousTime).inMinutes >= 2) {
+          if (segment.length > 1) {
+            polylines.add(
+              Polyline(
+                points: List<LatLng>.of(segment),
+                color: color,
+                strokeWidth: 4,
+              ),
+            );
+          }
+          segment = <LatLng>[];
+        }
+
+        segment.add(LatLng(point.latitude, point.longitude));
+        previousTime = point.recordedAt;
+      }
+
+      if (segment.length > 1) {
+        polylines.add(
+          Polyline(
+            points: segment,
+            color: color,
+            strokeWidth: 4,
+          ),
+        );
+      }
+    }
+
+    addTrack(widget.displayedTrack);
+    if (widget.activeTrack?.id != widget.displayedTrack?.id) {
+      addTrack(widget.activeTrack);
+    }
+    return polylines;
+  }
+
+  List<Marker> _trackEndpointMarkers() {
+    final markers = <Marker>[];
+    final tracks = <Track>[
+      if (widget.displayedTrack != null) widget.displayedTrack!,
+      if (widget.activeTrack != null &&
+          widget.activeTrack!.id != widget.displayedTrack?.id)
+        widget.activeTrack!,
+    ];
+
+    for (final track in tracks) {
+      if (track.points.isEmpty) continue;
+      final first = track.points.first;
+      final last = track.points.last;
+      markers.add(
+        Marker(
+          point: LatLng(first.latitude, first.longitude),
+          width: 30,
+          height: 30,
+          child: Icon(
+            Icons.play_circle_fill,
+            color: Color(track.colorValue),
+            size: 25,
+          ),
+        ),
+      );
+      if (track.points.length > 1) {
+        markers.add(
+          Marker(
+            point: LatLng(last.latitude, last.longitude),
+            width: 32,
+            height: 32,
+            child: Icon(
+              Icons.flag_circle,
+              color: Color(track.colorValue),
+              size: 27,
+            ),
+          ),
+        );
+      }
+    }
+    return markers;
+  }
+
+  double _distanceToTrackSegmentMeters(
+    LatLng point,
+    TrackPoint start,
+    TrackPoint end,
+  ) {
+    const metersPerDegree = 111320.0;
+    final longitudeScale =
+        metersPerDegree * math.cos(point.latitude * math.pi / 180);
+    final px = point.longitude * longitudeScale;
+    final py = point.latitude * metersPerDegree;
+    final ax = start.longitude * longitudeScale;
+    final ay = start.latitude * metersPerDegree;
+    final bx = end.longitude * longitudeScale;
+    final by = end.latitude * metersPerDegree;
+    final dx = bx - ax;
+    final dy = by - ay;
+    final lengthSquared = dx * dx + dy * dy;
+    if (lengthSquared == 0) {
+      return math.sqrt((px - ax) * (px - ax) + (py - ay) * (py - ay));
+    }
+
+    final projection = (((px - ax) * dx + (py - ay) * dy) /
+            lengthSquared)
+        .clamp(0.0, 1.0);
+    final nearestX = ax + projection * dx;
+    final nearestY = ay + projection * dy;
+    return math.sqrt(
+      (px - nearestX) * (px - nearestX) +
+          (py - nearestY) * (py - nearestY),
+    );
+  }
+
+  bool _isNearTrack(LatLng position, Track track) {
+    if (track.points.isEmpty) return false;
+    if (track.points.length == 1) {
+      final point = track.points.first;
+      return _distanceToTrackSegmentMeters(
+            position,
+            point,
+            point,
+          ) <=
+          40;
+    }
+
+    for (var index = 1; index < track.points.length; index++) {
+      final start = track.points[index - 1];
+      final end = track.points[index];
+      if (end.recordedAt.difference(start.recordedAt).inMinutes >= 2) {
+        continue;
+      }
+      if (_distanceToTrackSegmentMeters(position, start, end) <= 40) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  void _handleMapTap(LatLng position) {
+    final tracks = <Track>[
+      if (widget.activeTrack != null) widget.activeTrack!,
+      if (widget.displayedTrack != null &&
+          widget.displayedTrack!.id != widget.activeTrack?.id)
+        widget.displayedTrack!,
+    ];
+
+    for (final track in tracks.reversed) {
+      if (_isNearTrack(position, track)) {
+        widget.onTrackTap(track);
+        return;
+      }
+    }
+  }
+
+  Waypoint? _waypointAt(LatLng position) {
+    for (final waypoint in widget.waypoints) {
+      if ((waypoint.latitude - position.latitude).abs() < 0.000001 &&
+          (waypoint.longitude - position.longitude).abs() < 0.000001) {
+        return waypoint;
+      }
+    }
+    return null;
+  }
+
+  void _chooseTrackColor() {
+    showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: AppText.of(context, 'إغلاق الألوان'),
+      barrierColor: Colors.transparent,
+      transitionDuration: const Duration(milliseconds: 220),
+      pageBuilder: (dialogContext, animation, secondaryAnimation) {
+        return SafeArea(
+          child: Align(
+            alignment: Alignment.bottomRight,
+            child: Container(
+              width: 112,
+              margin: const EdgeInsets.only(right: 20, bottom: 132),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: Colors.grey.shade300),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.15),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    for (int col = 0; col < 2; col++)
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (int row = 0; row < 4; row++) ...[
+                            Builder(
+                              builder: (context) {
+                                final index = col * 4 + row;
+                                final selected =
+                                    _trackColors[index].value ==
+                                    widget.trackColorValue;
+                                return GestureDetector(
+                                  onTap: () {
+                                    widget.onTrackColorChanged(
+                                      _trackColors[index].value,
+                                    );
+                                    Navigator.pop(dialogContext);
+                                  },
+                                  child: Container(
+                                    width: 36,
+                                    height: 36,
+                                    decoration: BoxDecoration(
+                                      color: _trackColors[index],
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: selected
+                                            ? const Color(0xFF2F3A44)
+                                            : Colors.white,
+                                        width: 3,
+                                      ),
+                                    ),
+                                    child: selected
+                                        ? Icon(
+                                            Icons.check,
+                                            color: _trackColors[index] ==
+                                                    Colors.yellow
+                                                ? const Color(0xFF2F3A44)
+                                                : Colors.white,
+                                            size: 18,
+                                          )
+                                        : null,
+                                  ),
+                                );
+                              },
+                            ),
+                            if (row < 3) const SizedBox(height: 8),
+                          ],
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+      transitionBuilder: (context, animation, secondaryAnimation, child) {
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, 0.08),
+              end: Offset.zero,
+            ).animate(curved),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _trackButton() {
+    final trackColor = Color(widget.trackColorValue);
+    return Container(
+      width: 112,
+      height: 52,
+      decoration: BoxDecoration(
+        color: const Color(0xFFDDE3E8),
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.15),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            GestureDetector(
+              onTap: widget.onToggleTrack,
+              child: Container(
+                width: 40,
+                height: 40,
+                margin: const EdgeInsets.only(left: 6),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  widget.isTracking ? Icons.pause : Icons.play_arrow,
+                  color: const Color(0xFF2F3A44),
+                  size: 24,
+                ),
+              ),
+            ),
+            GestureDetector(
+              onTap: _chooseTrackColor,
+              child: Container(
+                width: 40,
+                height: 40,
+                margin: const EdgeInsets.only(right: 6),
+                decoration: BoxDecoration(
+                  color: trackColor,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 3),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -270,6 +645,8 @@ class _MapPageState extends State<MapPage> {
                                   initialZoom: 13,
                                   onLongPress: (tapPosition, point) =>
                                       widget.onMapLongPress(point),
+                                  onTap: (tapPosition, point) =>
+                                      _handleMapTap(point),
                                 ),
                                 children: [
                                   TileLayer(
@@ -278,22 +655,12 @@ class _MapPageState extends State<MapPage> {
                                     userAgentPackageName:
                                         'com.bahar.gps.gps_bahar',
                                   ),
-                                  if (widget.destinationPos != null &&
-                                      widget.currentPos != null)
-                                    PolylineLayer(
-                                      polylines: [
-                                        Polyline(
-                                          points: [
-                                            widget.currentPos!,
-                                            widget.destinationPos!,
-                                          ],
-                                          color: Colors.red,
-                                          strokeWidth: 3,
-                                        ),
-                                      ],
-                                    ),
+                                  PolylineLayer(
+                                    polylines: _mapPolylines(),
+                                  ),
                                   MarkerLayer(
                                     markers: [
+                                      ..._trackEndpointMarkers(),
                                       ...widget.waypoints.map(
                                         (waypoint) => Marker(
                                           point: LatLng(
@@ -302,12 +669,16 @@ class _MapPageState extends State<MapPage> {
                                           ),
                                           width: 60,
                                           height: 60,
-                                          child: Tooltip(
-                                            message: waypoint.name,
-                                            child: const Icon(
-                                              Icons.location_on,
-                                              color: Colors.blue,
-                                              size: 40,
+                                          child: GestureDetector(
+                                            onTap: () =>
+                                                widget.onWaypointTap(waypoint),
+                                            child: Tooltip(
+                                              message: waypoint.name,
+                                              child: const Icon(
+                                                Icons.location_on,
+                                                color: Colors.blue,
+                                                size: 40,
+                                              ),
                                             ),
                                           ),
                                         ),
@@ -317,10 +688,20 @@ class _MapPageState extends State<MapPage> {
                                           point: widget.destinationPos!,
                                           width: 52,
                                           height: 52,
-                                          child: const Icon(
-                                            Icons.flag,
-                                            color: Colors.red,
-                                            size: 42,
+                                          child: GestureDetector(
+                                            onTap: () {
+                                              final waypoint = _waypointAt(
+                                                widget.destinationPos!,
+                                              );
+                                              if (waypoint != null) {
+                                                widget.onWaypointTap(waypoint);
+                                              }
+                                            },
+                                            child: const Icon(
+                                              Icons.flag,
+                                              color: Colors.red,
+                                              size: 42,
+                                            ),
                                           ),
                                         ),
                                       if (widget.currentPos != null)
@@ -389,6 +770,11 @@ class _MapPageState extends State<MapPage> {
                                 bottom: 10,
                                 left: 10,
                                 child: _coordinateCard(),
+                              ),
+                              Positioned(
+                                bottom: 10,
+                                right: 10,
+                                child: _trackButton(),
                               ),
                             ],
                           ),

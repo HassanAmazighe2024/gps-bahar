@@ -17,12 +17,14 @@ class GeneralPage extends StatelessWidget {
     required this.onOpenCompass,
     required this.onOpenMap,
     required this.onOpenWaypoints,
+    required this.onOpenTracks,
     required this.settingsController,
   });
 
   final VoidCallback onOpenCompass;
   final VoidCallback onOpenMap;
   final VoidCallback onOpenWaypoints;
+  final VoidCallback onOpenTracks;
   final AppSettingsController settingsController;
 
   static const Color headerColor = Color(0xFF7A8A99);
@@ -58,7 +60,10 @@ class GeneralPage extends StatelessWidget {
         AppText.of(context, 'إدارة البيانات'),
         'DATA MANAGEMENT',
         Icons.folder,
-        page: DataPage(onOpenWaypoints: onOpenWaypoints),
+        page: DataPage(
+          onOpenWaypoints: onOpenWaypoints,
+          onOpenTracks: onOpenTracks,
+        ),
       ),
       _DashboardItem(
         AppText.of(context, 'التقويم البحري'),

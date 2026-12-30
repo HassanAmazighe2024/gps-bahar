@@ -6,9 +6,11 @@ class DataPage extends StatelessWidget {
   const DataPage({
     super.key,
     required this.onOpenWaypoints,
+    required this.onOpenTracks,
   });
 
   final VoidCallback onOpenWaypoints;
+  final VoidCallback onOpenTracks;
 
   @override
   Widget build(BuildContext context) {
@@ -24,6 +26,10 @@ class DataPage extends StatelessWidget {
       onItemTap: (context, item) {
         if (item == 'النقاط المحفوظة') {
           onOpenWaypoints();
+          return true;
+        }
+        if (item == 'المسارات') {
+          onOpenTracks();
           return true;
         }
         return false;
