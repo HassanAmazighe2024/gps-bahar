@@ -60,8 +60,8 @@ Supported languages are Arabic and English only; Arabic is the primary/default l
 - Keep the last valid COG displayed during stationary periods and brief GPS dropouts; update it when a new valid moving-course reading arrives. Never fabricate a new heading.
 - Request frequent location updates with the smallest practical movement filter; on Android use a one-second interval where supported. The device/provider still controls the actual delivered cadence.
 - If the active location stream ends unexpectedly or reports an error, retry it automatically while the app is active; cancel retry timers when the app pauses or is disposed.
-- The compass heading tape scrolls beneath a fixed centre marker for the current COG. Keep the existing large centre triangle as the destination pointer.
-- Preserve the existing screen design exactly: do not change colours, opacity/transparency, fonts, sizes, spacing, dimensions, or existing component placement except for the space strictly needed to add the requested heading tape.
+- Do not add a horizontal heading tape. The compass rose itself rotates from GPS COG; the existing large centre triangle remains the destination pointer.
+- Preserve the existing screen design exactly: do not change colours, opacity/transparency, fonts, sizes, spacing, dimensions, or existing component placement. Do not add a horizontal heading tape.
 - Distance and ETA must refer to the currently selected destination. A start point is not automatically a destination.
 - ETA/TTG requires a valid destination and a defensible speed estimate. At zero speed or invalid speed, show an unavailable state rather than a misleading time.
 - Do not infer satellite count, fix quality, altitude, depth, or sensor availability from data that is not actually supplied.
