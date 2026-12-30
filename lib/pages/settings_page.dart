@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/app_settings.dart';
+import '../utils/app_text.dart';
 import '../services/app_settings_service.dart';
 import '../utils/coordinate_formatter.dart';
 import '../utils/distance_formatter.dart';
@@ -17,38 +18,38 @@ class SettingsPage extends StatelessWidget {
   static const Color _backgroundColor = Color(0xFFF2F2F2);
   static const Color _textColor = Color(0xFF2F3A44);
 
-  String _distanceLabel(DistanceUnit unit) {
+  String _distanceLabel(BuildContext context, DistanceUnit unit) {
     switch (unit) {
       case DistanceUnit.kilometres:
-        return 'كيلومتر (km)';
+        return AppText.of(context, 'كيلومتر (km)');
       case DistanceUnit.nautical:
-        return 'ميل بحري (NM)';
+        return AppText.of(context, 'ميل بحري (NM)');
       case DistanceUnit.internationalMiles:
-        return 'ميل دولي (mi)';
+        return AppText.of(context, 'ميل دولي (mi)');
     }
   }
 
-  String _coordinateLabel(CoordinateFormat format) {
+  String _coordinateLabel(BuildContext context, CoordinateFormat format) {
     switch (format) {
       case CoordinateFormat.decimalDegrees:
-        return 'درجات عشرية  (DD.DDDDD°)';
+        return AppText.of(context, 'درجات عشرية  (DD.DDDDD°)');
       case CoordinateFormat.degreesDecimalMinutes:
-        return 'درجات ودقائق عشرية  (DD° MM.MMM′)';
+        return AppText.of(context, 'درجات ودقائق عشرية  (DD° MM.MMM′)');
       case CoordinateFormat.degreesMinutesSeconds:
-        return 'درجات ودقائق وثوانٍ  (DD° MM′ SS.S″)';
+        return AppText.of(context, 'درجات ودقائق وثوانٍ  (DD° MM′ SS.S″)');
     }
   }
 
-  String _brightnessLabel(BrightnessMode mode) {
+  String _brightnessLabel(BuildContext context, BrightnessMode mode) {
     switch (mode) {
       case BrightnessMode.system:
-        return 'حسب الهاتف';
+        return AppText.of(context, 'حسب الهاتف');
       case BrightnessMode.daylight:
-        return 'نهاري — أقصى سطوع';
+        return AppText.of(context, 'نهاري — أقصى سطوع');
       case BrightnessMode.standard:
-        return 'عادي';
+        return AppText.of(context, 'عادي');
       case BrightnessMode.night:
-        return 'ليلي';
+        return AppText.of(context, 'ليلي');
     }
   }
 
@@ -284,16 +285,29 @@ class SettingsPage extends StatelessWidget {
                 ),
                 _settingTile(
                   icon: Icons.language,
-                  title: 'اللغة والأرقام',
-                  value: 'العربية  •  123456789',
-                  description: 'واجهة عربية مع أرقام غربية ثابتة',
-                  onTap: null,
+                  title: AppText.of(context, 'اللغة والأرقام'),
+                  value: settings.language == AppLanguage.arabic
+                      ? AppText.of(context, 'العربية  •  123456789')
+                      : AppText.of(context, 'الإنجليزية  •  123456789'),
+                  description: AppText.of(context, 'واجهة عربية مع أرقام غربية ثابتة'),
+                  onTap: () async {
+                    final value = await _choose<AppLanguage>(
+                      context: context,
+                      title: AppText.of(context, 'اختر اللغة'),
+                      selected: settings.language,
+                      options: AppLanguage.values,
+                      labelOf: (language) => language == AppLanguage.arabic
+                          ? AppText.of(context, 'العربية')
+                          : AppText.of(context, 'الإنجليزية'),
+                    );
+                    if (value != null) await controller.setLanguage(value);
+                  },
                 ),
                 const SizedBox(height: 10),
                 _settingTile(
                   icon: Icons.straighten,
                   title: 'وحدات المسافة',
-                  value: _distanceLabel(settings.distanceUnit),
+                  value: _distanceLabel(context, settings.distanceUnit),
                   description:
                       'أقل من 1 كم بالمتر؛ والمسافات الأطول بالوحدة المختارة',
                   onTap: () async {
@@ -302,7 +316,7 @@ class SettingsPage extends StatelessWidget {
                       title: 'وحدة المسافة الطويلة',
                       selected: settings.distanceUnit,
                       options: DistanceUnit.values,
-                      labelOf: _distanceLabel,
+                      labelOf: (value) => _distanceLabel(context, value),
                     );
                     if (value != null) await controller.setDistanceUnit(value);
                   },
@@ -311,7 +325,7 @@ class SettingsPage extends StatelessWidget {
                 _settingTile(
                   icon: Icons.my_location,
                   title: 'تنسيق الإحداثيات',
-                  value: _coordinateLabel(settings.coordinateFormat),
+                  value: _coordinateLabel(context, settings.coordinateFormat),
                   description: 'تنسيق العرض فقط؛ لا يغيّر الإحداثيات المحفوظة',
                   onTap: () async {
                     final value = await _choose<CoordinateFormat>(
@@ -319,7 +333,7 @@ class SettingsPage extends StatelessWidget {
                       title: 'تنسيق الإحداثيات',
                       selected: settings.coordinateFormat,
                       options: CoordinateFormat.values,
-                      labelOf: _coordinateLabel,
+                      labelOf: (value) => _coordinateLabel(context, value),
                     );
                     if (value != null) {
                       await controller.setCoordinateFormat(value);
@@ -341,7 +355,7 @@ class SettingsPage extends StatelessWidget {
                 _settingTile(
                   icon: Icons.wb_sunny_outlined,
                   title: 'سطوع الشاشة',
-                  value: _brightnessLabel(settings.brightnessMode),
+                  value: _brightnessLabel(context, settings.brightnessMode),
                   description: 'سطوع خاص بالتطبيق لتحسين الرؤية نهاراً',
                   onTap: () async {
                     final value = await _choose<BrightnessMode>(
@@ -349,7 +363,7 @@ class SettingsPage extends StatelessWidget {
                       title: 'وضع السطوع',
                       selected: settings.brightnessMode,
                       options: BrightnessMode.values,
-                      labelOf: _brightnessLabel,
+                      labelOf: (value) => _brightnessLabel(context, value),
                     );
                     if (value != null) {
                       await controller.setBrightnessMode(value);
