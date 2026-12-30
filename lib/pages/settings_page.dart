@@ -228,11 +228,11 @@ class SettingsPage extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text(AppText.of(context, 'إلغاء')),
+            child: Text(AppText.of(context, 'إلغاء')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text(AppText.of(context, 'إعادة ضبط')),
+            child: Text(AppText.of(context, 'إعادة ضبط')),
           ),
         ],
       ),
@@ -242,7 +242,7 @@ class SettingsPage extends StatelessWidget {
     await controller.reset();
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text(AppText.of(context, 'تمت إعادة ضبط الإعدادات'))),
+      SnackBar(content: Text(AppText.of(context, 'تمت إعادة ضبط الإعدادات'))),
     );
   }
 
