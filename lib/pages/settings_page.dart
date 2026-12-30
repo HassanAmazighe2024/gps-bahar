@@ -286,6 +286,7 @@ class SettingsPage extends StatelessWidget {
                 ),
                 _settingTile(
                   context: context,
+                  context: context,
                   icon: Icons.language,
                   title: AppText.of(context, 'اللغة والأرقام'),
                   value: settings.language == AppLanguage.arabic
@@ -307,6 +308,7 @@ class SettingsPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 _settingTile(
+                  context: context,
                   icon: Icons.straighten,
                   title: AppText.of(context, 'وحدات المسافة'),
                   value: _distanceLabel(context, settings.distanceUnit),
@@ -325,6 +327,7 @@ class SettingsPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 _settingTile(
+                  context: context,
                   icon: Icons.my_location,
                   title: AppText.of(context, 'تنسيق الإحداثيات'),
                   value: _coordinateLabel(context, settings.coordinateFormat),
@@ -355,6 +358,7 @@ class SettingsPage extends StatelessWidget {
                   ),
                 ),
                 _settingTile(
+                  context: context,
                   icon: Icons.wb_sunny_outlined,
                   title: AppText.of(context, 'سطوع الشاشة'),
                   value: _brightnessLabel(context, settings.brightnessMode),
@@ -385,6 +389,7 @@ class SettingsPage extends StatelessWidget {
                   ),
                 ),
                 _settingTile(
+                  context: context,
                   icon: Icons.volume_up_outlined,
                   title: AppText.of(context, 'الصوت'),
                   value: AppText.of(context, 'غير مفعّل حالياً'),
@@ -393,6 +398,7 @@ class SettingsPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 _settingTile(
+                  context: context,
                   icon: Icons.restart_alt,
                   title: AppText.of(context, 'إعادة ضبط'),
                   value: AppText.of(context, 'إرجاع الإعدادات الافتراضية'),
