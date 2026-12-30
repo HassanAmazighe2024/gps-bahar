@@ -35,7 +35,7 @@ class AppText {
     'لا توجد تنبيهات صوتية فعّالة في التطبيق حتى الآن': 'Sound alerts are not available in the app yet.',
     'إرجاع الإعدادات الافتراضية': 'Restore default settings',
     'لا يحذف المواقع أو البيانات المحفوظة': 'Saved locations and data will not be deleted.',
-    'ستعود الوحدات وتنسيق الإحداثيات والسطوع إلى الإعدادات الافتراضية. لن تُحذف المواقع المحفوظة.': 'Units, coordinate format and brightness will return to their defaults. Saved locations will not be deleted.',
+    'ستعود اللغة ووحدات المسافة وتنسيق الإحداثيات والسطوع ونمط البوصلة والخانات الأربع إلى الإعدادات الافتراضية. لن تُحذف المواقع المحفوظة.': 'Language, distance units, coordinate format, brightness, compass style and the four compass fields will return to their defaults. Saved locations will not be deleted.',
     'إلغاء': 'Cancel',
     'إعادة ضبط': 'Reset',
     'تمت إعادة ضبط الإعدادات': 'Settings have been reset.',

@@ -224,7 +224,7 @@ class SettingsPage extends StatelessWidget {
         surfaceTintColor: Colors.white,
         title: Text(AppText.of(context, 'إعادة الضبط')),
         content: Text(
-          AppText.of(context, 'ستعود الوحدات وتنسيق الإحداثيات والسطوع إلى الإعدادات الافتراضية. لن تُحذف المواقع المحفوظة.'),
+          AppText.of(context, 'ستعود اللغة ووحدات المسافة وتنسيق الإحداثيات والسطوع ونمط البوصلة والخانات الأربع إلى الإعدادات الافتراضية. لن تُحذف المواقع المحفوظة.'),
         ),
         actions: [
           TextButton(
