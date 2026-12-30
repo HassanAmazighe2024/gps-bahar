@@ -273,8 +273,8 @@ class SettingsPage extends StatelessWidget {
             body: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                const Padding(
-                  padding: EdgeInsets.only(right: 4, bottom: 9),
+                Padding(
+                  padding: const EdgeInsets.only(right: 4, bottom: 9),
                   child: Text(
                     AppText.of(context, 'العرض والتنسيق'),
                     style: TextStyle(
@@ -285,7 +285,6 @@ class SettingsPage extends StatelessWidget {
                   ),
                 ),
                 _settingTile(
-                  context: context,
                   context: context,
                   icon: Icons.language,
                   title: AppText.of(context, 'اللغة والأرقام'),
