@@ -274,7 +274,7 @@ class _MapPageState extends State<MapPage> {
                                 children: [
                                   TileLayer(
                                     urlTemplate:
-                                        'https://openstreetmap.org{z}/{x}/{y}.png',
+                                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                                     userAgentPackageName:
                                         'com.bahar.gps.gps_bahar',
                                   ),
