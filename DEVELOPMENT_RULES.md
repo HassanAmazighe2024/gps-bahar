@@ -23,6 +23,17 @@ Never assume an old commit, screenshot, generated build, or history entry descri
 - Keep changes small enough that their purpose can be explained and reviewed.
 - If a requested change has a necessary side effect, explain it and keep it limited to that side effect.
 
+
+### Visual identity and multilingual directionality
+
+- Preserve the existing visual identity unless the owner explicitly requests a design change: colors/theme, fonts and weights, text sizes, component dimensions, padding, margins, spacing, borders, corner radii, shadows, alignment, placement, icon styling, navigation, and interaction patterns must remain unchanged.
+- Localization and RTL corrections must not become redesigns. Make only the smallest necessary directionality change.
+- Treat text direction and control/layout direction as separate properties. Arabic labels and prose are RTL; technical values, coordinates, numeric readings, units, and identifiers are LTR where appropriate.
+- Keep control rows, button groups, and navigation/control sequences LTR in their established order even when Arabic is selected. Scope Directionality to individual text or component regions; never force a blanket app-wide LTR/RTL direction.
+- Keep Western digits 0–9 in Arabic, French, and English. Do not switch to Arabic-Indic digits unless explicitly requested by the owner.
+- A directionality change must not alter control order, labels, dimensions, spacing, colors, or behavior. Add focused widget tests for Arabic text direction and LTR control order when affected.
+- Never invent GPS coordinates, satellite counts, accuracy, fix state, heading, speed, or other sensor data. Display an unavailable placeholder when a real valid reading is not available.
+
 ## 3. Flutter and Dart code quality
 
 - Follow the existing Dart style and the Flutter/Dart versions used by the repository.
