@@ -768,7 +768,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                           ),
                                         );
                                       },
-                                      child: const Text(
+                                      child: Text(
                                         AppText.of(context, 'الذهاب إلى'),
                                         textDirection: TextDirection.rtl,
                                         style: TextStyle(
