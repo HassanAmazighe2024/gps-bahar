@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
 /// Encapsulates the Geolocator platform API used by GPS Bahar.
@@ -20,12 +21,25 @@ class GpsService {
   }
 
   Stream<Position> getPositionStream() {
-    return Geolocator.getPositionStream(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.best,
-        distanceFilter: 5,
-      ),
-    );
+    final LocationSettings settings = switch (defaultTargetPlatform) {
+      TargetPlatform.android => AndroidSettings(
+          accuracy: LocationAccuracy.best,
+          distanceFilter: 0,
+          intervalDuration: const Duration(seconds: 1),
+          forceLocationManager: false,
+        ),
+      TargetPlatform.iOS => AppleSettings(
+          accuracy: LocationAccuracy.best,
+          distanceFilter: 0,
+          activityType: ActivityType.fitness,
+          pauseLocationUpdatesAutomatically: false,
+        ),
+      _ => const LocationSettings(
+          accuracy: LocationAccuracy.best,
+          distanceFilter: 0,
+        ),
+    };
+    return Geolocator.getPositionStream(locationSettings: settings);
   }
 
   Future<bool> openAppSettings() {
