@@ -13,7 +13,6 @@ import 'pages/general_page.dart';
 import 'pages/locations_page.dart';
 import 'pages/map_page.dart';
 import 'services/app_settings_service.dart';
-import 'services/compass_service.dart';
 import 'services/gps_service.dart';
 import 'services/points_service.dart';
 import 'utils/app_text.dart';
@@ -112,14 +111,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   AppSettingsController get _settingsController => widget.settingsController;
   final GpsService _gpsService = const GpsService();
   final PointsService _pointsService = const PointsService();
-  final CompassService _compassService = CompassService();
   StreamSubscription<Position>? _positionSubscription;
-  StreamSubscription<CompassReading>? _compassSubscription;
-  Future<void> _compassStopFuture = Future<void>.value();
-  bool _compassStarting = false;
-  int _compassLifecycleGeneration = 0;
-  bool _compassTrueNorthAvailable = false;
-  double? _deviceHeading;
   double? _targetBearing;
   bool _gpsStarting = false;
   bool _appIsActive = true;
@@ -135,6 +127,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   double distanceToDestination = 0;
   bool _showCompass = true;
   Timer? _arrivalTimeRefreshTimer;
+  Timer? _gpsRetryTimer;
 
   final List<String> _fields = ['السرعة', 'المسافة', 'الموقع', 'وقت الوصول'];
   @override
@@ -155,7 +148,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       },
     );
     _startGps();
-    _startCompassSensor();
   }
 
   void _onSettingsChanged() {
@@ -170,126 +162,39 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (_positionSubscription == null) {
         unawaited(_startGps());
       }
-      if (_showCompass && _compassSubscription == null) {
-        unawaited(_startCompassSensor());
-      }
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       _appIsActive = false;
       unawaited(_stopGps());
-      unawaited(_stopCompassSensor());
     }
   }
 
   Future<void> _stopGps() async {
     _gpsLifecycleGeneration++;
+    _gpsRetryTimer?.cancel();
+    _gpsRetryTimer = null;
     _gpsStarting = false;
     final subscription = _positionSubscription;
     _positionSubscription = null;
     await subscription?.cancel();
   }
 
-  Future<void> _stopCompassSensor() async {
-    _compassLifecycleGeneration++;
-    _compassStarting = false;
-    final subscription = _compassSubscription;
-    _compassSubscription = null;
-    final previousStop = _compassStopFuture;
-    final cancellation = subscription?.cancel() ?? Future<void>.value();
-    _compassStopFuture = () async {
-      await previousStop;
-      await cancellation;
-    }();
-    await _compassStopFuture;
-    if (mounted) {
-      setState(() {
-        _deviceHeading = null;
-        _compassTrueNorthAvailable = false;
-      });
-    }
-  }
-
-  bool _isCompassStartCurrent(int generation) {
-    return mounted &&
-        _appIsActive &&
-        _showCompass &&
-        generation == _compassLifecycleGeneration;
-  }
-
-  Future<void> _startCompassSensor() async {
-    if (!mounted ||
-        !_appIsActive ||
-        !_showCompass ||
-        _compassStarting ||
-        _compassSubscription != null) {
-      return;
-    }
-    _compassStarting = true;
-    final generation = _compassLifecycleGeneration;
-    try {
-      await _compassStopFuture;
-      if (!_isCompassStartCurrent(generation)) return;
-      final available = await _compassService.isAvailable();
-      if (!_isCompassStartCurrent(generation)) return;
-      if (!available) {
-        setState(() {
-          _deviceHeading = null;
-          _compassTrueNorthAvailable = false;
-        });
-        return;
-      }
-
-      _compassSubscription = _compassService.getHeadingStream().listen(
-        (reading) {
-          if (!_isCompassStartCurrent(generation)) return;
-          setState(() {
-            _deviceHeading = reading.heading;
-            _compassTrueNorthAvailable = reading.isTrueNorth;
-          });
-        },
-        onError: (Object error, StackTrace stackTrace) {
-          debugPrint('Compass sensor stream error: $error');
-          debugPrintStack(stackTrace: stackTrace);
-          if (!_isCompassStartCurrent(generation)) return;
-          _compassSubscription = null;
-          setState(() {
-            _deviceHeading = null;
-            _compassTrueNorthAvailable = false;
-          });
-        },
-        onDone: () {
-          if (!_isCompassStartCurrent(generation)) return;
-          _compassSubscription = null;
-          setState(() {
-            _deviceHeading = null;
-            _compassTrueNorthAvailable = false;
-          });
-        },
-        cancelOnError: true,
-      );
-    } catch (error, stackTrace) {
-      debugPrint('Unable to start compass sensor: $error');
-      debugPrintStack(stackTrace: stackTrace);
-      if (_isCompassStartCurrent(generation)) {
-        setState(() {
-          _deviceHeading = null;
-          _compassTrueNorthAvailable = false;
-        });
-      }
-    } finally {
-      if (generation == _compassLifecycleGeneration) {
-        _compassStarting = false;
-      } else if (mounted &&
-          _appIsActive &&
-          _showCompass &&
-          _compassSubscription == null) {
-        unawaited(_startCompassSensor());
-      }
-    }
-  }
-
   bool _isGpsStartCurrent(int generation) {
     return mounted && _appIsActive && generation == _gpsLifecycleGeneration;
+  }
+
+  void _scheduleGpsRetry() {
+    _gpsRetryTimer?.cancel();
+    if (!mounted || !_appIsActive) return;
+    _gpsRetryTimer = Timer(const Duration(seconds: 3), () {
+      _gpsRetryTimer = null;
+      if (mounted &&
+          _appIsActive &&
+          !_gpsStarting &&
+          _positionSubscription == null) {
+        unawaited(_startGps());
+      }
+    });
   }
 
   Future<void> _startGps() async {
@@ -343,11 +248,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               p.longitude > 180) {
             return;
           }
-          _compassService.setLocation(
-            latitude: p.latitude,
-            longitude: p.longitude,
-            altitudeMeters: p.altitude.isFinite ? p.altitude : 0,
-          );
           final nextPosition = LatLng(p.latitude, p.longitude);
           _currentPositionNotifier.value = nextPosition;
           final nextTargetBearing = _calculateTargetBearing(
@@ -359,8 +259,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             currentPos = nextPosition;
             _gpsStatus = 'GPS متصل';
             speed = p.speed.isFinite && p.speed > 0 ? p.speed * 3.6 : 0;
-            if (p.heading.isFinite && p.heading >= 0) {
-              heading = p.heading % 360;
+            // COG is valid only while moving; keep the last valid GPS course
+            // during stops or brief GPS heading dropouts. Never use phone sensors.
+            if (p.speed.isFinite &&
+                p.speed >= 0.5 &&
+                p.heading.isFinite &&
+                p.heading >= 0 &&
+                p.heading < 360) {
+              heading = p.heading;
             }
             _targetBearing = nextTargetBearing;
             if (destinationPos != null) {
@@ -379,17 +285,19 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           if (!_isGpsStartCurrent(generation)) return;
           _positionSubscription = null;
           if (mounted) {
-            setState(() => _gpsStatus = 'خطأ في استقبال GPS');
+            setState(() => _gpsStatus = 'خطأ في استقبال GPS؛ جارٍ إعادة الاتصال');
           }
+          _scheduleGpsRetry();
         },
         onDone: () {
           if (!_isGpsStartCurrent(generation)) return;
           _positionSubscription = null;
           if (mounted && _appIsActive) {
             setState(
-              () => _gpsStatus = 'انقطع تدفق GPS؛ اضغط لإعادة المحاولة',
+              () => _gpsStatus = 'انقطع تدفق GPS؛ جارٍ إعادة الاتصال',
             );
           }
+          _scheduleGpsRetry();
         },
       );
     } catch (error, stackTrace) {
@@ -430,12 +338,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _arrivalTimeRefreshTimer?.cancel();
+    _gpsRetryTimer?.cancel();
     _settingsController.removeListener(_onSettingsChanged);
     _positionSubscription?.cancel();
     _positionSubscription = null;
-    _compassSubscription?.cancel();
-    _compassSubscription = null;
-    unawaited(_compassService.dispose());
     mapController.dispose();
     _currentPositionNotifier.dispose();
     super.dispose();
@@ -444,13 +350,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void _openMap() {
     if (!mounted) return;
     setState(() => _showCompass = false);
-    unawaited(_stopCompassSensor());
   }
 
   void _openCompass() {
     if (!mounted) return;
     setState(() => _showCompass = true);
-    unawaited(_startCompassSensor());
   }
 
   double? _calculateTargetBearing({
@@ -1069,7 +973,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   void _openGeneralPage() {
-    unawaited(_stopCompassSensor());
     Navigator.of(context)
         .push(
           MaterialPageRoute<void>(
@@ -1081,11 +984,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ),
           ),
         )
-        .then((_) {
-          if (mounted && _appIsActive && _showCompass) {
-            unawaited(_startCompassSensor());
-          }
-        });
+        .then((_) {});
   }
 
   Future<void> _openLocationsPage() async {
@@ -1107,9 +1006,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Widget _buildCompassBody() {
     return CompassPage(
-      heading: 0,
-      deviceHeading: _deviceHeading,
-      targetBearing: _compassTrueNorthAvailable ? _targetBearing : null,
+      heading: heading,
+      targetBearing: _targetBearing,
       currentLatitude: currentPos?.latitude,
       currentLongitude: currentPos?.longitude,
       gpsStatus: _gpsStatus,

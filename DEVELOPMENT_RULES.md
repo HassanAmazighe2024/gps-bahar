@@ -55,8 +55,13 @@ Supported languages are Arabic and English only; Arabic is the primary/default l
 - Treat latitude/longitude as coordinates, not arbitrary numbers. Validate legal ranges.
 - Geolocator speed is supplied in metres per second. Convert explicitly before presenting it in km/h or knots.
 - One knot is one nautical mile per hour. Use explicit conversions; do not mix km, m, nm, km/h, and kn.
-- GPS `Position.heading` represents course information from movement (COG), not necessarily the bow direction (HDG).
-- Do not show heading as valid when the source is missing, stale, or invalid.
+- GPS Position.heading is the sole approved source for the compass course (COG); it is not the bow direction (HDG).
+- Do not use the phone magnetometer, gyroscope, or true_compass as a heading fallback.
+- Keep the last valid COG displayed during stationary periods and brief GPS dropouts; update it when a new valid moving-course reading arrives. Never fabricate a new heading.
+- Request frequent location updates with the smallest practical movement filter; on Android use a one-second interval where supported. The device/provider still controls the actual delivered cadence.
+- If the active location stream ends unexpectedly or reports an error, retry it automatically while the app is active; cancel retry timers when the app pauses or is disposed.
+- The compass heading tape scrolls beneath a fixed centre marker for the current COG. Keep the existing large centre triangle as the destination pointer.
+- Preserve the existing screen design exactly: do not change colours, opacity/transparency, fonts, sizes, spacing, dimensions, or existing component placement except for the space strictly needed to add the requested heading tape.
 - Distance and ETA must refer to the currently selected destination. A start point is not automatically a destination.
 - ETA/TTG requires a valid destination and a defensible speed estimate. At zero speed or invalid speed, show an unavailable state rather than a misleading time.
 - Do not infer satellite count, fix quality, altitude, depth, or sensor availability from data that is not actually supplied.
