@@ -401,9 +401,12 @@ class _CompassPageState extends State<CompassPage>
   Widget _dataBox(int index) {
     final field = widget.fields[index];
     final bearing = widget.targetBearing;
-    final bearingAngle = bearing != null && bearing.isFinite
-        ? bearing * math.pi / 180
-        : 0.0;
+    final bearingAngle =
+        bearing != null && bearing.isFinite && widget.heading.isFinite
+            ? (((bearing - widget.heading + 540) % 360) - 180) *
+                math.pi /
+                180
+            : 0.0;
 
     return Expanded(
       child: GestureDetector(
