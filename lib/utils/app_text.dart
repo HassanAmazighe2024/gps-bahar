@@ -112,8 +112,6 @@ class AppText {
     'واجهة GPS Bahar تدعم العربية والإنجليزية. يمكن اختيار اللغة من الإعدادات.': 'GPS Bahar supports Arabic and English. Choose the interface language in Settings.',
     'يمكن ضبط سطوع نافذة التطبيق من إعدادات GPS Bahar دون تغيير سطوع نظام الهاتف.': 'Adjust the app window brightness in GPS Bahar without changing system brightness.',
     'اللغة': 'Language',
-    'لغة الواجهة الحالية هي العربية.': 'The current interface language is Arabic.',
-    'واجهة GPS Bahar تعمل حالياً بالعربية. اختيار الفرنسية والإنجليزية لم يُربط بعد بإعدادات التطبيق.': 'GPS Bahar supports Arabic and English. Choose the interface language in Settings.',
     'قيد التطوير': 'In development',
     'الوحدات': 'Units',
     'السرعة بالعقدة والمسافة بالميل البحري.': 'Speed is displayed in knots and distance in nautical miles.',
@@ -161,6 +159,10 @@ class AppText {
     'خط العرض': 'Latitude',
     'خط الطول': 'Longitude',
     'الارتفاع': 'Altitude',
+    'اختر العربية أو الإنجليزية من الإعدادات.': 'Choose Arabic or English in Settings.',
+    'وحدات العرض قابلة للاختيار من الإعدادات.': 'Display units can be selected in Settings.',
+    'تُعرض السرعة بالعقدة (kn)، ويمكن اختيار وحدة المسافة بين km أو NM أو mi.': 'Speed is displayed in knots (kn). Choose distance in km, NM or mi.',
+    'سطوع نافذة التطبيق قابل للضبط.': 'App window brightness is adjustable.',
   };
 
   static String of(BuildContext context, String arabic) {
