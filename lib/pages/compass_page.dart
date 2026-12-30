@@ -332,7 +332,7 @@ class _CompassPageState extends State<CompassPage>
                   textDirection: TextDirection.ltr,
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
-                      maxHeight: MediaQuery.of(sheetContext).size.height * 0.55,
+                      maxHeight: MediaQuery.of(sheetContext).size.height * 0.4,
                     ),
                     child: GridView.builder(
                       shrinkWrap: true,
