@@ -10,7 +10,6 @@ class CompassPage extends StatefulWidget {
   const CompassPage({
     super.key,
     required this.heading,
-    this.deviceHeading,
     this.targetBearing,
     required this.currentLatitude,
     required this.currentLongitude,
@@ -27,7 +26,6 @@ class CompassPage extends StatefulWidget {
   });
 
   final double heading;
-  final double? deviceHeading;
   final double? targetBearing;
   final double? currentLatitude;
   final double? currentLongitude;
@@ -78,7 +76,7 @@ class _CompassPageState extends State<CompassPage>
   @override
   void initState() {
     super.initState();
-    _targetHeading = _normalise(widget.deviceHeading ?? widget.heading);
+    _targetHeading = _normalise(widget.heading);
     _displayHeading = _targetHeading;
     _targetBearing =
         widget.targetBearing == null ? null : _normalise(widget.targetBearing!);
@@ -91,7 +89,7 @@ class _CompassPageState extends State<CompassPage>
   void didUpdateWidget(covariant CompassPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     var shouldAnimate = false;
-    final nextHeading = _normalise(widget.deviceHeading ?? widget.heading);
+    final nextHeading = _normalise(widget.heading);
     if (_shortestAngle(_targetHeading, nextHeading).abs() > 0.001) {
       _targetHeading = nextHeading;
       shouldAnimate = true;
@@ -144,7 +142,7 @@ class _CompassPageState extends State<CompassPage>
 
     setState(() {
       if (headingDelta.abs() > _settleThreshold) {
-        final next = (_displayHeading + headingDelta * 0.22) % 360;
+        final next = (_displayHeading + headingDelta * 0.32) % 360;
         _displayHeading = next < 0 ? next + 360 : next;
       }
       if (_targetBearing != null && targetDelta.abs() > _settleThreshold) {
@@ -426,22 +424,39 @@ class _CompassPageState extends State<CompassPage>
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: Colors.grey.shade300),
                       ),
-                      child: Center(
-                        child: LayoutBuilder(builder: (context, constraints) {
-                          final side = math.min(constraints.maxWidth,
-                              constraints.maxHeight).toDouble();
-                          return SizedBox(
-                            width: side, height: side,
-                            child: RepaintBoundary(child: CustomPaint(
-                              painter: CompassPainter(
-                                heading: _displayHeading,
-                                targetBearing: _targetBearing == null
-                                    ? null
-                                    : _displayTargetBearing,
+                      child: Column(
+                        children: [
+                          SizedBox(
+                            height: 54,
+                            width: double.infinity,
+                            child: RepaintBoundary(
+                              child: CustomPaint(
+                                painter: HeadingTapePainter(
+                                  heading: _displayHeading,
+                                ),
                               ),
-                            )),
-                          );
-                        }),
+                            ),
+                          ),
+                          Expanded(
+                            child: Center(
+                              child: LayoutBuilder(builder: (context, constraints) {
+                                final side = math.min(constraints.maxWidth,
+                                    constraints.maxHeight).toDouble();
+                                return SizedBox(
+                                  width: side, height: side,
+                                  child: RepaintBoundary(child: CustomPaint(
+                                    painter: CompassPainter(
+                                      heading: _displayHeading,
+                                      targetBearing: _targetBearing == null
+                                          ? null
+                                          : _displayTargetBearing,
+                                    ),
+                                  )),
+                                );
+                              }),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -475,6 +490,89 @@ class _CompassPageState extends State<CompassPage>
       ),
     ),
   );
+}
+
+class HeadingTapePainter extends CustomPainter {
+  const HeadingTapePainter({required this.heading});
+
+  final double heading;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.width < 80 || size.height < 30) return;
+
+    final current = heading.isFinite ? heading % 360 : 0.0;
+    final centerX = size.width / 2;
+    final baseline = size.height - 8;
+    final tickPaint = Paint()
+      ..color = Colors.grey.shade700
+      ..strokeWidth = 1;
+    final markerPaint = Paint()
+      ..color = const Color(0xFF2F3A44)
+      ..style = PaintingStyle.fill;
+
+    // The tape scrolls beneath a fixed centre marker for the latest GPS COG.
+    for (var offset = -90; offset <= 90; offset += 10) {
+      final x = centerX + (offset / 90) * (size.width / 2 - 12);
+      final bearing = (current + offset + 360) % 360;
+      final rounded = bearing.round() % 360;
+      final isCardinal = rounded % 90 == 0;
+      final isIntercardinal = rounded % 45 == 0;
+      final tickHeight = isCardinal ? 17.0 : (isIntercardinal ? 13.0 : 7.0);
+      canvas.drawLine(Offset(x, baseline - tickHeight), Offset(x, baseline), tickPaint);
+
+      if (isIntercardinal) {
+        final label = switch (rounded) {
+          0 => 'N',
+          45 => 'NE',
+          90 => 'E',
+          135 => 'SE',
+          180 => 'S',
+          225 => 'SW',
+          270 => 'W',
+          315 => 'NW',
+          _ => '',
+        };
+        _drawLabel(canvas, label, Offset(x, 10), 10);
+      } else if (rounded % 30 == 0) {
+        _drawLabel(canvas, '$rounded°', Offset(x, 10), 9);
+      }
+    }
+
+    final marker = Path()
+      ..moveTo(centerX - 6, 0)
+      ..lineTo(centerX + 6, 0)
+      ..lineTo(centerX, 9)
+      ..close();
+    canvas.drawPath(marker, markerPaint);
+    canvas.drawLine(
+      Offset(centerX, 9),
+      Offset(centerX, baseline),
+      Paint()
+        ..color = const Color(0xFF2F3A44)
+        ..strokeWidth = 1.4,
+    );
+  }
+
+  void _drawLabel(Canvas canvas, String value, Offset center, double fontSize) {
+    if (value.isEmpty) return;
+    final painter = TextPainter(
+      text: TextSpan(
+        text: value,
+        style: TextStyle(
+          color: Colors.black87,
+          fontSize: fontSize,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    painter.paint(canvas, Offset(center.dx - painter.width / 2, center.dy));
+  }
+
+  @override
+  bool shouldRepaint(covariant HeadingTapePainter oldDelegate) =>
+      oldDelegate.heading != heading;
 }
 
 class CompassPainter extends CustomPainter {
