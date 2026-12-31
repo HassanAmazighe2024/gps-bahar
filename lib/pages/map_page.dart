@@ -5,11 +5,13 @@ import 'package:flutter_map/flutter_map.dart';
 
 import '../utils/app_text.dart';
 import 'package:latlong2/latlong.dart' hide Path;
+import 'package:url_launcher/url_launcher.dart';
 
 import '../models/track.dart';
 import '../models/waypoint.dart';
 import '../utils/coordinate_formatter.dart';
 import '../utils/track_polyline_cache.dart';
+import '../services/map_tile_cache_service.dart';
 import '../widgets/map/map_perspective.dart';
 import '../widgets/map_markers/mark_icon.dart';
 import '../widgets/gps_bar.dart';
@@ -86,6 +88,9 @@ class MapPage extends StatefulWidget {
 }
 
 class _MapPageState extends State<MapPage> {
+  late final Future<TileProvider> _tileProviderFuture =
+      MapTileCacheService.tileProvider;
+
   Track? _cachedDisplayedTrack;
   List<Polyline> _cachedDisplayedTrackPolylines = const [];
   final TrackPolylineCache _activeTrackPolylineCache = TrackPolylineCache();
@@ -770,7 +775,16 @@ class _MapPageState extends State<MapPage> {
                           child: Stack(
                             children: [
                               MapPerspectiveSurface(
-                                child: FlutterMap(
+                                child: FutureBuilder<TileProvider>(
+                                  future: _tileProviderFuture,
+                                  builder: (context, snapshot) {
+                                    if (snapshot.connectionState !=
+                                            ConnectionState.done ||
+                                        !snapshot.hasData) {
+                                      return const SizedBox.expand();
+                                    }
+
+                                    return FlutterMap(
                                   mapController: widget.mapController,
                                   options: MapOptions(
                                     initialCenter:
@@ -787,6 +801,7 @@ class _MapPageState extends State<MapPage> {
                                       key: const ValueKey('baseMapTileLayer'),
                                       urlTemplate:
                                           'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                                      tileProvider: snapshot.data!,
                                       userAgentPackageName:
                                           'com.bahar.gps.gps_bahar',
                                     ),
@@ -813,6 +828,8 @@ class _MapPageState extends State<MapPage> {
                                       ),
                                     ),
                                   ],
+                                    );
+                                  },
                                 ),
                               ),
                               Positioned(
@@ -855,6 +872,44 @@ class _MapPageState extends State<MapPage> {
                                       Icons.my_location,
                                       size: 22,
                                       color: Color(0xFF2F3A44),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                top: 10,
+                                left: 60,
+                                right: 60,
+                                child: Center(
+                                  child: GestureDetector(
+                                    onTap: () => launchUrl(
+                                      Uri.parse(
+                                        'https://www.openstreetmap.org/copyright',
+                                      ),
+                                      mode: LaunchMode.externalApplication,
+                                    ),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withValues(
+                                          alpha: 0.92,
+                                        ),
+                                        borderRadius: BorderRadius.circular(5),
+                                        border: Border.all(
+                                          color: Colors.grey.shade300,
+                                        ),
+                                      ),
+                                      child: const Text(
+                                        '© OpenStreetMap contributors',
+                                        style: TextStyle(
+                                          fontSize: 9,
+                                          color: Color(0xFF2F3A44),
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
