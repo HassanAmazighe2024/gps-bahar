@@ -14,7 +14,7 @@ typedef TrackFileProvider = Future<File> Function();
 class TrackService extends ChangeNotifier {
   TrackService({
     TrackFileProvider? fileProvider,
-    VoidCallback? onLocalChanged,
+    Future<void> Function()? onLocalChanged,
   })  : _fileProvider = fileProvider ?? _defaultTrackFile,
         _onLocalChanged = onLocalChanged;
 
