@@ -71,7 +71,7 @@ jobs:
                   private const val TAG = "GpsBaharSatellites"
                   private const val DOWNLOADS_PERMISSION_REQUEST = 703
                   private const val DOWNLOADS_FOLDER_NAME = "GPS Bahar"
-                  private const val DOWNLOADS_MARKER_FILE = ".gps_bahar_folder"
+                  private const val DOWNLOADS_MARKER_FILE = "GPS Bahar backup.txt"
               }
           
               private var satelliteChannel: MethodChannel? = null
@@ -248,7 +248,7 @@ jobs:
                               DOWNLOADS_MARKER_FILE,
                               "text/plain",
                               relativePath,
-                              ByteArray(0),
+                              "GPS Bahar backup folder. Saved waypoints and completed tracks from GPS Bahar will appear here.".toByteArray(Charsets.UTF_8),
                           )
                       }
                       return
@@ -263,7 +263,7 @@ jobs:
                       throw IOException("Could not create Downloads/GPS Bahar")
                   }
                   val marker = File(folder, DOWNLOADS_MARKER_FILE)
-                  if (!marker.exists()) marker.writeBytes(ByteArray(0))
+                  if (!marker.exists()) marker.writeText("GPS Bahar backup folder. Saved waypoints and completed tracks from GPS Bahar will appear here.")
               }
 
               @Suppress("DEPRECATION")
