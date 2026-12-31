@@ -197,3 +197,28 @@ A localization task is not complete merely because locale files exist or the app
 - [ ] CI build/analyze/tests and real-device sign-in, account-add/switch, sync, offline, and sign-out checks pass before the feature is called complete.
 
 A Firebase package compiling successfully is not evidence that OAuth, account selection, Firestore rules, cross-device synchronization, or offline recovery works.
+
+## 13. Performance and maintainability workflow
+
+Before an optimization or structural cleanup:
+1. Read `PERFORMANCE_ROADMAP.md` and inspect the current implementation again; the roadmap is a dated audit baseline, not a substitute for source inspection.
+2. Identify the measured or code-proven bottleneck and the smallest safe change. Do not optimize based only on intuition.
+3. Record the intended item and acceptance checks in the roadmap before implementation when the work is not already listed.
+4. Keep GPS data flow and navigation state single-owned. A screen must not open a second location stream just to simplify rendering.
+5. Separate fast-changing values (position, course, accuracy, satellite count) from widgets that do not need those values. Prefer narrow rebuild boundaries over rebuilding a complete page.
+6. Reuse prepared map geometry and avoid recalculating saved-track polylines when only the live boat marker changes.
+7. For active track recording, avoid an O(n) full-list copy on every accepted GPS sample. Any data-structure change must preserve ordered samples, timestamps, accuracy filtering, crash recovery, and safe UI snapshots.
+8. Treat storage durability as a navigation-data requirement. If writes are batched, set a bounded flush interval and flush on app pause, recording stop, and disposal; test simulated interruption and restoration before accepting the change.
+9. For large active logs, prefer bounded/streaming reads over loading several copies of the entire file into memory.
+10. Tune GPS cadence or accuracy only after measuring real-device CPU/battery behavior. Never trade away useful location precision or track fidelity without explicit owner approval.
+11. Keep Firestore/cloud work asynchronous and incremental; local GPS, map, compass, waypoints, and recording must remain usable offline.
+12. Run focused tests, `flutter analyze`, the relevant full test suite, and the Android release build when appropriate. Profile the affected screen/track flow on a real Android device when claiming a performance improvement.
+
+### Mandatory roadmap update after every fix
+
+- Update `PERFORMANCE_ROADMAP.md` in the same pull request/commit as each completed optimization or organization item.
+- Record the item ID, status, date, summary, changed files, test/CI evidence, and real-device measurements (or explicitly write **not measured / pending**).
+- Use these status levels: **Proposed**, **In progress**, **Implemented**, **CI verified**, and **Real-device verified**. Do not skip levels or describe an unmeasured change as a measured speed/battery improvement.
+- A performance item is fully complete only when its stated acceptance checks pass. A CI pass is not a real-device performance test.
+- Update `CHANGELOG.md` for meaningful improvements. Update `ARCHITECTURE.md` only when the actual code structure/data flow changes; update `DEVELOPMENT_HISTORY.md` for important root causes, decisions, or verified findings.
+
