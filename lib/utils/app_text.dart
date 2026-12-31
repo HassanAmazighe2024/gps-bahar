@@ -217,6 +217,7 @@ class AppText {
     'تُعرض السرعة بالعقدة (kn)، ويمكن اختيار وحدة المسافة بين km أو NM أو mi.': 'Speed is displayed in knots (kn). Choose distance in km, NM or mi.',
     'حساب GPS Bahar': 'GPS Bahar account',
     'الحساب اختياري. يمكنك استعمال GPS Bahar وحفظ بياناتك على الهاتف دون تسجيل الدخول.': 'An account is optional. You can use GPS Bahar and keep your data on this phone without signing in.',
+    'لا يوجد بريد إلكتروني': 'No email address is available',
     'حساب Google مرتبط': 'Google account connected',
     'تُحفظ النقاط والمسارات المكتملة والإعدادات في هذا الحساب للمزامنة مع أجهزتك.': 'Saved waypoints, completed tracks and settings are synchronized with this account across your devices.',
     'تسجيل الدخول السحابي غير مهيأ في هذه النسخة. يلزم إعداد Firebase الخاص بالتطبيق أولاً. سيظل التطبيق يعمل محلياً كالمعتاد.': 'Cloud sign-in is not configured in this build. The app Firebase project must be configured first. GPS Bahar will continue to work locally as usual.',
