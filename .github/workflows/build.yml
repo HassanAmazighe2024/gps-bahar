@@ -301,12 +301,17 @@ jobs:
           root_gradle += """
 
           // GPS_BAHAR_ALL_ANDROID_MODULES_COMPILE_SDK
-          // Configure Android library modules when their plugin is applied.
-          // This avoids afterEvaluate ordering problems with Flutter's app dependency.
+          // Override plugin-level defaults after their build scripts configure Android,
+          // but before AGP creates variants and AAR metadata tasks.
           subprojects { subproject ->
               subproject.plugins.withId("com.android.library") {
-                  def androidExtension = subproject.extensions.findByName("android")
-                  if (androidExtension != null) {
+                  def androidComponents = subproject.extensions.findByName("androidComponents")
+                  if (androidComponents == null) {
+                      throw new GradleException(
+                          "Android Components extension not found in " + subproject.path
+                      )
+                  }
+                  androidComponents.finalizeDsl { androidExtension ->
                       androidExtension.compileSdk = 36
                   }
               }
