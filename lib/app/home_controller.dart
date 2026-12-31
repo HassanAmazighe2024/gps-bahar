@@ -114,7 +114,9 @@ class HomeController extends ChangeNotifier {
   }
 
   void _notifyChanged() {
-    if (!_disposed) notifyListeners();
+    if (_disposed) return;
+    _liveRevision.value++;
+    notifyListeners();
   }
 
   Future<void> _stopGps() async {
