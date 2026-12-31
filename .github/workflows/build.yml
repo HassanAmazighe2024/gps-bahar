@@ -253,6 +253,27 @@ jobs:
           if sdk_count != 1:
               raise SystemExit("Could not set generated app compileSdk to 36")
 
+          # Firebase Cloud Firestore 6.x declares Android minSdk 23.
+          # Keep the generated app's minimum aligned with this requirement.
+          app_gradle, min_sdk_count = re.subn(
+              r"minSdk\\s*=\\s*flutter\\.minSdkVersion",
+              "minSdk = 23",
+              app_gradle,
+              count=1,
+          )
+          if min_sdk_count == 0:
+              app_gradle, min_sdk_count = re.subn(
+                  r"minSdkVersion\\s+flutter\\.minSdkVersion",
+                  "minSdkVersion 23",
+                  app_gradle,
+                  count=1,
+              )
+          if min_sdk_count != 1:
+              raise SystemExit(
+                  "Could not set generated app minSdk to 23; "
+                  "the Flutter Android Gradle template may have changed"
+              )
+
           app_gradle, ndk_count = re.subn(
               r"ndkVersion\s*=\s*flutter\.ndkVersion",
               'ndkVersion = "27.0.12077973"',
