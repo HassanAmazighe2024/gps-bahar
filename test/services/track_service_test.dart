@@ -93,7 +93,7 @@ void main() {
     var syncNotifications = 0;
     final service = TrackService(
       fileProvider: () async => trackFile,
-      onLocalChanged: () => syncNotifications++,
+      onLocalChanged: () async { syncNotifications++; },
     );
 
     await service.startRecording(
