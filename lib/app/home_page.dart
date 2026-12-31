@@ -94,7 +94,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     widget.accountController.addListener(_onAccountSyncChanged);
     _lastAccountRestoreRevision = widget.accountController.restoreRevision;
     _trackService.addListener(_onTrackServiceChanged);
-    _homeController.addListener(_onHomeControllerChanged);
     _tracksReady = _loadTracks();
     _waypointsReady = _loadWaypoints();
     _arrivalTimeRefreshTimer = Timer.periodic(
@@ -109,10 +108,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       },
     );
     _homeController.start();
-  }
-
-  void _onHomeControllerChanged() {
-    if (mounted) setState(() {});
   }
 
   void _onSettingsChanged() {
@@ -185,7 +180,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _settingsController.removeListener(_onSettingsChanged);
     widget.accountController.removeListener(_onAccountSyncChanged);
     _trackService.removeListener(_onTrackServiceChanged);
-    _homeController.removeListener(_onHomeControllerChanged);
     _homeController.dispose();
     unawaited(_trackService.flush());
     _trackService.dispose();
@@ -1633,7 +1627,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Widget _buildPageBody() {
-    if (_showCompass) {
+    return ValueListenableBuilder<int>(
+      valueListenable: _homeController.liveRevision,
+      builder: (context, revision, child) {
+        if (_showCompass) {
       return GestureDetector(
         onHorizontalDragEnd: _handlePageSwipe,
         child: _buildCompassBody(),
@@ -1666,6 +1663,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           ),
         ),
       ],
+    );
+      },
     );
   }
 
