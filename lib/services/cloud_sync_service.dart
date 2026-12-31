@@ -39,7 +39,6 @@ class CloudSyncService {
 
   static const String _pointsFileName = 'gps_bahar_points.json';
   static const String _tracksFileName = 'gps_bahar_tracks.json';
-  static const String _activeTrackFileName = 'gps_bahar_tracks.json.active';
   static const String _settingsFileName = 'gps_bahar_settings.json';
   static const String _syncStateFileName = 'gps_bahar_sync_state.json';
   static const int _trackChunkSize = 300;
@@ -189,8 +188,10 @@ class CloudSyncService {
       ...remoteWaypointTombstones,
     };
     final mergedWaypoints = <String, Waypoint>{
-      ...remoteWaypoints,
-      ...localWaypointIds,
+      if (dirty['waypoints'] == true) ...remoteWaypoints,
+      if (dirty['waypoints'] == true) ...localWaypointIds,
+      if (dirty['waypoints'] != true) ...localWaypointIds,
+      if (dirty['waypoints'] != true) ...remoteWaypoints,
     }..removeWhere((id, _) => deletedWaypointIds.contains(id));
 
     final localTrackList = _mapList(localTracks['tracks'], 'tracks')
@@ -209,7 +210,6 @@ class CloudSyncService {
         remoteTrackTombstones.add(document.id);
         continue;
       }
-      if (localTrackIds.containsKey(document.id)) continue;
 
       final chunksSnapshot = await document.reference
           .collection('chunks')
@@ -246,8 +246,10 @@ class CloudSyncService {
       ...remoteTrackTombstones,
     };
     final mergedTracks = <String, Track>{
-      ...remoteTracks,
-      ...localTrackIds,
+      if (dirty['tracks'] == true) ...remoteTracks,
+      if (dirty['tracks'] == true) ...localTrackIds,
+      if (dirty['tracks'] != true) ...localTrackIds,
+      if (dirty['tracks'] != true) ...remoteTracks,
     }..removeWhere((id, _) => deletedTrackIds.contains(id));
 
     final remoteState = remoteStateSnapshot.data();
@@ -258,18 +260,18 @@ class CloudSyncService {
     final localDestination = localPoints['selectedDestinationId'];
     final cloudDestination = remoteState?['selectedDestinationId'];
     final selectedDestinationId = pointsAreDirty ||
-            remoteState == null ||
-            !remoteStateSnapshot.exists
+            !remoteStateSnapshot.exists ||
+            !(remoteState?.containsKey('selectedDestinationId') ?? false)
         ? localDestination
-        : cloudDestination ?? localDestination;
+        : cloudDestination;
 
     final localTrackColor = localTracks['selectedColorValue'];
     final cloudTrackColor = remoteState?['selectedTrackColorValue'];
     final selectedTrackColor = tracksAreDirty ||
-            remoteState == null ||
-            !remoteStateSnapshot.exists
+            !remoteStateSnapshot.exists ||
+            !(remoteState?.containsKey('selectedTrackColorValue') ?? false)
         ? localTrackColor
-        : cloudTrackColor ?? localTrackColor;
+        : cloudTrackColor;
 
     Map<String, dynamic> mergedSettings;
     final remoteSettings = remoteSettingsSnapshot.data();
@@ -377,7 +379,7 @@ class CloudSyncService {
       );
 
       for (var start = 0; start < track.points.length; start += _trackChunkSize) {
-        final end = (start + _trackChunkSize).clamp(0, track.points.length);
+        final end = (start + _trackChunkSize).clamp(0, track.points.length).toInt();
         final chunkPoints = track.points
             .sublist(start, end)
             .map((point) => point.toJson())
@@ -452,7 +454,7 @@ class CloudSyncService {
   Future<void> _commitWrites(List<_CloudWrite> writes) async {
     for (var start = 0; start < writes.length; start += _batchLimit) {
       final batch = _firestore.batch();
-      final end = (start + _batchLimit).clamp(0, writes.length);
+      final end = (start + _batchLimit).clamp(0, writes.length).toInt();
       for (final write in writes.sublist(start, end)) {
         if (write.delete) {
           batch.delete(write.reference);
