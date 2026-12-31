@@ -216,13 +216,17 @@ class AccountSyncController extends ChangeNotifier {
   }
 
   void markLocalDataChanged(String category) {
-    final currentUser = _user;
-    if (currentUser == null || !_isConfigured || _disposed) return;
+    if (_disposed) return;
 
+    // Record local edits even while signed out or offline. This prevents a
+    // later automatic sync for the same UID from replacing newer local data.
     unawaited(() async {
       try {
         await _cloudSyncService.markLocalChanged(category);
-        if (await _cloudSyncService.canAutoSync(currentUser.uid)) {
+        final currentUser = _user;
+        if (_isConfigured &&
+            currentUser != null &&
+            await _cloudSyncService.canAutoSync(currentUser.uid)) {
           _scheduleAutoSync();
         }
       } catch (error, stackTrace) {
