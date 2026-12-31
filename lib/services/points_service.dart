@@ -20,7 +20,7 @@ class PointsSnapshot {
 class PointsService {
   const PointsService({this.onLocalChanged});
 
-  final VoidCallback? onLocalChanged;
+  final Future<void> Function()? onLocalChanged;
 
   static const String _fileName = 'gps_bahar_points.json';
 
@@ -106,6 +106,6 @@ class PointsService {
       'deletedWaypointIds': deletedIds.toList()..sort(),
     });
     await file.writeAsString(content, flush: true);
-    onLocalChanged?.call();
+    await onLocalChanged?.call();
   }
 }
