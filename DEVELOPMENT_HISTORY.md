@@ -1010,3 +1010,23 @@ build/app/outputs/flutter-apk/app-release.apk
 - The value uses the existing GPS-derived target bearing from the current fix to the selected GOTO waypoint, displayed in degrees clockwise from north.
 - Added a navigation icon to the field selector and a bearing-rotated arrow beside the value. The field shows an unavailable placeholder until both current position and destination are available.
 - Movement COG remains a separate compass field and is not substituted for destination bearing.
+
+
+## 2026-12-31 — الشريط العلوي الموحد ومؤشرات استقبال GPS
+
+### متطلبات التصميم
+- اعتماد شريط DartPad الذي أرسله المالك: ارتفاع 56، اللون `#7A8A99`، اسم GPS BAHAR يساراً، أعمدة الأقمار، حلقات الدقة، ثم أيقونة المستخدم.
+- يظهر الشريط نفسه في صفحتي Compass وMap ليبقى التنقل بينهما متناسقاً.
+- أيقونة المستخدم مؤقتة فقط؛ ربط Gmail وبيانات الحساب غير منفذ في هذه الدفعة.
+
+### التنفيذ
+- إنشاء `lib/widgets/gps_bar.dart` كمكوّن مشترك دون تغيير ألوان أو أحجام أو مسافات الشاشات الأخرى.
+- ربط حلقات الدقة بقراءة `Position.accuracy` الحقيقية بالمتر. عند غياب القراءة أو كونها غير صالحة، لا يرسم المؤشر حلقة أو نقطة توحي بدقة غير موجودة.
+- إنشاء `lib/services/satellite_service.dart` لقراءة عدد أقمار GNSS المستخدمة في التثبيت من قناة المنصة.
+- إضافة `GnssStatus.Callback` في MainActivity الذي يولده GitHub Actions، لأن المشروع لا يحتفظ بمجلد Android في المستودع. العد هو للأقمار المستخدمة في الحل الملاحي (`usedInFix`)، وليس لكل الأقمار المرئية.
+- عند غياب الدعم أو الإذن أو بيانات GNSS، تبقى أعمدة الإشارة غير مضاءة بدلاً من عرض قيمة افتراضية.
+- إيقاف متابعة GNSS عند توقف تدفق GPS أو انتقال التطبيق للخلفية، وإعادة تشغيلها بعد استئناف استقبال GPS.
+
+### حدود التحقق
+- لم يُجرَ اختبار ميداني على جهاز Android في هذه الدفعة. يجب التحقق من ظهور عدد الأقمار المستخدم فعلياً ومنحنى الدقة على هاتف حقيقي.
+- يجب نجاح GitHub Actions في بناء APK والتحليل والاختبارات قبل اعتبار الدمج جاهزاً.
