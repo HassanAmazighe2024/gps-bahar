@@ -773,8 +773,9 @@ class _MapPageState extends State<MapPage> {
                                 child: FlutterMap(
                                   mapController: widget.mapController,
                                   options: MapOptions(
-                                    initialCenter: widget.liveState().currentPos ??
-                                        const LatLng(23.7136, -15.9355),
+                                    initialCenter:
+                                        widget.liveState().currentPos ??
+                                            const LatLng(23.7136, -15.9355),
                                     initialZoom: 13,
                                     onLongPress: (tapPosition, point) =>
                                         widget.onMapLongPress(point),
