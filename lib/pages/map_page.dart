@@ -15,25 +15,42 @@ import '../widgets/gps_bar.dart';
 
 /// صفحة الخريطة وفق تصميم DartPad، مع إبقاء مصدر الموقع والنقاط والوجهة
 /// في HomePage حتى تبقى بيانات الملاحة مشتركة بين الصفحات.
-class MapPage extends StatefulWidget {
-  const MapPage({
-    super.key,
-    required this.mapController,
+class MapPageLiveState {
+  const MapPageLiveState({
     required this.currentPos,
     required this.destinationPos,
-    required this.waypoints,
+    required this.heading,
+    required this.satellitesInUse,
+    required this.gpsAccuracyMeters,
     required this.activeTrack,
     required this.displayedTrack,
     required this.isTracking,
     required this.trackColorValue,
+  });
+
+  final LatLng? currentPos;
+  final LatLng? destinationPos;
+  final double heading;
+  final int? satellitesInUse;
+  final double? gpsAccuracyMeters;
+  final Track? activeTrack;
+  final Track? displayedTrack;
+  final bool isTracking;
+  final int trackColorValue;
+}
+
+class MapPage extends StatefulWidget {
+  const MapPage({
+    super.key,
+    required this.mapController,
+    required this.liveUpdates,
+    required this.liveState,
+    required this.waypoints,
     required this.onToggleTrack,
     required this.onTrackColorChanged,
     required this.onTrackTap,
     required this.onWaypointTap,
     required this.onWaypointMarkTap,
-    required this.heading,
-    this.satellitesInUse,
-    this.gpsAccuracyMeters,
     required this.valueForField,
     required this.coordinateFormat,
     required this.onMapLongPress,
@@ -46,21 +63,14 @@ class MapPage extends StatefulWidget {
   });
 
   final MapController mapController;
-  final LatLng? currentPos;
-  final LatLng? destinationPos;
+  final Listenable liveUpdates;
+  final MapPageLiveState Function() liveState;
   final List<Waypoint> waypoints;
-  final Track? activeTrack;
-  final Track? displayedTrack;
-  final bool isTracking;
-  final int trackColorValue;
   final VoidCallback onToggleTrack;
   final ValueChanged<int> onTrackColorChanged;
   final ValueChanged<Track> onTrackTap;
   final ValueChanged<Waypoint> onWaypointTap;
   final ValueChanged<Waypoint> onWaypointMarkTap;
-  final double heading;
-  final int? satellitesInUse;
-  final double? gpsAccuracyMeters;
   final String Function(String field) valueForField;
   final CoordinateFormat coordinateFormat;
   final void Function(LatLng position) onMapLongPress;
@@ -157,14 +167,23 @@ class _MapPageState extends State<MapPage> {
     );
   }
 
-  String _value(String field) {
+  Widget _liveBuilder(
+    Widget Function(BuildContext context, MapPageLiveState live) builder,
+  ) {
+    return AnimatedBuilder(
+      animation: widget.liveUpdates,
+      builder: (context, _) => builder(context, widget.liveState()),
+    );
+  }
+
+  String _value(String field, MapPageLiveState live) {
     final value = widget.valueForField(field);
     if (field == 'المسافة' && value == '—') return '—';
-    if (field == 'الاتجاه' && widget.currentPos == null) return '—';
+    if (field == 'الاتجاه' && live.currentPos == null) return '—';
     return value;
   }
 
-  Widget _box(int index) {
+  Widget _box(int index, MapPageLiveState live) {
     return Expanded(
       child: GestureDetector(
         onLongPress: () => _choose(index),
@@ -185,7 +204,7 @@ class _MapPageState extends State<MapPage> {
               ),
               const SizedBox(height: 5),
               Text(
-                _value(fields[index]),
+                _value(fields[index], live),
                 textDirection: TextDirection.ltr,
                 style: const TextStyle(
                   fontSize: 17,
@@ -199,8 +218,8 @@ class _MapPageState extends State<MapPage> {
     );
   }
 
-  Widget _coordinateCard() {
-    final position = widget.currentPos;
+  Widget _coordinateCard(MapPageLiveState live) {
+    final position = live.currentPos;
     final text = position == null
         ? '—\n—'
         : '${formatCoordinate(
@@ -245,35 +264,81 @@ class _MapPageState extends State<MapPage> {
     0xFF000000,
   ];
 
-  List<Polyline> _mapPolylines() {
+  List<Polyline> _mapPolylines(MapPageLiveState live) {
     final polylines = <Polyline>[];
 
-    if (widget.destinationPos != null && widget.currentPos != null) {
+    if (live.destinationPos != null && live.currentPos != null) {
       polylines.add(
         Polyline(
-          points: [widget.currentPos!, widget.destinationPos!],
+          points: [live.currentPos!, live.destinationPos!],
           color: Colors.red,
           strokeWidth: 3,
         ),
       );
     }
 
-    if (!identical(_cachedDisplayedTrack, widget.displayedTrack)) {
-      _cachedDisplayedTrack = widget.displayedTrack;
+    if (!identical(_cachedDisplayedTrack, live.displayedTrack)) {
+      _cachedDisplayedTrack = live.displayedTrack;
       _cachedDisplayedTrackPolylines =
-          _buildTrackPolylines(widget.displayedTrack);
+          _buildTrackPolylines(live.displayedTrack);
     }
     polylines.addAll(_cachedDisplayedTrackPolylines);
 
-    final activeTrack = widget.activeTrack;
+    final activeTrack = live.activeTrack;
     if (activeTrack != null &&
-        activeTrack.id != widget.displayedTrack?.id) {
+        activeTrack.id != live.displayedTrack?.id) {
       polylines.addAll(_activeTrackPolylineCache.update(activeTrack));
     } else {
       _activeTrackPolylineCache.clear();
     }
 
     return polylines;
+  }
+
+  List<Marker> _liveMarkers(MapPageLiveState live) {
+    final markers = <Marker>[];
+    final destination = live.destinationPos;
+    final current = live.currentPos;
+
+    if (destination != null) {
+      markers.add(
+        Marker(
+          point: destination,
+          width: 52,
+          height: 52,
+          child: GestureDetector(
+            onTap: () {
+              final waypoint = _waypointAt(destination);
+              if (waypoint != null) widget.onWaypointMarkTap(waypoint);
+            },
+            onLongPress: () {
+              final waypoint = _waypointAt(destination);
+              if (waypoint != null) widget.onWaypointTap(waypoint);
+            },
+            child: const Icon(Icons.flag, color: Colors.red, size: 42),
+          ),
+        ),
+      );
+    }
+
+    if (current != null) {
+      markers.add(
+        Marker(
+          point: current,
+          width: 36,
+          height: 50,
+          child: Transform.rotate(
+            angle: live.heading * math.pi / 180,
+            child: const CustomPaint(
+              size: Size(36, 50),
+              painter: ShipPainter(),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return markers;
   }
 
   List<Polyline> _buildTrackPolylines(Track? track) {
@@ -348,20 +413,20 @@ class _MapPageState extends State<MapPage> {
     return _cachedWaypointMarkers;
   }
 
-  List<Marker> _trackEndpointMarkers() {
-    if (identical(_cachedEndpointDisplayedTrack, widget.displayedTrack) &&
-        identical(_cachedEndpointActiveTrack, widget.activeTrack)) {
+  List<Marker> _trackEndpointMarkers(MapPageLiveState live) {
+    if (identical(_cachedEndpointDisplayedTrack, live.displayedTrack) &&
+        identical(_cachedEndpointActiveTrack, live.activeTrack)) {
       return _cachedTrackEndpointMarkers;
     }
 
-    _cachedEndpointDisplayedTrack = widget.displayedTrack;
-    _cachedEndpointActiveTrack = widget.activeTrack;
+    _cachedEndpointDisplayedTrack = live.displayedTrack;
+    _cachedEndpointActiveTrack = live.activeTrack;
     final markers = <Marker>[];
     final tracks = <Track>[
-      if (widget.displayedTrack != null) widget.displayedTrack!,
-      if (widget.activeTrack != null &&
-          widget.activeTrack!.id != widget.displayedTrack?.id)
-        widget.activeTrack!,
+      if (live.displayedTrack != null) live.displayedTrack!,
+      if (live.activeTrack != null &&
+          live.activeTrack!.id != live.displayedTrack?.id)
+        live.activeTrack!,
     ];
 
     for (final track in tracks) {
@@ -457,11 +522,12 @@ class _MapPageState extends State<MapPage> {
   }
 
   void _handleMapTap(LatLng position) {
+    final live = widget.liveState();
     final tracks = <Track>[
-      if (widget.activeTrack != null) widget.activeTrack!,
-      if (widget.displayedTrack != null &&
-          widget.displayedTrack!.id != widget.activeTrack?.id)
-        widget.displayedTrack!,
+      if (live.activeTrack != null) live.activeTrack!,
+      if (live.displayedTrack != null &&
+          live.displayedTrack!.id != live.activeTrack?.id)
+        live.displayedTrack!,
     ];
 
     for (final track in tracks.reversed) {
@@ -524,7 +590,7 @@ class _MapPageState extends State<MapPage> {
                                 final index = col * 4 + row;
                                 final selected =
                                     _trackColorValues[index] ==
-                                    widget.trackColorValue;
+                                    widget.liveState().trackColorValue;
                                 return GestureDetector(
                                   onTap: () {
                                     widget.onTrackColorChanged(
@@ -589,8 +655,8 @@ class _MapPageState extends State<MapPage> {
     );
   }
 
-  Widget _trackButton() {
-    final trackColor = Color(widget.trackColorValue);
+  Widget _trackButton(MapPageLiveState live) {
+    final trackColor = Color(live.trackColorValue);
     return Container(
       width: 112,
       height: 52,
@@ -621,7 +687,7 @@ class _MapPageState extends State<MapPage> {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  widget.isTracking ? Icons.pause : Icons.play_arrow,
+                  live.isTracking ? Icons.pause : Icons.play_arrow,
                   color: const Color(0xFF2F3A44),
                   size: 24,
                 ),
