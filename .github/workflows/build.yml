@@ -300,11 +300,11 @@ jobs:
           path = Path("android/app/build.gradle")
           content = path.read_text()
           import_block = (
-              "import java.io.FileInputStream\\n"
-              "import java.util.Properties\\n\\n"
-              "def keystoreProperties = new Properties()\\n"
-              "def keystorePropertiesFile = rootProject.file('key.properties')\\n"
-              "keystoreProperties.load(new FileInputStream(keystorePropertiesFile))\\n\\n"
+              "import java.io.FileInputStream\n"
+              "import java.util.Properties\n\n"
+              "def keystoreProperties = new Properties()\n"
+              "def keystorePropertiesFile = rootProject.file('key.properties')\n"
+              "keystoreProperties.load(new FileInputStream(keystorePropertiesFile))\n\n"
           )
           if "def keystorePropertiesFile" not in content:
               content = import_block + content
@@ -320,7 +320,7 @@ jobs:
 
           """
           if "signingConfigs {" not in content:
-              content, count = content.replace("android {", "android {\\n" + signing_block, 1), content.count("android {")
+              content, count = content.replace("android {", "android {\n" + signing_block, 1), content.count("android {")
               if count < 1:
                   raise SystemExit("Generated android block not found")
 
