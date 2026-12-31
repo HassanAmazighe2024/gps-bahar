@@ -17,6 +17,7 @@ import 'pages/map_page.dart';
 import 'pages/tracks_page.dart';
 import 'services/app_settings_service.dart';
 import 'services/gps_service.dart';
+import 'services/satellite_service.dart';
 import 'services/points_service.dart';
 import 'services/track_service.dart';
 import 'utils/app_text.dart';
@@ -118,6 +119,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   final GpsService _gpsService = const GpsService();
   final PointsService _pointsService = const PointsService();
   final TrackService _trackService = TrackService();
+  final GpsSatelliteService _satelliteService = GpsSatelliteService();
   StreamSubscription<Position>? _positionSubscription;
   double? _targetBearing;
   bool _gpsStarting = false;
@@ -133,6 +135,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   String? _selectedWaypointId;
   late Future<void> _waypointsReady;
   double speed = 0;
+  double? gpsAccuracyMeters;
   double heading = 0;
   double distanceToDestination = 0;
   bool _showCompass = true;
@@ -146,6 +149,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _settingsController.addListener(_onSettingsChanged);
     _trackService.addListener(_onTrackServiceChanged);
+    _satelliteService.satelliteCount.addListener(_onSatelliteCountChanged);
     _tracksReady = _loadTracks();
     _waypointsReady = _loadWaypoints();
     _arrivalTimeRefreshTimer = Timer.periodic(
@@ -160,6 +164,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       },
     );
     _startGps();
+  }
+
+  void _onSatelliteCountChanged() {
+    if (mounted) setState(() {});
   }
 
   void _onSettingsChanged() {
@@ -226,6 +234,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _gpsStarting = false;
     final subscription = _positionSubscription;
     _positionSubscription = null;
+    unawaited(_satelliteService.stop());
+    if (mounted) setState(() => gpsAccuracyMeters = null);
     await subscription?.cancel();
     await _trackService.flush();
   }
@@ -266,13 +276,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (!_isGpsStartCurrent(generation)) return;
 
       if (permission == LocationPermission.denied) {
+        unawaited(_satelliteService.stop());
         setState(() {
+          gpsAccuracyMeters = null;
           _gpsStatus = 'إذن الموقع مرفوض';
         });
         return;
       }
       if (permission == LocationPermission.deniedForever) {
+        unawaited(_satelliteService.stop());
         setState(() {
+          gpsAccuracyMeters = null;
           _gpsStatus = 'فعّل إذن الموقع من إعدادات التطبيق';
         });
         return;
@@ -281,12 +295,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       final serviceEnabled = await _gpsService.isLocationServiceEnabled();
       if (!_isGpsStartCurrent(generation)) return;
       if (!serviceEnabled) {
+        unawaited(_satelliteService.stop());
         setState(() {
+          gpsAccuracyMeters = null;
           _gpsStatus = 'شغّل GPS من إعدادات الهاتف';
         });
         return;
       }
 
+      unawaited(_satelliteService.start());
       setState(() => _gpsStatus = 'في انتظار إشارة GPS');
       _positionSubscription = _gpsService.getPositionStream().listen(
         (Position p) {
@@ -309,6 +326,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           setState(() {
             currentPos = nextPosition;
             currentPosTimestamp = p.timestamp;
+            gpsAccuracyMeters =
+                p.accuracy.isFinite && p.accuracy >= 0 ? p.accuracy : null;
             _gpsStatus = 'GPS متصل';
             speed = p.speed.isFinite && p.speed > 0 ? p.speed * 3.6 : 0;
             // COG is valid only while moving; keep the last valid GPS course
@@ -337,18 +356,24 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           debugPrint('GPS position stream error: $error');
           if (!_isGpsStartCurrent(generation)) return;
           _positionSubscription = null;
+          unawaited(_satelliteService.stop());
           if (mounted) {
-            setState(() => _gpsStatus = 'خطأ في استقبال GPS؛ جارٍ إعادة الاتصال');
+            setState(() {
+              gpsAccuracyMeters = null;
+              _gpsStatus = 'خطأ في استقبال GPS؛ جارٍ إعادة الاتصال';
+            });
           }
           _scheduleGpsRetry();
         },
         onDone: () {
           if (!_isGpsStartCurrent(generation)) return;
           _positionSubscription = null;
+          unawaited(_satelliteService.stop());
           if (mounted && _appIsActive) {
-            setState(
-              () => _gpsStatus = 'انقطع تدفق GPS؛ جارٍ إعادة الاتصال',
-            );
+            setState(() {
+              gpsAccuracyMeters = null;
+              _gpsStatus = 'انقطع تدفق GPS؛ جارٍ إعادة الاتصال';
+            });
           }
           _scheduleGpsRetry();
         },
@@ -394,6 +419,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _gpsRetryTimer?.cancel();
     _settingsController.removeListener(_onSettingsChanged);
     _trackService.removeListener(_onTrackServiceChanged);
+    _satelliteService.satelliteCount.removeListener(_onSatelliteCountChanged);
+    _satelliteService.dispose();
     unawaited(_trackService.flush());
     _trackService.dispose();
     _positionSubscription?.cancel();
@@ -1830,6 +1857,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       currentLatitude: currentPos?.latitude,
       currentLongitude: currentPos?.longitude,
       gpsStatus: _gpsStatus,
+      satellitesInUse: _satelliteService.satelliteCount.value,
+      gpsAccuracyMeters: gpsAccuracyMeters,
       targetName: _selectedDestinationName,
       fields: _fields,
       valueForField: _fieldValue,
@@ -1867,6 +1896,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       onWaypointTap: (waypoint) => unawaited(_showWaypointDetails(waypoint)),
       onWaypointMarkTap: (waypoint) => unawaited(_chooseWaypointMark(waypoint)),
       heading: heading,
+      satellitesInUse: _satelliteService.satelliteCount.value,
+      gpsAccuracyMeters: gpsAccuracyMeters,
       coordinateFormat: _settingsController.settings.coordinateFormat,
       valueForField: _mapFieldValue,
       onMapLongPress: (position) => unawaited(_saveWaypoint(position)),
