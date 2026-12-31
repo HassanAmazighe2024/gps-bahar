@@ -49,6 +49,48 @@ void main() {
     expect(expandedMap.height, greaterThan(240));
   });
 
+  testWidgets('map overscan adapts to compact, tall, tablet, and landscape viewports',
+      (tester) async {
+    const viewportSizes = <Size>[
+      Size(160, 220), // compact phone
+      Size(360, 720), // tall phone
+      Size(800, 600), // tablet-like landscape viewport
+      Size(640, 300), // short landscape viewport
+    ];
+
+    for (final viewportSize in viewportSizes) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: SizedBox.fromSize(
+              size: viewportSize,
+              child: const MapPerspectiveSurface(
+                child: SizedBox.expand(
+                  key: ValueKey('responsive-geographic-map-surface'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final frameSize = tester.getSize(find.byType(MapPerspectiveSurface));
+      final mapSize = tester.getSize(
+        find.byKey(const ValueKey('responsive-geographic-map-surface')),
+      );
+      final edgeDepth = MapPerspectiveSurface.perspectiveDepth *
+          (viewportSize.height / 2) *
+          math.sin(MapPerspectiveSurface.tiltDegrees * math.pi / 180);
+      final expectedScale = 1 / (1 - edgeDepth);
+
+      expect(frameSize, viewportSize);
+      expect(mapSize.width, closeTo(viewportSize.width * expectedScale, 0.01));
+      expect(mapSize.height, closeTo(viewportSize.height * expectedScale, 0.01));
+      expect(mapSize.width, greaterThan(viewportSize.width));
+      expect(mapSize.height, greaterThan(viewportSize.height));
+    }
+  });
+
   testWidgets('marker compensation cancels map tilt but retains perspective',
       (tester) async {
     await tester.pumpWidget(
