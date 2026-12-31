@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -6,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:screen_brightness/screen_brightness.dart';
 
 import '../models/app_settings.dart';
+import '../models/mark_type.dart';
 import '../utils/coordinate_formatter.dart';
 import '../utils/distance_formatter.dart';
 
@@ -17,10 +19,12 @@ class AppSettingsController extends ChangeNotifier {
 
   AppSettings _settings = const AppSettings();
   Future<void> _saveQueue = Future<void>.value();
+  final Completer<void> _loadCompleter = Completer<void>();
   bool _loaded = false;
 
   AppSettings get settings => _settings;
   bool get isLoaded => _loaded;
+  Future<void> get ready => _loadCompleter.future;
 
   static const String _fileName = 'gps_bahar_settings.json';
 
@@ -51,6 +55,7 @@ class AppSettingsController extends ChangeNotifier {
     }
 
     _loaded = true;
+    if (!_loadCompleter.isCompleted) _loadCompleter.complete();
     notifyListeners();
     await applyBrightness();
   }
@@ -78,6 +83,10 @@ class AppSettingsController extends ChangeNotifier {
 
   Future<void> setCompassFields(List<String> values) {
     return _update(_settings.copyWith(compassFields: values));
+  }
+
+  Future<void> setLastMarkType(MarkType value) {
+    return _update(_settings.copyWith(lastMarkType: value));
   }
 
   Future<void> reset() async {
