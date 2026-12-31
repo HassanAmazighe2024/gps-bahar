@@ -79,6 +79,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   String? _selectedWaypointId;
   late Future<void> _waypointsReady;
   bool _showCompass = true;
+  bool _downloadsPromptInProgress = false;
   Timer? _arrivalTimeRefreshTimer;
 
   ValueNotifier<LatLng?> get _currentPositionNotifier =>
@@ -164,31 +165,36 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Future<bool> _showDownloadsBackupPrompt() async {
-    if (!mounted) return false;
-    return await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: Text(AppText.of(
-              context,
-              'حفظ نسخة في التنزيلات',
-            )),
-            content: Text(AppText.of(
-              context,
-              'سينشئ التطبيق مجلداً باسم GPS Bahar داخل Downloads ويحفظ فيه نسخة من المواقع والمسارات المكتملة. يبقى تسجيل المسار الجاري داخل مساحة التطبيق حتى إيقافه لحماية التسجيل واستعادته بعد الانقطاع.',
-            )),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: Text(AppText.of(context, 'لاحقاً')),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: Text(AppText.of(context, 'السماح')),
-              ),
-            ],
-          ),
-        ) ??
-        false;
+    if (!mounted || _downloadsPromptInProgress) return false;
+    _downloadsPromptInProgress = true;
+    try {
+      return await showDialog<bool>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: Text(AppText.of(
+                context,
+                'حفظ نسخة في التنزيلات',
+              )),
+              content: Text(AppText.of(
+                context,
+                'سينشئ التطبيق مجلداً باسم GPS Bahar داخل Downloads ويحفظ فيه نسخة من المواقع والمسارات المكتملة. يبقى تسجيل المسار الجاري داخل مساحة التطبيق حتى إيقافه لحماية التسجيل واستعادته بعد الانقطاع.',
+              )),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: Text(AppText.of(context, 'لاحقاً')),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                  child: Text(AppText.of(context, 'السماح')),
+                ),
+              ],
+            ),
+          ) ??
+          false;
+    } finally {
+      _downloadsPromptInProgress = false;
+    }
   }
 
   Future<void> _enableDownloadsBackup() async {
