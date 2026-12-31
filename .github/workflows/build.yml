@@ -271,6 +271,66 @@ jobs:
           app_gradle_path.write_text(app_gradle)
           PY
 
+      # Optional stable release signing. Never store the private keystore in the repository.
+      - name: Configure stable Android release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "No upload keystore configured; using the generated debug signing config."
+            exit 0
+          fi
+          if [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "All Android signing secrets must be configured together."
+            exit 1
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/gps-bahar-release.jks
+          cat > android/key.properties <<EOF
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=gps-bahar-release.jks
+          EOF
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("android/app/build.gradle")
+          content = path.read_text()
+          import_block = (
+              "import java.io.FileInputStream\\n"
+              "import java.util.Properties\\n\\n"
+              "def keystoreProperties = new Properties()\\n"
+              "def keystorePropertiesFile = rootProject.file('key.properties')\\n"
+              "keystoreProperties.load(new FileInputStream(keystorePropertiesFile))\\n\\n"
+          )
+          if "def keystorePropertiesFile" not in content:
+              content = import_block + content
+
+          signing_block = """    signingConfigs {
+                  release {
+                      storeFile file(keystoreProperties['storeFile'])
+                      storePassword keystoreProperties['storePassword']
+                      keyAlias keystoreProperties['keyAlias']
+                      keyPassword keystoreProperties['keyPassword']
+                  }
+              }
+
+          """
+          if "signingConfigs {" not in content:
+              content, count = content.replace("android {", "android {\\n" + signing_block, 1), content.count("android {")
+              if count < 1:
+                  raise SystemExit("Generated android block not found")
+
+          old = "signingConfig = signingConfigs.debug"
+          if old not in content:
+              raise SystemExit("Generated release debug-signing entry not found")
+          content = content.replace(old, "signingConfig = signingConfigs.release", 1)
+          path.write_text(content)
+          PY
+
       - name: Install Android SDK 36
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
