@@ -376,3 +376,16 @@ This section describes work on the feature branch; it is not a claim that these 
 - Added local change markers for waypoint/track deletion and local edits, per-UID ownership checks, a confirmation before moving device data to another UID, and Firestore UID-isolation rules.
 - Added optional stable Android APK signing through GitHub Actions secrets. This lets the owner register the SHA-1 fingerprint of the actual distribution certificate in Firebase.
 - End-to-end operation still requires the owner's Firebase project, enabled Google provider, Android SHA-1 registration, GitHub Actions variables, and deployment of `firestore.rules`. A successful build alone does not prove that OAuth or Firestore is configured or that multi-device sync works.
+
+
+## 2026-12-31 — Entry-point and HomeController extraction
+
+- Reduced `lib/main.dart` to process-level Flutter error handlers and `runApp`.
+- Moved `GpsBaharApp`, MaterialApp setup, locale delegates, theme, settings-controller and account-controller initialization to `lib/app/gps_bahar_app.dart`.
+- Moved `HomePage` and its UI orchestration to `lib/app/home_page.dart`; its visible layout, page callbacks, navigation actions, dialogs, and existing local persistence services remain in place.
+- Added `lib/app/home_controller.dart` as the single owner of the Geolocator position stream, GPS permission/start/stop/retry lifecycle, GNSS satellite service lifecycle, current GPS values, GPS COG, and the selected destination's bearing/distance calculations.
+- `HomeController` receives the existing `TrackService` and forwards valid GPS samples to its existing recording API. It does not create a second GPS stream or change track filtering/storage.
+- `HomePage` still owns waypoint-list UI state, waypoint persistence calls, dialogs, page switching, account/settings coordination, and the `TrackService` lifetime. It passes destination changes to `HomeController`.
+- The existing app lifecycle observer remains on `HomePage` for brightness and account sync; GPS lifecycle changes are delegated to `HomeController`.
+- GPS controller notifications still cause `HomePage` to rebuild. Fine-grained rebuild isolation and map polyline caching remain separate performance tasks (PERF-01 and PERF-02); this extraction alone is not claimed as a measured rendering improvement.
+- No changes were made to GPS accuracy, update interval, distance filter, displayed units, screen design, local file locations, permissions, or cloud-sync scope.
