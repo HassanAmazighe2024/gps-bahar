@@ -1,5 +1,3 @@
-import 'dart:collection';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gps_bahar/models/track.dart';
 import 'package:gps_bahar/utils/track_polyline_cache.dart';
@@ -25,7 +23,7 @@ void main() {
         startedAt: start,
         endedAt: null,
         colorValue: color,
-        points: UnmodifiableListView<TrackPoint>(points),
+        points: points,
       );
 
   test('updates only the current chunk as active points are appended', () {
