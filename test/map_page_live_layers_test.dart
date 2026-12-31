@@ -7,8 +7,8 @@ import 'package:latlong2/latlong.dart';
 
 import 'package:gps_bahar/models/waypoint.dart';
 import 'package:gps_bahar/pages/map_page.dart';
-import 'package:gps_bahar/widgets/map/map_perspective.dart';
 import 'package:gps_bahar/utils/coordinate_formatter.dart';
+import 'package:gps_bahar/widgets/map/map_perspective.dart';
 
 Widget _buildMapPage({
   required MapController mapController,
@@ -185,7 +185,10 @@ void main() {
         isTrue,
       );
       expect(find.byType(TileLayer), findsOneWidget);
-      expect(identical(tileBefore, tester.widget<TileLayer>(tileFinder)), isTrue);
+      expect(
+        identical(tileBefore, tester.widget<TileLayer>(tileFinder)),
+        isTrue,
+      );
       expect(
         identical(
           savedMarkersBefore,
