@@ -1,3 +1,8 @@
+
+## 2026-12-31 — PERF-10: عزل وتخزين طبقات علامات الخريطة
+- تخزين علامات المواقع المحفوظة مؤقتاً وإعادة بنائها فقط عند تغير قائمة المواقع.
+- فصل علامات المواقع المحفوظة ونهايات المسارات عن طبقة القارب والوجهة الحية.
+- الحفاظ على تفاعلات العلامات والتصميم وترتيب الطبقات وتدفق GPS دون تغيير.
 ## 2026-12-31 — Downloads backup responsiveness and visibility
 - Add a visible folder marker so `Downloads/GPS Bahar` appears immediately after activation, even when the user has no saved data yet.
 - Move Android folder creation and JSON snapshot copying to a dedicated single-thread executor, keeping large completed-track copies off the UI thread.

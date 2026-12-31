@@ -79,6 +79,11 @@ class _MapPageState extends State<MapPage> {
   Track? _cachedDisplayedTrack;
   List<Polyline> _cachedDisplayedTrackPolylines = const [];
   final TrackPolylineCache _activeTrackPolylineCache = TrackPolylineCache();
+  List<Waypoint>? _cachedWaypointSource;
+  List<Marker> _cachedWaypointMarkers = const [];
+  Track? _cachedEndpointDisplayedTrack;
+  Track? _cachedEndpointActiveTrack;
+  List<Marker> _cachedTrackEndpointMarkers = const [];
   List<String> fields = ['السرعة', 'المسافة', 'الاتجاه'];
   final List<String> options = [
     'السرعة',
@@ -311,7 +316,46 @@ class _MapPageState extends State<MapPage> {
     return List<Polyline>.unmodifiable(polylines);
   }
 
+  List<Marker> _waypointMarkers() {
+    if (identical(_cachedWaypointSource, widget.waypoints)) {
+      return _cachedWaypointMarkers;
+    }
+
+    _cachedWaypointSource = widget.waypoints;
+    _cachedWaypointMarkers = List<Marker>.unmodifiable(
+      widget.waypoints.map(
+        (waypoint) => Marker(
+          point: LatLng(waypoint.latitude, waypoint.longitude),
+          width: 60,
+          height: 60,
+          child: GestureDetector(
+            onTap: () => widget.onWaypointMarkTap(waypoint),
+            onLongPress: () => widget.onWaypointTap(waypoint),
+            child: Tooltip(
+              message: waypoint.name,
+              child: waypoint.markType == null
+                  ? const Icon(
+                      Icons.location_on,
+                      color: Colors.blue,
+                      size: 40,
+                    )
+                  : MarkIcon(waypoint.markType!, size: 40),
+            ),
+          ),
+        ),
+      ),
+    );
+    return _cachedWaypointMarkers;
+  }
+
   List<Marker> _trackEndpointMarkers() {
+    if (identical(_cachedEndpointDisplayedTrack, widget.displayedTrack) &&
+        identical(_cachedEndpointActiveTrack, widget.activeTrack)) {
+      return _cachedTrackEndpointMarkers;
+    }
+
+    _cachedEndpointDisplayedTrack = widget.displayedTrack;
+    _cachedEndpointActiveTrack = widget.activeTrack;
     final markers = <Marker>[];
     final tracks = <Track>[
       if (widget.displayedTrack != null) widget.displayedTrack!,
@@ -351,7 +395,8 @@ class _MapPageState extends State<MapPage> {
         );
       }
     }
-    return markers;
+    _cachedTrackEndpointMarkers = List<Marker>.unmodifiable(markers);
+    return _cachedTrackEndpointMarkers;
   }
 
   double _distanceToTrackSegmentMeters(
@@ -665,37 +710,13 @@ class _MapPageState extends State<MapPage> {
                                     polylines: _mapPolylines(),
                                   ),
                                   MarkerLayer(
+                                    markers: _waypointMarkers(),
+                                  ),
+                                  MarkerLayer(
+                                    markers: _trackEndpointMarkers(),
+                                  ),
+                                  MarkerLayer(
                                     markers: [
-                                      ..._trackEndpointMarkers(),
-                                      ...widget.waypoints.map(
-                                        (waypoint) => Marker(
-                                          point: LatLng(
-                                            waypoint.latitude,
-                                            waypoint.longitude,
-                                          ),
-                                          width: 60,
-                                          height: 60,
-                                          child: GestureDetector(
-                                            onTap: () =>
-                                                widget.onWaypointMarkTap(waypoint),
-                                            onLongPress: () =>
-                                                widget.onWaypointTap(waypoint),
-                                            child: Tooltip(
-                                              message: waypoint.name,
-                                              child: waypoint.markType == null
-                                                  ? const Icon(
-                                                      Icons.location_on,
-                                                      color: Colors.blue,
-                                                      size: 40,
-                                                    )
-                                                  : MarkIcon(
-                                                      waypoint.markType!,
-                                                      size: 40,
-                                                    ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
                                       if (widget.destinationPos != null)
                                         Marker(
                                           point: widget.destinationPos!,
