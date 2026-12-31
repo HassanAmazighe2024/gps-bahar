@@ -770,7 +770,7 @@ class _MapPageState extends State<MapPage> {
                                       _handleMapTap(point),
                                 ),
                                 children: [
-                                  const TileLayer(
+                                  TileLayer(
                                     key: ValueKey('baseMapTileLayer'),
                                     urlTemplate:
                                         'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
