@@ -1164,3 +1164,11 @@ build/app/outputs/flutter-apk/app-release.apk
 - يُحدّث ملف النقاط بعد الحفظ، وملف المسارات بعد إيقاف التسجيل وحفظه. أضيف زر «تصدير» الموجود في إدارة البيانات إلى هذا المسار.
 - أضيفت `test/services/downloads_backup_service_test.dart` لاختبار الموافقة والتفعيل والرفض والتصدير.
 - التحقق من CI وتجربة الأذونات ووجود الملفات وإعادة فتحها على جهاز Android حقيقي ما زال مطلوباً؛ لا ندّعي نجاحاً ميدانياً حتى الآن.
+
+
+## 2026-12-31 — Downloads backup: folder visibility and background work
+- Replaced the hidden marker with a visible `GPS Bahar backup.txt` marker. The Downloads folder is now visible immediately after the user enables the backup, even if there are no saved data records yet.
+- Added a dedicated single-thread Android executor for folder initialization and snapshot copying. Method-channel results are sent back through the main handler; large track copies do not occupy the UI thread.
+- Added a prompt-in-progress guard to avoid opening multiple permission/consent dialogs when waypoint/track save callbacks occur close together.
+- No writes to Downloads are performed for active GPS samples; app-private JSONL remains flushed on each accepted sample.
+- CI and real-device validation for this consolidated PR remain pending at the time of this entry.
