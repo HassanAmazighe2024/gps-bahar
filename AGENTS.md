@@ -153,3 +153,41 @@ These rules apply to every screen and both supported languages (Arabic and Engli
 - Localization must not change the established visual design: colors, typography, font sizes/weights, dimensions, spacing, padding, margins, borders, radii, shadows, icon style, alignment, control order, navigation, or behavior. Any visual exception requires the owner's explicit approval.
 - Add/update tests for both locales, including Arabic RTL text, LTR control order, Western digits, and English LTR. Verify long translations do not overflow without changing the approved design.
 - Do not claim localization is complete until all visible strings are covered and the language switch/persistence and relevant tests have been verified.
+
+## 12. Optional Google account and cloud synchronization
+
+This section records the owner's approved target behavior. It is a requirement, not proof that authentication or synchronization has been implemented. Check the source code and `ARCHITECTURE.md` before describing implementation status.
+
+### Optional account entry and account selection
+- A Google account is completely optional. The app must start and all existing GPS, map, compass, waypoint, track-recording, and local-settings functions must continue to work without signing in and without an internet connection.
+- The user-account entry point is the existing user avatar in the shared GPS bar. Open account management only after the user taps that avatar. Do not show a login screen, account picker, login prompt, or account-required gate at startup.
+- Preserve the avatar's approved appearance, size, position, spacing, and GPS-bar layout. Add interaction without redesigning the bar.
+- When signed out, show a normal Google sign-in action and a separate, explicit **Add another Google account** action.
+- The **Add another Google account** action must remain visible and usable even when one or more Google accounts are already available on the phone or already listed by the system account chooser. It must start an interactive user-driven flow that lets the user choose a different account or add an account to Android. Never silently choose an account, replace an account, or add an account to the device.
+- When already signed in, show the currently linked account and keep a visible **Switch or add another Google account** action. Also provide sync status, manual sync when available, and sign-out.
+- Use the supported Google account chooser/credential flow. If its system UI does not expose an add-account route in a given state, the explicit in-app add-account action must provide the supported Android route to add one. Cancellation must return safely to GPS Bahar without changing the current account.
+- Google sign-in is for identity only. Do not request Gmail, Google Drive, contacts, or other unrelated scopes. Showing the account name, email, and provider avatar does not grant access to mailbox or Drive content.
+
+### Local-first data and approved sync scope
+- Keep the existing local JSON persistence and its behavior as the immediate source of app data. Do not replace it with Firestore or make network access a prerequisite for reading or writing local data.
+- The current local files are `gps_bahar_points.json`, `gps_bahar_tracks.json`, `gps_bahar_tracks.json.active`, and `gps_bahar_settings.json`. Inspect their current models and services before implementing synchronization.
+- The approved cloud-sync scope is saved waypoints and their selected GOTO destination, completed/saved tracks after the user stops and saves them, and persisted app preferences (language, units, coordinate format, brightness, compass style, and the four compass fields).
+- Do not upload live GPS position, speed, COG/heading, accuracy, satellite count, transient sensor readings, or individual samples from an active track recording. Keep active-track recording and crash recovery local; synchronize the completed track after it is saved.
+- Write changes locally first. Queue cloud work separately and retry when connectivity returns. A cloud error, authentication expiry, slow network, or offline state must never freeze GPS, compass, map, waypoint saving, track recording, or navigation between pages.
+- Make the first-sync scope clear to the user before uploading saved location/track data. Keep sync state and errors understandable and localizable in Arabic and English.
+
+### Account isolation, merge, and deletion safety
+- Store cloud data under the authenticated Firebase UID and enforce ownership with Firestore Security Rules. A user must not be able to read or write another UID's records.
+- On the first link to an account, reconcile local-only data with that account's cloud data; do not blindly replace either side or discard existing records.
+- When the active Google UID changes, never upload records known to belong to a different account into the newly selected account automatically. Keep per-account sync provenance and ask before importing genuinely device-only records into a different account. Do not silently mix two people's waypoint or track histories.
+- Use stable record IDs, schema/version metadata, update timestamps, and deletion tombstones or an equivalent safe deletion mechanism. Resolve conflicts per record; do not store all waypoints or all tracks in one large last-write-wins document.
+- Signing out must not delete cloud data or any local files. A user can continue using GPS Bahar locally after sign-out. Account switching must not erase the previous account's cloud records.
+- Validate imported coordinates, timestamps, model versions, and payload sizes before accepting cloud data. Keep long tracks in bounded documents/chunks rather than assuming an entire track always fits in one Firestore document.
+
+### Implementation and verification restrictions
+- The intended services are Firebase Authentication with Google as the provider and Cloud Firestore for per-user data, unless the owner explicitly approves a different backend.
+- Do not invent Firebase project identifiers, OAuth client IDs, SHA fingerprints, Firebase options, or configuration files. Obtain the owner's real Firebase project configuration before claiming end-to-end authentication or synchronization works.
+- This repository generates its Android project in GitHub Actions. Any required Google Services/Firebase Android configuration must be integrated with that actual workflow; do not rely on an untracked local generated Android folder.
+- Verify every package version against the repository's Flutter 3.27.4 / Dart toolchain before adding or upgrading dependencies. Do not upgrade Flutter, Gradle, or the build workflow as an unapproved side effect.
+- Add tests for account cancellation, explicit add-account availability, local-first writes, first-sync merging, UID switching/isolation, conflict/deletion handling, offline retry, and ensuring live GPS/active-track samples are not uploaded.
+- Do not describe this feature as implemented until real Firebase configuration, Android account selection, Firestore Security Rules, CI build, automated tests, and on-device sign-in/sync/offline/account-switch checks have all been verified.
