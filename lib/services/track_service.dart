@@ -266,7 +266,7 @@ class TrackService extends ChangeNotifier {
     try {
       await _appendActivePoint(point);
     } catch (_) {
-      activePoints.removeLast();
+      activePoints.remove(point);
       _activeTrack = active;
       _notify();
       rethrow;
