@@ -123,12 +123,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Future<void> _onWaypointsChanged() async {
     await widget.accountController.markLocalDataChanged('waypoints');
-    await _tryExportDownloadsFile('gps_bahar_points.json');
+    // Shared-storage I/O must not delay the local waypoint save operation.
+    unawaited(_tryExportDownloadsFile('gps_bahar_points.json'));
   }
 
   Future<void> _onTracksChanged() async {
     await widget.accountController.markLocalDataChanged('tracks');
-    await _tryExportDownloadsFile('gps_bahar_tracks.json');
+    // The active recording journal and local completed-track save remain
+    // independent from the secondary Downloads backup.
+    unawaited(_tryExportDownloadsFile('gps_bahar_tracks.json'));
   }
 
   Future<void> _tryExportDownloadsFile(String fileName) async {
