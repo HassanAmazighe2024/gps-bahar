@@ -411,3 +411,11 @@ This section describes work on the feature branch; it is not a claim that these 
 - Restored active recordings are copied into the internal list once after JSONL parsing. Completed tracks keep the same read-only view after recording stops.
 - The append-only JSONL format, `flush: true`, sample acceptance rules, timestamps, and GPS source are unchanged.
 - CI and real-device profiling remain pending.
+
+
+## 2026-12-31 — Active track polyline cache follow-up (PERF-02)
+- The first PERF-02 cache used Track object identity. Because TrackService replaces the lightweight active Track wrapper for each accepted point while retaining the same read-only points view, this caused the active track geometry to be rebuilt from its full history during recording.
+- The follow-up introduces TrackPolylineCache. It tracks the stable points-view identity and processed point count, then converts only newly appended TrackPoints into LatLng values.
+- The active line is split into bounded chunks. Only the current chunk is replaced as new points arrive; completed chunks remain unchanged. A time gap of at least two minutes starts a new segment, matching the previous map segmentation rule.
+- Saved/displayed tracks keep their separate one-time geometry cache. Active track cache resets on track identity, points-view identity, point-count rollback, or color change.
+- Automated tests cover incremental append, chunk reuse, time-gap segmentation, invalidation, and clearing. CI for this follow-up is pending; no Android profile or field measurement is claimed.

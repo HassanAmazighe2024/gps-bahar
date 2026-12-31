@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart' hide Path;
 import '../models/track.dart';
 import '../models/waypoint.dart';
 import '../utils/coordinate_formatter.dart';
+import '../utils/track_polyline_cache.dart';
 import '../widgets/map_markers/mark_icon.dart';
 import '../widgets/gps_bar.dart';
 
@@ -76,8 +77,8 @@ class MapPage extends StatefulWidget {
 
 class _MapPageState extends State<MapPage> {
   Track? _cachedDisplayedTrack;
-  Track? _cachedActiveTrack;
-  List<Polyline> _cachedTrackPolylines = const [];
+  List<Polyline> _cachedDisplayedTrackPolylines = const [];
+  final TrackPolylineCache _activeTrackPolylineCache = TrackPolylineCache();
   List<String> fields = ['السرعة', 'المسافة', 'الاتجاه'];
   final List<String> options = [
     'السرعة',
@@ -252,57 +253,62 @@ class _MapPageState extends State<MapPage> {
       );
     }
 
-    if (!identical(_cachedDisplayedTrack, widget.displayedTrack) ||
-        !identical(_cachedActiveTrack, widget.activeTrack)) {
-      final trackPolylines = <Polyline>[];
+    if (!identical(_cachedDisplayedTrack, widget.displayedTrack)) {
+      _cachedDisplayedTrack = widget.displayedTrack;
+      _cachedDisplayedTrackPolylines =
+          _buildTrackPolylines(widget.displayedTrack);
+    }
+    polylines.addAll(_cachedDisplayedTrackPolylines);
 
-      void addTrack(Track? track) {
-        if (track == null || track.points.length < 2) return;
-        final color = Color(track.colorValue);
-        var segment = <LatLng>[];
-        DateTime? previousTime;
+    final activeTrack = widget.activeTrack;
+    if (activeTrack != null &&
+        activeTrack.id != widget.displayedTrack?.id) {
+      polylines.addAll(_activeTrackPolylineCache.update(activeTrack));
+    } else {
+      _activeTrackPolylineCache.clear();
+    }
 
-        for (final point in track.points) {
-          if (previousTime != null &&
-              point.recordedAt.difference(previousTime).inMinutes >= 2) {
-            if (segment.length > 1) {
-              trackPolylines.add(
-                Polyline(
-                  points: List<LatLng>.of(segment),
-                  color: color,
-                  strokeWidth: 4,
-                ),
-              );
-            }
-            segment = <LatLng>[];
-          }
+    return polylines;
+  }
 
-          segment.add(LatLng(point.latitude, point.longitude));
-          previousTime = point.recordedAt;
-        }
+  List<Polyline> _buildTrackPolylines(Track? track) {
+    if (track == null || track.points.length < 2) return const [];
 
+    final polylines = <Polyline>[];
+    final color = Color(track.colorValue);
+    var segment = <LatLng>[];
+    DateTime? previousTime;
+
+    for (final point in track.points) {
+      if (previousTime != null &&
+          point.recordedAt.difference(previousTime).inMinutes >= 2) {
         if (segment.length > 1) {
-          trackPolylines.add(
+          polylines.add(
             Polyline(
-              points: segment,
+              points: List<LatLng>.unmodifiable(segment),
               color: color,
               strokeWidth: 4,
             ),
           );
         }
+        segment = <LatLng>[];
       }
 
-      addTrack(widget.displayedTrack);
-      if (widget.activeTrack?.id != widget.displayedTrack?.id) {
-        addTrack(widget.activeTrack);
-      }
-      _cachedDisplayedTrack = widget.displayedTrack;
-      _cachedActiveTrack = widget.activeTrack;
-      _cachedTrackPolylines = trackPolylines;
+      segment.add(LatLng(point.latitude, point.longitude));
+      previousTime = point.recordedAt;
     }
 
-    polylines.addAll(_cachedTrackPolylines);
-    return polylines;
+    if (segment.length > 1) {
+      polylines.add(
+        Polyline(
+          points: List<LatLng>.unmodifiable(segment),
+          color: color,
+          strokeWidth: 4,
+        ),
+      );
+    }
+
+    return List<Polyline>.unmodifiable(polylines);
   }
 
   List<Marker> _trackEndpointMarkers() {

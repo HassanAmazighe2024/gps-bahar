@@ -280,3 +280,11 @@ This file records meaningful repository changes in reverse chronological order. 
 - Replaced the unused Depth compass-field option with Target bearing (الوجهة) and a navigation icon.
 - Display the GPS bearing from the current position to the selected GOTO destination in degrees, and rotate the field arrow to that bearing.
 - Show an unavailable placeholder when there is no current GPS position, selected destination, or valid bearing.
+
+
+## 2026-12-31 — Incremental active-track map rendering
+- Corrected an active-recording cache gap: the active Track wrapper changes for each accepted GPS sample, so the earlier identity-based cache rebuilt the full active track geometry repeatedly.
+- Added a chunked incremental TrackPolylineCache that converts only newly appended points and preserves completed polyline chunks.
+- Kept saved-track rendering, time-gap segmentation, track colors, GPS sampling, JSONL persistence, and flush behavior unchanged.
+- Added unit tests for incremental updates, chunk reuse, time gaps, cache invalidation, and clearing.
+- This change is under review in PR #30. CI and real-device profiling are pending; no measured performance gain is claimed.
