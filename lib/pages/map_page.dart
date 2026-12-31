@@ -10,6 +10,7 @@ import '../models/track.dart';
 import '../models/waypoint.dart';
 import '../utils/coordinate_formatter.dart';
 import '../widgets/map_markers/mark_icon.dart';
+import '../widgets/gps_bar.dart';
 
 /// صفحة الخريطة وفق تصميم DartPad، مع إبقاء مصدر الموقع والنقاط والوجهة
 /// في HomePage حتى تبقى بيانات الملاحة مشتركة بين الصفحات.
@@ -30,6 +31,8 @@ class MapPage extends StatefulWidget {
     required this.onWaypointTap,
     required this.onWaypointMarkTap,
     required this.heading,
+    this.satellitesInUse,
+    this.gpsAccuracyMeters,
     required this.valueForField,
     required this.coordinateFormat,
     required this.onMapLongPress,
@@ -54,6 +57,8 @@ class MapPage extends StatefulWidget {
   final ValueChanged<Waypoint> onWaypointTap;
   final ValueChanged<Waypoint> onWaypointMarkTap;
   final double heading;
+  final int? satellitesInUse;
+  final double? gpsAccuracyMeters;
   final String Function(String field) valueForField;
   final CoordinateFormat coordinateFormat;
   final void Function(LatLng position) onMapLongPress;
@@ -582,33 +587,9 @@ class _MapPageState extends State<MapPage> {
       child: SafeArea(
         child: Column(
           children: [
-            Container(
-              color: const Color(0xFF7A8A99),
-              padding: const EdgeInsets.all(14),
-              child: Directionality(
-                textDirection: TextDirection.ltr,
-                child: Row(
-                children: [
-                  const Text(
-                    'GPS BAHAR',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const Spacer(),
-                  GestureDetector(
-                    onTap: widget.onPage,
-                    child: const Icon(
-                      Icons.explore_outlined,
-                      color: Colors.white,
-                      size: 28,
-                    ),
-                  ),
-                ],
-              ),
-              ),
+            GpsBar(
+              satellitesInUse: widget.satellitesInUse,
+              accuracyMeters: widget.gpsAccuracyMeters,
             ),
             Expanded(
               child: Padding(

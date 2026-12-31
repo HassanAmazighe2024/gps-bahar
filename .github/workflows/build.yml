@@ -33,6 +33,139 @@ jobs:
       - run: cp /tmp/main.dart lib/main.dart
       - run: cp /tmp/pubspec.yaml pubspec.yaml
 
+      # Android's GNSS callback reports satellites actually used in the fix.
+      # The Android project is generated above, so install the bridge here.
+      - name: Install native GNSS satellite status bridge
+        run: |
+          mkdir -p android/app/src/main/kotlin/com/bahar/gps/gps_bahar
+          cat > android/app/src/main/kotlin/com/bahar/gps/gps_bahar/MainActivity.kt <<'KOTLIN'
+          package com.bahar.gps.gps_bahar
+          
+          import android.Manifest
+          import android.content.pm.PackageManager
+          import android.location.GnssStatus
+          import android.location.LocationManager
+          import android.os.Build
+          import android.os.Handler
+          import android.os.Looper
+          import android.util.Log
+          import io.flutter.embedding.android.FlutterActivity
+          import io.flutter.embedding.engine.FlutterEngine
+          import io.flutter.plugin.common.MethodChannel
+          
+          class MainActivity : FlutterActivity() {
+              companion object {
+                  private const val CHANNEL = "gps_bahar/satellites"
+                  private const val TAG = "GpsBaharSatellites"
+              }
+          
+              private var satelliteChannel: MethodChannel? = null
+              private var locationManager: LocationManager? = null
+              private var gnssCallback: GnssStatus.Callback? = null
+              private var satelliteCountInUse: Int? = null
+              private val mainHandler = Handler(Looper.getMainLooper())
+          
+              override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+                  super.configureFlutterEngine(flutterEngine)
+                  satelliteChannel = MethodChannel(
+                      flutterEngine.dartExecutor.binaryMessenger,
+                      CHANNEL,
+                  )
+                  satelliteChannel?.setMethodCallHandler { call, result ->
+                      when (call.method) {
+                          "start" -> {
+                              startSatelliteUpdates()
+                              result.success(satelliteCountInUse)
+                          }
+                          "stop" -> {
+                              stopSatelliteUpdates()
+                              result.success(null)
+                          }
+                          else -> result.notImplemented()
+                      }
+                  }
+              }
+          
+              @Suppress("DEPRECATION")
+              private fun startSatelliteUpdates() {
+                  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
+                      publishSatelliteCount(null)
+                      return
+                  }
+          
+                  if (
+                      checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) !=
+                      PackageManager.PERMISSION_GRANTED
+                  ) {
+                      publishSatelliteCount(null)
+                      return
+                  }
+          
+                  if (gnssCallback != null) {
+                      publishSatelliteCount(satelliteCountInUse)
+                      return
+                  }
+          
+                  val manager = getSystemService(LOCATION_SERVICE) as LocationManager
+                  val callback = object : GnssStatus.Callback() {
+                      override fun onSatelliteStatusChanged(status: GnssStatus) {
+                          val count = (0 until status.satelliteCount).count { index ->
+                              status.usedInFix(index)
+                          }
+                          satelliteCountInUse = count
+                          publishSatelliteCount(count)
+                      }
+          
+                      override fun onStopped() {
+                          satelliteCountInUse = null
+                          publishSatelliteCount(null)
+                      }
+                  }
+          
+                  try {
+                      val registered = manager.registerGnssStatusCallback(callback, mainHandler)
+                      if (registered) {
+                          locationManager = manager
+                          gnssCallback = callback
+                      } else {
+                          publishSatelliteCount(null)
+                      }
+                  } catch (error: SecurityException) {
+                      Log.w(TAG, "Location permission is unavailable for GNSS status", error)
+                      publishSatelliteCount(null)
+                  } catch (error: RuntimeException) {
+                      Log.w(TAG, "Unable to register GNSS status callback", error)
+                      publishSatelliteCount(null)
+                  }
+              }
+          
+              private fun publishSatelliteCount(count: Int?) {
+                  satelliteChannel?.invokeMethod("satelliteCountChanged", count)
+              }
+          
+              @Suppress("DEPRECATION")
+              private fun stopSatelliteUpdates() {
+                  val callback = gnssCallback
+                  if (callback != null) {
+                      try {
+                          locationManager?.unregisterGnssStatusCallback(callback)
+                      } catch (error: SecurityException) {
+                          Log.w(TAG, "Unable to unregister GNSS status callback", error)
+                      }
+                  }
+                  gnssCallback = null
+                  locationManager = null
+                  satelliteCountInUse = null
+                  publishSatelliteCount(null)
+              }
+          
+              override fun onDestroy() {
+                  stopSatelliteUpdates()
+                  super.onDestroy()
+              }
+          }
+          KOTLIN
+
       # screen_brightness_android 2.1.7 uses Kotlin compilerOptions and
       # Android API 36. Match the Android toolchain required by that plugin.
       - name: Configure Android Gradle toolchain for screen brightness

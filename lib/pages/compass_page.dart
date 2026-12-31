@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 
 import '../models/app_settings.dart';
 import '../utils/app_text.dart';
+import '../widgets/gps_bar.dart';
 
 class CompassPage extends StatefulWidget {
   const CompassPage({
@@ -14,6 +15,8 @@ class CompassPage extends StatefulWidget {
     required this.currentLatitude,
     required this.currentLongitude,
     required this.gpsStatus,
+    this.satellitesInUse,
+    this.gpsAccuracyMeters,
     required this.targetName,
     required this.fields,
     required this.valueForField,
@@ -32,6 +35,8 @@ class CompassPage extends StatefulWidget {
   final double? currentLatitude;
   final double? currentLongitude;
   final String gpsStatus;
+  final int? satellitesInUse;
+  final double? gpsAccuracyMeters;
   final String targetName;
   final List<String> fields;
   final String Function(String field) valueForField;
@@ -511,16 +516,9 @@ class _CompassPageState extends State<CompassPage>
     child: SafeArea(
       child: Column(
         children: [
-          Container(
-            color: const Color(0xFF7A8A99),
-            padding: const EdgeInsets.all(14),
-            child: Directionality(
-              textDirection: TextDirection.ltr,
-              child: const Row(children: [
-              Text('GPS BAHAR', style: TextStyle(color: Colors.white,
-                fontSize: 24, fontWeight: FontWeight.bold)),
-            ]),
-            ),
+          GpsBar(
+            satellitesInUse: widget.satellitesInUse,
+            accuracyMeters: widget.gpsAccuracyMeters,
           ),
           Expanded(
             child: Padding(
