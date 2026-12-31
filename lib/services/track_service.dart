@@ -12,15 +12,20 @@ typedef TrackFileProvider = Future<File> Function();
 /// Stores completed tracks as JSON and the active recording as an append-only
 /// JSON-lines file. This avoids rewriting the entire saved history on every fix.
 class TrackService extends ChangeNotifier {
-  TrackService({TrackFileProvider? fileProvider})
-      : _fileProvider = fileProvider ?? _defaultTrackFile;
+  TrackService({
+    TrackFileProvider? fileProvider,
+    VoidCallback? onLocalChanged,
+  })  : _fileProvider = fileProvider ?? _defaultTrackFile,
+        _onLocalChanged = onLocalChanged;
 
   static const String _fileName = 'gps_bahar_tracks.json';
   static const double _earthRadiusMeters = 6371000;
   static const int _defaultColorValue = 0xFFFF0000;
 
   final TrackFileProvider _fileProvider;
+  final VoidCallback? _onLocalChanged;
   final List<Track> _tracks = [];
+  final Set<String> _deletedTrackIds = <String>{};
   Track? _activeTrack;
   int _selectedColorValue = _defaultColorValue;
   Future<void>? _loadFuture;
@@ -28,6 +33,7 @@ class TrackService extends ChangeNotifier {
   bool _disposed = false;
 
   List<Track> get tracks => List<Track>.unmodifiable(_tracks);
+  Set<String> get deletedTrackIds => Set<String>.unmodifiable(_deletedTrackIds);
   Track? get activeTrack => _activeTrack;
   bool get isRecording => _activeTrack != null;
   int get selectedColorValue => _selectedColorValue;
@@ -82,6 +88,13 @@ class TrackService extends ChangeNotifier {
         }
         return Track.fromJson(Map<String, dynamic>.from(item));
       }));
+
+      final rawDeletedIds = decoded['deletedTrackIds'];
+      if (rawDeletedIds is List) {
+        _deletedTrackIds
+          ..clear()
+          ..addAll(rawDeletedIds.whereType<String>());
+      }
 
       final rawColor = decoded['selectedColorValue'];
       if (rawColor != null && rawColor is! num) {
@@ -313,11 +326,14 @@ class TrackService extends ChangeNotifier {
     final index = _tracks.indexWhere((track) => track.id == trackId);
     if (index < 0) return;
     final removed = _tracks.removeAt(index);
+    final alreadyDeleted = _deletedTrackIds.contains(removed.id);
+    _deletedTrackIds.add(removed.id);
     _notify();
     try {
       await _persistSavedTracks();
     } catch (_) {
       _tracks.insert(index, removed);
+      if (!alreadyDeleted) _deletedTrackIds.remove(removed.id);
       _notify();
       rethrow;
     }
@@ -327,12 +343,17 @@ class TrackService extends ChangeNotifier {
     await load();
     if (_tracks.isEmpty) return;
     final previousTracks = List<Track>.of(_tracks);
+    final previousDeletedIds = Set<String>.of(_deletedTrackIds);
+    _deletedTrackIds.addAll(previousTracks.map((track) => track.id));
     _tracks.clear();
     _notify();
     try {
       await _persistSavedTracks();
     } catch (_) {
       _tracks.addAll(previousTracks);
+      _deletedTrackIds
+        ..clear()
+        ..addAll(previousDeletedIds);
       _notify();
       rethrow;
     }
@@ -343,12 +364,24 @@ class TrackService extends ChangeNotifier {
       'version': 1,
       'selectedColorValue': _selectedColorValue,
       'tracks': _tracks.map((track) => track.toJson()).toList(),
+      'deletedTrackIds': _deletedTrackIds.toList()..sort(),
     });
 
     return _enqueueWrite(() async {
       final file = await _fileProvider();
       await _writeAtomically(file, snapshot);
+      _onLocalChanged?.call();
     });
+  }
+
+  Future<void> reload() async {
+    await flush();
+    _loadFuture = null;
+    _tracks.clear();
+    _deletedTrackIds.clear();
+    _activeTrack = null;
+    _selectedColorValue = _defaultColorValue;
+    await load();
   }
 
   Future<void> _rewriteActiveFile(Track track) {
