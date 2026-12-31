@@ -116,22 +116,33 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       },
     );
     _homeController.start();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      unawaited(_maybeOfferDownloadsBackup());
-    });
   }
 
   Future<void> _onWaypointsChanged() async {
     await widget.accountController.markLocalDataChanged('waypoints');
-    // Shared-storage I/O must not delay the local waypoint save operation.
-    unawaited(_tryExportDownloadsFile('gps_bahar_points.json'));
+    // Ask only after a real saved-data action, not while the GPS permission
+    // dialog may still be open during first launch.
+    unawaited(_handleDownloadsBackupAfterSave('gps_bahar_points.json'));
   }
 
   Future<void> _onTracksChanged() async {
     await widget.accountController.markLocalDataChanged('tracks');
-    // The active recording journal and local completed-track save remain
-    // independent from the secondary Downloads backup.
-    unawaited(_tryExportDownloadsFile('gps_bahar_tracks.json'));
+    // Never put public-storage I/O on the active GPS sample/journal path.
+    unawaited(_handleDownloadsBackupAfterSave('gps_bahar_tracks.json'));
+  }
+
+  Future<void> _handleDownloadsBackupAfterSave(String fileName) async {
+    try {
+      if (!await _downloadsBackupService.isEnabled() &&
+          !await _downloadsBackupService.wasDeclined()) {
+        await _maybeOfferDownloadsBackup();
+        return; // Enabling the backup exports both existing snapshots.
+      }
+      await _tryExportDownloadsFile(fileName);
+    } catch (error, stackTrace) {
+      debugPrint('Unable to schedule Downloads backup: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
   }
 
   Future<void> _tryExportDownloadsFile(String fileName) async {
