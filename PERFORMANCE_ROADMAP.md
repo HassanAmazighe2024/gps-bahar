@@ -312,7 +312,7 @@ lib/
 
 ### 2026-12-31 — ORG-07: نسخة احتياطية اختيارية في Downloads
 - أُضيفت `DownloadsBackupService` لتصدير `gps_bahar_points.json` و`gps_bahar_tracks.json` إلى `Download/GPS Bahar` بعد موافقة المستخدم.
-- تُعرض موافقة داخل التطبيق أول مرة. على Android 10+ تُستخدم MediaStore دون صلاحية تخزين عامة؛ وعلى Android 6–9 فقط تُطلب READ/WRITE runtime permissions (مقيدة في Manifest إلى API 28).
+- تُعرض موافقة داخل التطبيق عند أول حفظ فعلي لنقطة/مسار مكتمل، أو عند اختيار «تصدير» يدوياً. هذا يتجنب تداخلها مع نافذة إذن GPS عند بدء التطبيق. على Android 10+ تُستخدم MediaStore دون صلاحية تخزين عامة؛ وعلى Android 6–9 فقط تُطلب READ/WRITE runtime permissions (مقيدة في Manifest إلى API 28).
 - يتم تحديث ملف النقاط بعد حفظها، وملف المسارات بعد إكمال التسجيل/تعديل سجل المسارات. لا تُنسخ عينة التسجيل النشط إلى Downloads؛ تبقى في JSONL الخاص بالتطبيق مع `flush: true`.
 - أضيف ربط خيار «تصدير» الموجود في إدارة البيانات لتفعيل النسخة أو تحديثها يدوياً. أضيفت اختبارات موافقة/رفض/عدم التصدير قبل التفعيل وتصدير الملفين.
 - الملفات: `lib/services/downloads_backup_service.dart`, `lib/app/home_page.dart`, `lib/pages/general_page.dart`, `lib/pages/data_page.dart`, `lib/utils/app_text.dart`, `.github/workflows/build.yml`, `test/services/downloads_backup_service_test.dart`.
