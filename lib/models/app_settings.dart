@@ -1,3 +1,4 @@
+import 'mark_type.dart';
 import '../utils/coordinate_formatter.dart';
 import '../utils/distance_formatter.dart';
 
@@ -38,6 +39,7 @@ class AppSettings {
     this.brightnessMode = BrightnessMode.system,
     this.compassStyle = CompassStyle.numbers,
     this.compassFields = defaultCompassFields,
+    this.lastMarkType,
   });
 
   final AppLanguage language;
@@ -46,6 +48,7 @@ class AppSettings {
   final BrightnessMode brightnessMode;
   final CompassStyle compassStyle;
   final List<String> compassFields;
+  final MarkType? lastMarkType;
 
   AppSettings copyWith({
     AppLanguage? language,
@@ -54,6 +57,7 @@ class AppSettings {
     BrightnessMode? brightnessMode,
     CompassStyle? compassStyle,
     List<String>? compassFields,
+    MarkType? lastMarkType,
   }) {
     return AppSettings(
       language: language ?? this.language,
@@ -64,16 +68,18 @@ class AppSettings {
       compassFields: compassFields == null
           ? this.compassFields
           : _validatedCompassFields(compassFields, this.compassFields),
+      lastMarkType: lastMarkType ?? this.lastMarkType,
     );
   }
 
-  Map<String, Object> toJson() => {
+  Map<String, Object?> toJson() => {
         'language': language.name,
         'distanceUnit': distanceUnit.name,
         'coordinateFormat': coordinateFormat.name,
         'brightnessMode': brightnessMode.name,
         'compassStyle': compassStyle.name,
         'compassFields': compassFields,
+        'lastMarkType': lastMarkType?.name,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
@@ -103,6 +109,7 @@ class AppSettings {
         json['compassFields'],
         AppSettings.defaultCompassFields,
       ),
+      lastMarkType: markTypeFromJson(json['lastMarkType']),
     );
   }
 }
