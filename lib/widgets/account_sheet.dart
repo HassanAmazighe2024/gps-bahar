@@ -174,7 +174,7 @@ class _AccountSheet extends StatelessWidget {
                               style: const TextStyle(fontWeight: FontWeight.w600),
                             ),
                             Text(
-                              user.email,
+                              user.email ?? AppText.of(context, 'لا يوجد بريد إلكتروني'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: Theme.of(context).textTheme.bodySmall,
