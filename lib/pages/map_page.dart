@@ -10,6 +10,7 @@ import '../models/track.dart';
 import '../models/waypoint.dart';
 import '../utils/coordinate_formatter.dart';
 import '../utils/track_polyline_cache.dart';
+import '../widgets/map/map_perspective.dart';
 import '../widgets/map_markers/mark_icon.dart';
 import '../widgets/gps_bar.dart';
 
@@ -305,16 +306,18 @@ class _MapPageState extends State<MapPage> {
           point: destination,
           width: 52,
           height: 52,
-          child: GestureDetector(
-            onTap: () {
-              final waypoint = _waypointAt(destination);
-              if (waypoint != null) widget.onWaypointTap(waypoint);
-            },
-            onLongPress: () {
-              final waypoint = _waypointAt(destination);
-              if (waypoint != null) widget.onWaypointTap(waypoint);
-            },
-            child: const Icon(Icons.flag, color: Colors.red, size: 42),
+          child: MapPerspectiveMarker(
+            child: GestureDetector(
+              onTap: () {
+                final waypoint = _waypointAt(destination);
+                if (waypoint != null) widget.onWaypointTap(waypoint);
+              },
+              onLongPress: () {
+                final waypoint = _waypointAt(destination);
+                if (waypoint != null) widget.onWaypointTap(waypoint);
+              },
+              child: const Icon(Icons.flag, color: Colors.red, size: 42),
+            ),
           ),
         ),
       );
@@ -326,11 +329,13 @@ class _MapPageState extends State<MapPage> {
           point: current,
           width: 36,
           height: 50,
-          child: Transform.rotate(
-            angle: live.heading * math.pi / 180,
-            child: const CustomPaint(
-              size: Size(36, 50),
-              painter: ShipPainter(),
+          child: MapPerspectiveMarker(
+            child: Transform.rotate(
+              angle: live.heading * math.pi / 180,
+              child: const CustomPaint(
+                size: Size(36, 50),
+                painter: ShipPainter(),
+              ),
             ),
           ),
         ),
@@ -392,19 +397,21 @@ class _MapPageState extends State<MapPage> {
           point: LatLng(waypoint.latitude, waypoint.longitude),
           width: 60,
           height: 60,
-          child: GestureDetector(
-            key: ValueKey('savedWaypointMarker-${waypoint.id}'),
-            onTap: () => widget.onWaypointTap(waypoint),
-            onLongPress: () => widget.onWaypointTap(waypoint),
-            child: Tooltip(
-              message: waypoint.name,
-              child: waypoint.markType == null
-                  ? const Icon(
-                      Icons.location_on,
-                      color: Colors.blue,
-                      size: 40,
-                    )
-                  : MarkIcon(waypoint.markType!, size: 40),
+          child: MapPerspectiveMarker(
+            child: GestureDetector(
+              key: ValueKey('savedWaypointMarker-${waypoint.id}'),
+              onTap: () => widget.onWaypointTap(waypoint),
+              onLongPress: () => widget.onWaypointTap(waypoint),
+              child: Tooltip(
+                message: waypoint.name,
+                child: waypoint.markType == null
+                    ? const Icon(
+                        Icons.location_on,
+                        color: Colors.blue,
+                        size: 40,
+                      )
+                    : MarkIcon(waypoint.markType!, size: 40),
+              ),
             ),
           ),
         ),
@@ -438,10 +445,12 @@ class _MapPageState extends State<MapPage> {
           point: LatLng(first.latitude, first.longitude),
           width: 30,
           height: 30,
-          child: Icon(
-            Icons.play_circle_fill,
-            color: Color(track.colorValue),
-            size: 25,
+          child: MapPerspectiveMarker(
+            child: Icon(
+              Icons.play_circle_fill,
+              color: Color(track.colorValue),
+              size: 25,
+            ),
           ),
         ),
       );
@@ -451,10 +460,12 @@ class _MapPageState extends State<MapPage> {
             point: LatLng(last.latitude, last.longitude),
             width: 32,
             height: 32,
-            child: Icon(
-              Icons.flag_circle,
-              color: Color(track.colorValue),
-              size: 27,
+            child: MapPerspectiveMarker(
+              child: Icon(
+                Icons.flag_circle,
+                color: Color(track.colorValue),
+                size: 27,
+              ),
             ),
           ),
         );
@@ -758,48 +769,50 @@ class _MapPageState extends State<MapPage> {
                           borderRadius: BorderRadius.circular(8),
                           child: Stack(
                             children: [
-                              FlutterMap(
-                                mapController: widget.mapController,
-                                options: MapOptions(
-                                  initialCenter: widget.liveState().currentPos ??
-                                      const LatLng(23.7136, -15.9355),
-                                  initialZoom: 13,
-                                  onLongPress: (tapPosition, point) =>
-                                      widget.onMapLongPress(point),
-                                  onTap: (tapPosition, point) =>
-                                      _handleMapTap(point),
+                              MapPerspectiveSurface(
+                                child: FlutterMap(
+                                  mapController: widget.mapController,
+                                  options: MapOptions(
+                                    initialCenter: widget.liveState().currentPos ??
+                                        const LatLng(23.7136, -15.9355),
+                                    initialZoom: 13,
+                                    onLongPress: (tapPosition, point) =>
+                                        widget.onMapLongPress(point),
+                                    onTap: (tapPosition, point) =>
+                                        _handleMapTap(point),
+                                  ),
+                                  children: [
+                                    TileLayer(
+                                      key: const ValueKey('baseMapTileLayer'),
+                                      urlTemplate:
+                                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                                      userAgentPackageName:
+                                          'com.bahar.gps.gps_bahar',
+                                    ),
+                                    _liveBuilder(
+                                      (context, live) => PolylineLayer(
+                                        key: const ValueKey('livePolylineLayer'),
+                                        polylines: _mapPolylines(live),
+                                      ),
+                                    ),
+                                    MarkerLayer(
+                                      key: const ValueKey('savedWaypointMarkerLayer'),
+                                      markers: _waypointMarkers(),
+                                    ),
+                                    _liveBuilder(
+                                      (context, live) => MarkerLayer(
+                                        key: const ValueKey('trackEndpointMarkerLayer'),
+                                        markers: _trackEndpointMarkers(live),
+                                      ),
+                                    ),
+                                    _liveBuilder(
+                                      (context, live) => MarkerLayer(
+                                        key: const ValueKey('liveVesselMarkerLayer'),
+                                        markers: _liveMarkers(live),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                children: [
-                                  TileLayer(
-                                    key: const ValueKey('baseMapTileLayer'),
-                                    urlTemplate:
-                                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                                    userAgentPackageName:
-                                        'com.bahar.gps.gps_bahar',
-                                  ),
-                                  _liveBuilder(
-                                    (context, live) => PolylineLayer(
-                                      key: const ValueKey('livePolylineLayer'),
-                                      polylines: _mapPolylines(live),
-                                    ),
-                                  ),
-                                  MarkerLayer(
-                                    key: const ValueKey('savedWaypointMarkerLayer'),
-                                    markers: _waypointMarkers(),
-                                  ),
-                                  _liveBuilder(
-                                    (context, live) => MarkerLayer(
-                                      key: const ValueKey('trackEndpointMarkerLayer'),
-                                      markers: _trackEndpointMarkers(live),
-                                    ),
-                                  ),
-                                  _liveBuilder(
-                                    (context, live) => MarkerLayer(
-                                      key: const ValueKey('liveVesselMarkerLayer'),
-                                      markers: _liveMarkers(live),
-                                    ),
-                                  ),
-                                ],
                               ),
                               Positioned(
                                 top: 10,
