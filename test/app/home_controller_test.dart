@@ -5,6 +5,8 @@ import 'package:gps_bahar/app/home_controller.dart';
 import 'package:gps_bahar/services/track_service.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   late TrackService trackService;
   late HomeController controller;
 
