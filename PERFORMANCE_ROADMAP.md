@@ -317,3 +317,10 @@ lib/
 - أضيف ربط خيار «تصدير» الموجود في إدارة البيانات لتفعيل النسخة أو تحديثها يدوياً. أضيفت اختبارات موافقة/رفض/عدم التصدير قبل التفعيل وتصدير الملفين.
 - الملفات: `lib/services/downloads_backup_service.dart`, `lib/app/home_page.dart`, `lib/pages/general_page.dart`, `lib/pages/data_page.dart`, `lib/utils/app_text.dart`, `.github/workflows/build.yml`, `test/services/downloads_backup_service_test.dart`.
 - الحالة: نُفّذ؛ GitHub Actions والتحقق الفعلي على Android قيد الانتظار. لم تتغير دقة GPS أو COG أو قبول عينات المسار أو التصميم.
+
+
+### ORG-07 implementation follow-up
+- The Downloads directory now receives a visible `GPS Bahar backup.txt` marker at activation, so the folder is visible even before data files exist.
+- Android folder initialization and snapshot copying run on a single background executor; callbacks return to the UI thread. The Flutter export service serializes file snapshots and does not hold up local persistence or active GPS samples.
+- The in-app consent dialog is deferred until first saved data or explicit Export, and duplicate consent dialogs are blocked.
+- Device validation remains outstanding; CI success alone does not verify MediaStore visibility or permissions on a physical Android device.
