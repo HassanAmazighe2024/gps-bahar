@@ -144,6 +144,7 @@ void main() {
       expect(mapFinder, findsOneWidget);
       expect(perspectiveFinder, findsOneWidget);
       expect(find.byType(TileLayer), findsOneWidget);
+      expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
       expect(tileFinder, findsOneWidget);
       expect(savedMarkersFinder, findsOneWidget);
       expect(liveMarkersFinder, findsOneWidget);
