@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../../lib/app/home_controller.dart';
-import '../../lib/services/track_service.dart';
+import 'package:gps_bahar/app/home_controller.dart';
+import 'package:gps_bahar/services/track_service.dart';
 
 void main() {
   late TrackService trackService;
