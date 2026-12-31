@@ -42,7 +42,10 @@ jobs:
           package com.bahar.gps.gps_bahar
           
           import android.Manifest
+          import android.content.ActivityNotFoundException
+          import android.content.Intent
           import android.content.pm.PackageManager
+          import android.provider.Settings
           import android.location.GnssStatus
           import android.location.LocationManager
           import android.os.Build
@@ -80,6 +83,30 @@ jobs:
                           "stop" -> {
                               stopSatelliteUpdates()
                               result.success(null)
+                          }
+                          else -> result.notImplemented()
+                      }
+                  }
+          
+                  MethodChannel(
+                      flutterEngine.dartExecutor.binaryMessenger,
+                      "gps_bahar/accounts",
+                  ).setMethodCallHandler { call, result ->
+                      when (call.method) {
+                          "addGoogleAccount" -> {
+                              val intent = Intent(Settings.ACTION_ADD_ACCOUNT).apply {
+                                  putExtra(Settings.EXTRA_ACCOUNT_TYPES, arrayOf("com.google"))
+                              }
+                              try {
+                                  startActivity(intent)
+                                  result.success(true)
+                              } catch (error: ActivityNotFoundException) {
+                                  result.error(
+                                      "add_account_unavailable",
+                                      "Android account settings are unavailable",
+                                      null,
+                                  )
+                              }
                           }
                           else -> result.notImplemented()
                       }
@@ -289,7 +316,24 @@ jobs:
           PY
 
       - run: flutter pub get
-      - run: flutter build apk --release
+      # Supply real Firebase app values as GitHub Actions repository variables.
+      # Missing values keep account/cloud features disabled while the local app builds.
+      - name: Build release APK
+        env:
+          FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
+          FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
+          FIREBASE_MESSAGING_SENDER_ID: ${{ vars.FIREBASE_MESSAGING_SENDER_ID }}
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          FIREBASE_STORAGE_BUCKET: ${{ vars.FIREBASE_STORAGE_BUCKET }}
+          GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID }}
+        run: |
+          flutter build apk --release \
+            --dart-define=FIREBASE_API_KEY="$FIREBASE_API_KEY" \
+            --dart-define=FIREBASE_APP_ID="$FIREBASE_APP_ID" \
+            --dart-define=FIREBASE_MESSAGING_SENDER_ID="$FIREBASE_MESSAGING_SENDER_ID" \
+            --dart-define=FIREBASE_PROJECT_ID="$FIREBASE_PROJECT_ID" \
+            --dart-define=FIREBASE_STORAGE_BUCKET="$FIREBASE_STORAGE_BUCKET" \
+            --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID"
       - run: flutter analyze
       - name: Run unit tests
         run: flutter test
