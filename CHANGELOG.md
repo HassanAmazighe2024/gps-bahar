@@ -1,3 +1,8 @@
+## 2026-12-31 — Downloads backup responsiveness and visibility
+- Add a visible folder marker so `Downloads/GPS Bahar` appears immediately after activation, even when the user has no saved data yet.
+- Move Android folder creation and JSON snapshot copying to a dedicated single-thread executor, keeping large completed-track copies off the UI thread.
+- Prevent repeated consent dialogs when multiple save callbacks arrive close together.
+
 ## 2026-12-31 — نسخة احتياطية اختيارية في Downloads
 - إضافة موافقة داخل التطبيق لإنشاء مجلد `Download/GPS Bahar` وحفظ نسخ JSON من النقاط والمسارات المكتملة.
 - استعمال MediaStore على Android 10+، وصلاحية التخزين القديمة فقط على Android 6–9.
