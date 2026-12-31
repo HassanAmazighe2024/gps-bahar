@@ -165,10 +165,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Future<bool> _showDownloadsBackupPrompt() async {
-    if (!mounted || _downloadsPromptInProgress) return false;
-    _downloadsPromptInProgress = true;
-    try {
-      return await showDialog<bool>(
+    if (!mounted) return false;
+    return await showDialog<bool>(
             context: context,
             builder: (dialogContext) => AlertDialog(
               title: Text(AppText.of(
@@ -192,9 +190,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ),
           ) ??
           false;
-    } finally {
-      _downloadsPromptInProgress = false;
-    }
   }
 
   Future<void> _enableDownloadsBackup() async {
@@ -228,6 +223,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Future<void> _maybeOfferDownloadsBackup() async {
+    if (_downloadsPromptInProgress) return;
+    _downloadsPromptInProgress = true;
     try {
       if (await _downloadsBackupService.isEnabled() ||
           await _downloadsBackupService.wasDeclined() ||
@@ -244,29 +241,36 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     } catch (error, stackTrace) {
       debugPrint('Unable to offer Downloads backup: $error');
       debugPrintStack(stackTrace: stackTrace);
+    } finally {
+      _downloadsPromptInProgress = false;
     }
   }
 
   Future<void> _exportDataToDownloads() async {
-    if (!await _downloadsBackupService.isEnabled()) {
-      final accepted = await _showDownloadsBackupPrompt();
-      if (!mounted) return;
-      if (!accepted) return;
-      await _enableDownloadsBackup();
-      return;
-    }
+    if (_downloadsPromptInProgress) return;
+    _downloadsPromptInProgress = true;
+    try {
+      if (!await _downloadsBackupService.isEnabled()) {
+        final accepted = await _showDownloadsBackupPrompt();
+        if (!mounted || !accepted) return;
+        await _enableDownloadsBackup();
+        return;
+      }
 
-    await Future.wait([_waypointsReady, _tracksReady]);
-    await _tryExportAllDownloads();
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(AppText.of(
-          context,
-          'تم تحديث نسخة GPS Bahar في مجلد التنزيلات',
-        )),
-      ),
-    );
+      await Future.wait([_waypointsReady, _tracksReady]);
+      await _tryExportAllDownloads();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppText.of(
+            context,
+            'تم تحديث نسخة GPS Bahar في مجلد التنزيلات',
+          )),
+        ),
+      );
+    } finally {
+      _downloadsPromptInProgress = false;
+    }
   }
 
   void _onSettingsChanged() {
