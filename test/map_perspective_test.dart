@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,9 +23,12 @@ void main() {
     final surface = tester.widget<Transform>(find.byType(Transform));
     expect(surface.alignment, Alignment.center);
     expect(surface.transformHitTests, isTrue);
+    final expectedPerspectiveDepth =
+        MapPerspectiveSurface.perspectiveDepth *
+        math.cos(MapPerspectiveSurface.tiltDegrees * math.pi / 180);
     expect(
       surface.transform.entry(3, 2),
-      closeTo(MapPerspectiveSurface.perspectiveDepth, 0.000001),
+      closeTo(expectedPerspectiveDepth, 0.000001),
     );
     expect(
       surface.transform.entry(1, 2).abs(),
