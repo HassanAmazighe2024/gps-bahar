@@ -537,9 +537,9 @@ jobs:
                   }
 
                   fun namesFor(suffix: Int): List<String> {
-                      val stem = if (suffix == 1) baseName else "\${baseName}_\${suffix}"
+                      val stem = if (suffix == 1) baseName else "${baseName}_${suffix}"
                       return entries.map { entry ->
-                          "\${stem}.\${entry.second.substringAfterLast('.')}"
+                          "${stem}.${entry.second.substringAfterLast('.')}"
                       }
                   }
 
@@ -574,11 +574,11 @@ jobs:
                               val uri = contentResolver.insert(
                                   MediaStore.Downloads.EXTERNAL_CONTENT_URI,
                                   values,
-                              ) ?: throw IOException("MediaStore could not create \${finalNames[index]}")
+                              ) ?: throw IOException("MediaStore could not create ${finalNames[index]}")
                               createdUris.add(uri)
 
                               val output = contentResolver.openOutputStream(uri, "w")
-                                  ?: throw IOException("Could not open \${finalNames[index]}")
+                                  ?: throw IOException("Could not open ${finalNames[index]}")
                               FileInputStream(entry.first).use { input ->
                                   output.use { destination -> input.copyTo(destination) }
                               }
@@ -612,7 +612,7 @@ jobs:
                       entries.forEachIndexed { index, entry ->
                           val temporary = File(
                               downloadsFolder,
-                              ".\${finalNames[index]}.\${UUID.randomUUID()}.tmp",
+                              ".${finalNames[index]}.${UUID.randomUUID()}.tmp",
                           )
                           entry.first.copyTo(temporary, overwrite = false)
                           temporaryFiles.add(temporary)
@@ -621,7 +621,7 @@ jobs:
                       temporaryFiles.forEachIndexed { index, temporary ->
                           val destination = File(downloadsFolder, finalNames[index])
                           if (destination.exists() || !temporary.renameTo(destination)) {
-                              throw IOException("Could not publish \${finalNames[index]}")
+                              throw IOException("Could not publish ${finalNames[index]}")
                           }
                           publishedFiles.add(destination)
                       }

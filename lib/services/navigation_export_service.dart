@@ -180,17 +180,16 @@ class NavigationExportService {
       }
       final createdAt = _optionalDate(waypoint['createdAt']);
 
-      output
-        ..write(
-          '<wpt lat="${_coordinateText(latitude)}" '
-          'lon="${_coordinateText(longitude)}">',
-        )
-        ..write('<name>${_xml(name)}</name>');
-      if ((note as String?)?.isNotEmpty == true) {
-        output.write('<desc>${_xml(note as String)}</desc>');
-      }
+      output.write(
+        '<wpt lat="${_coordinateText(latitude)}" '
+        'lon="${_coordinateText(longitude)}">',
+      );
       if (createdAt != null) {
         output.write('<time>${_dateTime(createdAt)}</time>');
+      }
+      output.write('<name>${_xml(name)}</name>');
+      if ((note as String?)?.isNotEmpty == true) {
+        output.write('<desc>${_xml(note as String)}</desc>');
       }
       output.write('<extensions>');
       final id = waypoint['id'];
