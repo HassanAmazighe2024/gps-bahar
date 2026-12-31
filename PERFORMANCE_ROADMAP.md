@@ -30,6 +30,7 @@
 | PERF-07 | P2 | دراسة ضبط معدل GPS حسب حالة الاستخدام بعد قياس البطارية والدقة | مقترح |
 | PERF-08 | P2 | جعل مزامنة السحابة تدريجية وتجنب إعادة معالجة السجلات غير المتغيرة | مقترح |
 | PERF-09 | P2 | إضافة `pubspec.lock` للمشروع إن لم يوجد سبب موثق لإبقائه خارج المستودع | مقترح |
+| PERF-10 | P1 | تخزين طبقات علامات الخريطة الثابتة مؤقتاً وفصلها عن طبقة القارب والوجهة الحية | تحقق CI مطلوب |
 
 ### PERF-01 — عزل تحديثات GPS عن بناء الواجهة
 
@@ -324,3 +325,11 @@ lib/
 - Android folder initialization and snapshot copying run on a single background executor; callbacks return to the UI thread. The Flutter export service serializes file snapshots and does not hold up local persistence or active GPS samples.
 - The in-app consent dialog is deferred until first saved data or explicit Export, and duplicate consent dialogs are blocked.
 - Device validation remains outstanding; CI success alone does not verify MediaStore visibility or permissions on a physical Android device.
+
+
+### PERF-10 — تقليل عمل طبقات علامات الخريطة مع تحديث GPS
+
+- تُنشأ علامات نقاط الطريق المحفوظة من جديد فقط عندما تتغير قائمة `waypoints` نفسها، وتُحفظ في قائمة غير قابلة للتعديل.
+- تُفصل علامات بدايات/نهايات المسارات في `MarkerLayer` مستقل عن علامات النقاط المحفوظة، وتُحدّث عند تغير مرجع المسار المعروض أو النشط.
+- تبقى علامة القارب والوجهة في طبقة منفصلة لتستمر في متابعة بيانات الملاحة الحية.
+- لا يتغير ترتيب طبقات العلامات أو تفاعل الضغط/الضغط المطول أو إحداثياتها أو منطق GPS. هذا يقلل إعادة إنشاء بيانات العلامات الثابتة، لكنه لا يثبت وحده انخفاضاً رقمياً في زمن الإطار؛ يلزم CI وقياس Profile على جهاز فعلي.
