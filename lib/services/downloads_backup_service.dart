@@ -20,6 +20,7 @@ class DownloadsBackupService {
   ];
 
   final MethodChannel _channel;
+  Future<void> _exportQueue = Future<void>.value();
 
   Future<File> _stateFile() async {
     final directory = await getApplicationDocumentsDirectory();
@@ -77,10 +78,23 @@ class DownloadsBackupService {
     await _writeState(state);
   }
 
-  Future<void> exportFile(String fileName) async {
+  Future<void> exportFile(String fileName) {
     if (!_navigationFiles.contains(fileName)) {
-      throw ArgumentError.value(fileName, 'fileName', 'Unsupported backup file');
+      return Future<void>.error(
+        ArgumentError.value(fileName, 'fileName', 'Unsupported backup file'),
+      );
     }
+
+    final operation = _exportQueue.then((_) => _exportFileNow(fileName));
+    // Keep the queue usable after a failed export, while returning the error
+    // to the caller that requested this particular snapshot.
+    _exportQueue = operation.catchError((Object error, StackTrace stackTrace) {
+      debugPrint('Downloads backup queue operation failed: $error');
+    });
+    return operation;
+  }
+
+  Future<void> _exportFileNow(String fileName) async {
     if (!await isEnabled()) return;
 
     final directory = await getApplicationDocumentsDirectory();
