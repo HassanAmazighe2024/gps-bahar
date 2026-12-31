@@ -41,6 +41,7 @@ Widget _buildPage({
       distanceUnit: DistanceUnit.nautical,
       onSelect: (_) async {},
       onDelete: (_) async {},
+      onChangeMark: (_) async => null,
     ),
   );
 }
