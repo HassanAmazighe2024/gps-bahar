@@ -10,11 +10,13 @@ void main() {
       (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
-        home: MapPerspectiveSurface(
-          child: SizedBox(
-            key: ValueKey('geographic-map-surface'),
-            width: 180,
-            height: 240,
+        home: SizedBox(
+          width: 180,
+          height: 240,
+          child: MapPerspectiveSurface(
+            child: SizedBox.expand(
+              key: ValueKey('geographic-map-surface'),
+            ),
           ),
         ),
       ),
