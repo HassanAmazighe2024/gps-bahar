@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gps_bahar/models/mark_type.dart';
 import 'package:gps_bahar/models/waypoint.dart';
 import 'package:gps_bahar/services/points_service.dart';
 
@@ -33,6 +34,26 @@ void main() {
     if (await temporaryDirectory.exists()) {
       await temporaryDirectory.delete(recursive: true);
     }
+  });
+
+  test('saved waypoint retains its selected mark icon after reload', () async {
+    final service = PointsService();
+    const waypoint = Waypoint(
+      id: 'wp-mark',
+      name: 'Rock mark',
+      latitude: 23.7,
+      longitude: -15.9,
+      markType: MarkType.rocks,
+    );
+
+    await service.save(
+      waypoints: const [waypoint],
+      selectedDestinationId: null,
+    );
+
+    final restored = await service.load();
+    expect(restored.waypoints.single.id, waypoint.id);
+    expect(restored.waypoints.single.markType, MarkType.rocks);
   });
 
   test('saved waypoint deletions are retained as sync tombstones', () async {
