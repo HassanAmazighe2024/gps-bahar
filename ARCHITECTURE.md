@@ -26,6 +26,8 @@ The repository is deliberately small at this stage:
 |---|---|
 | `lib/main.dart` | App entry point, HomePage, shared GPS/navigation state, waypoint lifecycle, direct MENU-to-dashboard navigation, and GOTO routing. |
 | `lib/services/gps_service.dart` | Geolocator permission, service, stream, settings, distance, and initial-bearing adapter. |
+| `lib/services/satellite_service.dart` | MethodChannel adapter for the number of Android GNSS satellites currently used in the fix. |
+| `lib/widgets/gps_bar.dart` | Shared top bar used by Compass and Map; renders the brand, satellite columns, GPS accuracy rings, and temporary profile icon. |
 | `lib/services/compass_service.dart` | `true_compass` phone-heading stream, sensor availability, and WMM2025 true-north selection. |
 | `lib/pages/general_page.dart` | General dashboard opened directly from MENU; routes to app sections or back to the live compass/map. |
 | `lib/pages/locations_page.dart` | Saved-waypoint list with search, nearest/name/recent sorting, live GPS distance and bearing, GOTO selection, and waypoint deletion. |
@@ -105,8 +107,9 @@ GPS readings and live display state remain in `HomePage`. The waypoint list and 
 2. The compass sensor is active only while Compass is the visible HomePage screen and the app is foregrounded; it is stopped on Map, dashboard, pause, and disposal.
 3. `_startGps()` checks whether the device location service is enabled.
 4. It checks/requests location permission and returns when permission is denied or permanently denied.
-5. It asks `GpsService` for the Geolocator position stream with best accuracy and a 5-metre distance filter.
-6. Valid latitude/longitude readings update `currentPos`.
+5. It starts `GpsSatelliteService`, which receives Android `GnssStatus.Callback` updates and counts satellites marked `usedInFix`; unsupported platforms or unavailable GNSS status remain unavailable.
+6. It asks `GpsService` for the Geolocator position stream with best accuracy and a zero-distance filter.
+7. Valid latitude/longitude readings update `currentPos`; the horizontal accuracy from `Position.accuracy` is passed to the shared top bar in metres.
 7. Speed is converted from metres per second to km/h for internal state; the compass display converts that value to knots.
 8. The GPS heading value updates `heading` when it is finite and non-negative; this remains GPS COG.
 9. The latest GPS coordinates are passed to `CompassService.setLocation()` so `true_compass` can calculate WMM2025 true north, and to `GpsService.bearingBetween()` to calculate the true bearing to the selected saved GOTO waypoint.
@@ -120,7 +123,8 @@ Observed limitations in the current implementation:
 - On app resume, the compass body is recreated using a lifecycle render key while GPS and waypoint state remain in `HomePage`; this is a rendering recovery attempt, not a confirmed fix for Android surface/GPU failures.
 - GPS resume waits for the previous stream cancellation before starting a fresh stream. Stream callbacks and startup errors are ignored when they belong to an invalidated lifecycle generation.
 - Permission/service failures currently leave the position unavailable; stream errors are written to the debug log and do not yet have a dedicated user-facing status.
-- The current code does not provide a dedicated satellite-status page or verified satellite count/accuracy display.
+- Compass and Map now share a top GPS bar. Android satellite columns represent satellites actually used in the GNSS fix, not all visible satellites; the accuracy rings use the latest valid `Position.accuracy` in metres. Both indicators remain visually unavailable when their source values are absent.
+- Satellite-count reporting depends on Android GNSS API support and runtime fine-location permission. It has not yet been field-verified on a physical device; other platforms safely show no satellite count.
 - GPS course is not a dedicated magnetic heading sensor. The dialog labels it as GPS COG; do not rename it HDG.
 
 ### Current compass screen
