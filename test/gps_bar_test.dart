@@ -76,4 +76,27 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   });
+  testWidgets('keeps the GPS header in left-to-right order in Arabic',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Scaffold(
+            body: GpsBar(satellitesInUse: 9, accuracyMeters: 5),
+          ),
+        ),
+      ),
+    );
+
+    final brandX = tester.getCenter(find.text('GPS BAHAR')).dx;
+    final signalX = tester.getCenter(find.byKey(const ValueKey('gpsSignalBar0'))).dx;
+    final accuracyX = tester.getCenter(find.byKey(const ValueKey('gpsAccuracyRings'))).dx;
+    final profileX = tester.getCenter(find.byIcon(Icons.person)).dx;
+
+    expect(brandX, lessThan(signalX));
+    expect(signalX, lessThan(accuracyX));
+    expect(accuracyX, lessThan(profileX));
+  });
+
 }
