@@ -439,6 +439,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final noteController = TextEditingController();
     final capturedAt = DateTime.now();
     MarkType? selectedMarkType = _settingsController.settings.lastMarkType;
+    Future<void> lastMarkTypeSave = Future<void>.value();
 
     String twoDigits(int value) => value.toString().padLeft(2, '0');
     final dateText =
@@ -480,9 +481,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                 setDialogState(() {
                                   selectedMarkType = markType;
                                 });
-                                unawaited(
-                                  _settingsController.setLastMarkType(markType),
-                                );
+                                lastMarkTypeSave =
+                                    _settingsController.setLastMarkType(markType);
                               },
                             ),
                             const SizedBox(height: 12),
@@ -759,6 +759,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       },
     );
 
+    await lastMarkTypeSave;
     nameController.dispose();
     noteController.dispose();
     return result;
@@ -1521,7 +1522,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
     final selected = await showMarkPicker(context);
     if (!mounted || selected == null) return null;
-    unawaited(_settingsController.setLastMarkType(selected));
+    await _settingsController.setLastMarkType(selected);
+    if (!mounted) return null;
 
     final updatedWaypoint = Waypoint(
       id: waypoint.id,
