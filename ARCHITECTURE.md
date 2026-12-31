@@ -432,3 +432,12 @@ This section describes work on the feature branch; it is not a claim that these 
 - The public folder is initialized with a visible `GPS Bahar backup.txt` marker so the folder appears in file managers even before any waypoints or completed tracks exist.
 - Folder creation and completed JSON snapshot copying run on a dedicated single-thread Android executor; Flutter method-channel results are posted back on the main thread. Large track backup copies therefore do not run on the Android UI thread.
 - The first consent prompt is shown after a real saved-data action or an explicit Data Management > Export action, not on initial app startup. A guard prevents duplicate dialogs when multiple saves happen close together.
+
+
+## 2026-12-31 — MapPage marker-layer caching (PERF-10)
+
+- `MapPage` now memoizes saved-waypoint marker objects while the `waypoints` list identity is unchanged. A waypoint-list replacement invalidates the cache and rebuilds the markers.
+- Saved-waypoint markers, track endpoint markers, and live destination/vessel markers are represented by separate `MarkerLayer` widgets. The live vessel marker and destination remain dynamic; saved markers are not recreated for each GPS position update.
+- Track endpoint markers are cached until the displayed or active `Track` reference changes. The active track reference changes as accepted samples arrive, so its endpoint can continue to follow the latest point.
+- Tap/long-press callbacks, marker coordinates, visual styling, layer order, GPS sampling, COG, and track persistence are unchanged.
+- This is a code-level reduction in repeated marker construction, not a measured frame-time or battery improvement. Physical-device profiling remains required.
