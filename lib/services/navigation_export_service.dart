@@ -42,7 +42,7 @@ class NavigationExportService {
     final now = DateTime.now();
     final exportedAt = now.toUtc();
     final stamp = _fileStamp(now);
-    final stem = 'GPS_Bahar_${stamp}';
+    final stem = 'GPS_Bahar_$stamp';
 
     final bundle = <String, dynamic>{
       'format': 'GPS_BAHAR_SYNC',
