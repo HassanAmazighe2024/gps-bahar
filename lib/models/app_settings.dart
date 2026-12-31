@@ -1,6 +1,6 @@
-import 'mark_type.dart';
 import '../utils/coordinate_formatter.dart';
 import '../utils/distance_formatter.dart';
+import 'mark_type.dart';
 
 enum AppLanguage { arabic, english }
 
