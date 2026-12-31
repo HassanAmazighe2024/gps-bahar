@@ -124,9 +124,11 @@ class NavigationExportService {
     } finally {
       if (await jsonFile.exists()) await jsonFile.delete();
       if (await gpxFile.exists()) await gpxFile.delete();
-      if (await temporaryDirectory.exists() &&
-          await temporaryDirectory.list().isEmpty) {
-        await temporaryDirectory.delete();
+      if (await temporaryDirectory.exists()) {
+        final remainingFiles = await temporaryDirectory.list().toList();
+        if (remainingFiles.isEmpty) {
+          await temporaryDirectory.delete();
+        }
       }
     }
   }
