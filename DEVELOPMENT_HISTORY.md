@@ -1130,3 +1130,10 @@ build/app/outputs/flutter-apk/app-release.apk
 - ملفات متابعة PERF-05: `lib/services/track_service.dart` و`test/services/track_service_test.dart`، مع تحديث `PERFORMANCE_ROADMAP.md` و`CHANGELOG.md`.
 - لم تتغير واجهة الخريطة أو ألوانها أو أحجامها أو GPS أو فلاتر قبول العينات أو تنسيق JSONL أو `flush: true`.
 - لم تُجرَ قياسات Profile أو اختبارات هاتف فعلي؛ لا توجد أرقام مثبتة لاستهلاك الذاكرة أو سرعة الاستعادة. تحقق CI لتغيير PERF-05 ما زال مطلوباً.
+
+
+## 2026-12-31 — تحقق CI ودمج PERF-05
+- دُمج PR #31 `perf: restore active track logs incrementally` في `main` على merge commit `feebea53b4261a627c2df354a6d8b931a016de15`.
+- GitHub Actions run `53001645582` (run #539) اكتمل بنجاح؛ job `build` شغّل Build release APK و`flutter analyze` واختبارات الوحدة ورفع artifact.
+- تم تحديث حالة PERF-05 من `نُفّذ — CI pending` إلى `تحقق CI` في `PERFORMANCE_ROADMAP.md`.
+- بقيت قياسات Profile واستعادة ملف مسار كبير على هاتف فعلي غير منفذة. لم يتم تغيير واجهة الخريطة أو GPS أو فلاتر العينات أو أسلوب كتابة JSONL.
