@@ -13,7 +13,7 @@ import '../utils/distance_formatter.dart';
 class AppSettingsController extends ChangeNotifier {
   AppSettingsController({this.onLocalChanged});
 
-  final VoidCallback? onLocalChanged;
+  final Future<void> Function()? onLocalChanged;
 
   AppSettings _settings = const AppSettings();
   Future<void> _saveQueue = Future<void>.value();
@@ -97,7 +97,7 @@ class AppSettingsController extends ChangeNotifier {
       try {
         final file = await _settingsFile();
         await file.writeAsString(jsonEncode(snapshot.toJson()), flush: true);
-        onLocalChanged?.call();
+        await onLocalChanged?.call();
       } catch (error, stackTrace) {
         debugPrint('Unable to save GPS Bahar settings: $error');
         debugPrintStack(stackTrace: stackTrace);
