@@ -241,6 +241,13 @@ class AppText {
     'جارٍ مزامنة البيانات': 'Synchronizing data',
     'تعذّرت المزامنة؛ ستبقى البيانات محفوظة في الهاتف': 'Synchronization failed. Your data remains saved on this phone.',
     'سطوع نافذة التطبيق قابل للضبط.': 'App window brightness is adjustable.',
+    'حفظ نسخة في التنزيلات': 'Save a copy in Downloads',
+    'سينشئ التطبيق مجلداً باسم GPS Bahar داخل Downloads ويحفظ فيه نسخة من المواقع والمسارات المكتملة. يبقى تسجيل المسار الجاري داخل مساحة التطبيق حتى إيقافه لحماية التسجيل واستعادته بعد الانقطاع.': 'GPS Bahar will create a folder named GPS Bahar in Downloads and keep copies of saved waypoints and completed tracks there. An active recording stays in the app storage until it is stopped, protecting recovery if the app is interrupted.',
+    'لاحقاً': 'Later',
+    'السماح': 'Allow',
+    'تم تفعيل النسخة الاحتياطية في Downloads/GPS Bahar': 'Downloads backup enabled in Downloads/GPS Bahar',
+    'تعذر تفعيل الحفظ في التنزيلات؛ بيانات التطبيق الأصلية لم تتغير': 'Could not enable Downloads backup. Your original app data is unchanged.',
+    'تم تحديث نسخة GPS Bahar في مجلد التنزيلات': 'GPS Bahar backup updated in Downloads.',
   };
 
   static String of(BuildContext context, String arabic) {
