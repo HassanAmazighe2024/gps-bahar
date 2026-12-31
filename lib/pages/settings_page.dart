@@ -134,10 +134,7 @@ class SettingsPage extends StatelessWidget {
 
   Widget _settingTile({
     required BuildContext context,
-    required IconData icon,
     required String title,
-    required String value,
-    required String description,
     required VoidCallback? onTap,
   }) {
     return Material(
@@ -147,28 +144,17 @@ class SettingsPage extends StatelessWidget {
         borderRadius: BorderRadius.circular(15),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
           child: Directionality(
             textDirection: TextDirection.ltr,
             child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFDDE3E8),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, color: _textColor, size: 22),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Directionality(
-                  textDirection: Localizations.localeOf(context).languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
-                  child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
+              children: [
+                Expanded(
+                  child: Directionality(
+                    textDirection: Localizations.localeOf(context).languageCode == 'ar'
+                        ? TextDirection.rtl
+                        : TextDirection.ltr,
+                    child: Text(
                       title,
                       style: const TextStyle(
                         color: _textColor,
@@ -177,38 +163,15 @@ class SettingsPage extends StatelessWidget {
                         height: 1.2,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      description,
-                      style: const TextStyle(
-                        color: Colors.black54,
-                        fontSize: 11,
-                        height: 1.35,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Text(
-                        value,
-                        style: const TextStyle(
-                          color: _headerColor,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ),
-                  ],
                   ),
                 ),
-              ),
-              const SizedBox(width: 6),
-              Icon(
-                onTap == null ? Icons.lock_outline : Icons.chevron_right,
-                color: Colors.black38,
-                size: 20,
-              ),
-            ],
+                const SizedBox(width: 6),
+                Icon(
+                  onTap == null ? Icons.lock_outline : Icons.chevron_right,
+                  color: Colors.black38,
+                  size: 22,
+                ),
+              ],
             ),
           ),
         ),
@@ -273,25 +236,9 @@ class SettingsPage extends StatelessWidget {
             body: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Padding(
-                  padding: const EdgeInsets.only(right: 4, bottom: 9),
-                  child: Text(
-                    AppText.of(context, 'العرض والتنسيق'),
-                    style: TextStyle(
-                      color: _textColor,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
                 _settingTile(
                   context: context,
-                  icon: Icons.language,
                   title: AppText.of(context, 'اللغة والأرقام'),
-                  value: settings.language == AppLanguage.arabic
-                      ? AppText.of(context, 'العربية  •  123456789')
-                      : AppText.of(context, 'الإنجليزية  •  123456789'),
-                  description: AppText.of(context, 'واجهة عربية مع أرقام غربية ثابتة'),
                   onTap: () async {
                     final value = await _choose<AppLanguage>(
                       context: context,
@@ -308,11 +255,7 @@ class SettingsPage extends StatelessWidget {
                 const SizedBox(height: 10),
                 _settingTile(
                   context: context,
-                  icon: Icons.straighten,
                   title: AppText.of(context, 'وحدات المسافة'),
-                  value: _distanceLabel(context, settings.distanceUnit),
-                  description:
-                      AppText.of(context, 'أقل من 1 كم بالمتر؛ والمسافات الأطول بالوحدة المختارة'),
                   onTap: () async {
                     final value = await _choose<DistanceUnit>(
                       context: context,
@@ -327,10 +270,7 @@ class SettingsPage extends StatelessWidget {
                 const SizedBox(height: 10),
                 _settingTile(
                   context: context,
-                  icon: Icons.my_location,
                   title: AppText.of(context, 'تنسيق الإحداثيات'),
-                  value: _coordinateLabel(context, settings.coordinateFormat),
-                  description: AppText.of(context, 'تنسيق العرض فقط؛ لا يغيّر الإحداثيات المحفوظة'),
                   onTap: () async {
                     final value = await _choose<CoordinateFormat>(
                       context: context,
@@ -344,24 +284,10 @@ class SettingsPage extends StatelessWidget {
                     }
                   },
                 ),
-                const SizedBox(height: 18),
-                Padding(
-                  padding: const EdgeInsets.only(right: 4, bottom: 9),
-                  child: Text(
-                    AppText.of(context, 'الشاشة'),
-                    style: TextStyle(
-                      color: _textColor,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
+                const SizedBox(height: 10),
                 _settingTile(
                   context: context,
-                  icon: Icons.wb_sunny_outlined,
                   title: AppText.of(context, 'سطوع الشاشة'),
-                  value: _brightnessLabel(context, settings.brightnessMode),
-                  description: AppText.of(context, 'سطوع خاص بالتطبيق لتحسين الرؤية نهاراً'),
                   onTap: () async {
                     final value = await _choose<BrightnessMode>(
                       context: context,
@@ -375,33 +301,16 @@ class SettingsPage extends StatelessWidget {
                     }
                   },
                 ),
-                const SizedBox(height: 18),
-                Padding(
-                  padding: const EdgeInsets.only(right: 4, bottom: 9),
-                  child: Text(
-                    AppText.of(context, 'النظام'),
-                    style: TextStyle(
-                      color: _textColor,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
+                const SizedBox(height: 10),
                 _settingTile(
                   context: context,
-                  icon: Icons.volume_up_outlined,
                   title: AppText.of(context, 'الصوت'),
-                  value: AppText.of(context, 'غير مفعّل حالياً'),
-                  description: AppText.of(context, 'لا توجد تنبيهات صوتية فعّالة في التطبيق حتى الآن'),
                   onTap: null,
                 ),
                 const SizedBox(height: 10),
                 _settingTile(
                   context: context,
-                  icon: Icons.restart_alt,
                   title: AppText.of(context, 'إعادة ضبط'),
-                  value: AppText.of(context, 'إرجاع الإعدادات الافتراضية'),
-                  description: AppText.of(context, 'لا يحذف المواقع أو البيانات المحفوظة'),
                   onTap: () => _resetSettings(context),
                 ),
               ],
