@@ -293,7 +293,7 @@ class CloudSyncService {
     final destinationIdIsValid = selectedDestinationId is String &&
         mergedWaypoints.containsKey(selectedDestinationId);
     final finalDestinationId =
-        destinationIdIsValid ? selectedDestinationId as String : null;
+        destinationIdIsValid ? selectedDestinationId : null;
 
     final finalPointsJson = <String, dynamic>{
       'waypoints': mergedWaypoints.values.map((item) => item.toJson()).toList(),
