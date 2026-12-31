@@ -23,7 +23,7 @@ class TrackService extends ChangeNotifier {
   static const int _defaultColorValue = 0xFFFF0000;
 
   final TrackFileProvider _fileProvider;
-  final VoidCallback? _onLocalChanged;
+  final Future<void> Function()? _onLocalChanged;
   final List<Track> _tracks = [];
   final Set<String> _deletedTrackIds = <String>{};
   Track? _activeTrack;
@@ -370,7 +370,7 @@ class TrackService extends ChangeNotifier {
     return _enqueueWrite(() async {
       final file = await _fileProvider();
       await _writeAtomically(file, snapshot);
-      _onLocalChanged?.call();
+      await _onLocalChanged?.call();
     });
   }
 
