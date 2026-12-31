@@ -878,8 +878,8 @@ class _MapPageState extends State<MapPage> {
                               ),
                               Positioned(
                                 top: 10,
-                                left: 60,
-                                right: 60,
+                                left: 42,
+                                right: 42,
                                 child: Center(
                                   child: GestureDetector(
                                     onTap: () => launchUrl(
@@ -902,12 +902,15 @@ class _MapPageState extends State<MapPage> {
                                           color: Colors.grey.shade300,
                                         ),
                                       ),
-                                      child: const Text(
-                                        '© OpenStreetMap contributors',
-                                        style: TextStyle(
-                                          fontSize: 9,
-                                          color: Color(0xFF2F3A44),
-                                          fontWeight: FontWeight.w500,
+                                      child: const FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          '© OpenStreetMap contributors',
+                                          style: TextStyle(
+                                            fontSize: 9,
+                                            color: Color(0xFF2F3A44),
+                                            fontWeight: FontWeight.w500,
+                                          ),
                                         ),
                                       ),
                                     ),
