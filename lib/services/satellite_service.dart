@@ -41,7 +41,9 @@ class GpsSatelliteService {
       debugPrint('GNSS satellite reporting is unavailable: $error');
     } on PlatformException catch (error, stackTrace) {
       if (_requested && generation == _generation && !_disposed) {
+        _requested = false;
         _satelliteCount.value = null;
+        _channel.setMethodCallHandler(null);
       }
       debugPrint('Unable to start GNSS satellite reporting: $error');
       debugPrintStack(stackTrace: stackTrace);
