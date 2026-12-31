@@ -91,7 +91,10 @@ void main() {
       recordedAt: DateTime.utc(2026, 12, 30, 8, 0, 10),
       accuracyMeters: 5,
     );
-    expect(identical(restoredService.activeTrack!.points, restoredPointsView), isTrue);
+    expect(
+      identical(restoredService.activeTrack!.points, restoredPointsView),
+      isTrue,
+    );
     expect(restoredPointsView, hasLength(2));
 
     service.dispose();
@@ -101,36 +104,36 @@ void main() {
   test(
     'appends active points without replacing the read-only points view',
     () async {
-    final service = createService();
-    final start = DateTime.utc(2026, 12, 30, 8);
-    await service.startRecording(
-      latitude: 23.7000,
-      longitude: -15.9000,
-      recordedAt: start,
-    );
+      final service = createService();
+      final start = DateTime.utc(2026, 12, 30, 8);
+      await service.startRecording(
+        latitude: 23.7000,
+        longitude: -15.9000,
+        recordedAt: start,
+      );
 
-    final pointsView = service.activeTrack!.points;
-    await service.recordPosition(
-      latitude: 23.7010,
-      longitude: -15.9000,
-      recordedAt: start.add(const Duration(seconds: 10)),
-      accuracyMeters: 5,
-    );
+      final pointsView = service.activeTrack!.points;
+      await service.recordPosition(
+        latitude: 23.7010,
+        longitude: -15.9000,
+        recordedAt: start.add(const Duration(seconds: 10)),
+        accuracyMeters: 5,
+      );
 
-    expect(identical(service.activeTrack!.points, pointsView), isTrue);
-    expect(pointsView, hasLength(2));
-    expect(
-      () => pointsView.add(
-        TrackPoint(
-          latitude: 23.7020,
-          longitude: -15.9000,
-          recordedAt: start.add(const Duration(seconds: 20)),
+      expect(identical(service.activeTrack!.points, pointsView), isTrue);
+      expect(pointsView, hasLength(2));
+      expect(
+        () => pointsView.add(
+          TrackPoint(
+            latitude: 23.7020,
+            longitude: -15.9000,
+            recordedAt: start.add(const Duration(seconds: 20)),
+          ),
         ),
-      ),
-      throwsUnsupportedError,
-    );
+        throwsUnsupportedError,
+      );
 
-    service.dispose();
+      service.dispose();
     },
   );
 
