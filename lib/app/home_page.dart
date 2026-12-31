@@ -1631,39 +1631,39 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       valueListenable: _homeController.liveRevision,
       builder: (context, revision, child) {
         if (_showCompass) {
-      return GestureDetector(
-        onHorizontalDragEnd: _handlePageSwipe,
-        child: _buildCompassBody(),
-      );
-    }
+          return GestureDetector(
+            onHorizontalDragEnd: _handlePageSwipe,
+            child: _buildCompassBody(),
+          );
+        }
 
-    return Stack(
-      children: [
-        _buildMapBody(),
-        Positioned(
-          left: 0,
-          top: 100,
-          bottom: 100,
-          width: 22,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onHorizontalDragEnd: _handlePageSwipe,
-            child: const SizedBox.expand(),
-          ),
-        ),
-        Positioned(
-          right: 0,
-          top: 100,
-          bottom: 100,
-          width: 22,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onHorizontalDragEnd: _handlePageSwipe,
-            child: const SizedBox.expand(),
-          ),
-        ),
-      ],
-    );
+        return Stack(
+          children: [
+            _buildMapBody(),
+            Positioned(
+              left: 0,
+              top: 100,
+              bottom: 100,
+              width: 22,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onHorizontalDragEnd: _handlePageSwipe,
+                child: const SizedBox.expand(),
+              ),
+            ),
+            Positioned(
+              right: 0,
+              top: 100,
+              bottom: 100,
+              width: 22,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onHorizontalDragEnd: _handlePageSwipe,
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ],
+        );
       },
     );
   }
