@@ -13,24 +13,41 @@ class MapPerspectiveSurface extends StatelessWidget {
   });
 
   static const double tiltDegrees = 35;
-  static const double verticalFillScale = 1.22;
   static const double perspectiveDepth = 0.0012;
   static const double _tiltRadians = tiltDegrees * math.pi / 180;
+  static final double verticalFillScale = 1 / math.cos(_tiltRadians);
 
-  static final Matrix4 _surfaceTransform = Matrix4.identity()
-    ..setEntry(3, 2, perspectiveDepth)
-    ..scale(1.0, verticalFillScale, 1.0)
-    ..rotateX(-_tiltRadians);
+  static Matrix4 _transformForHeight(double height) {
+    final halfHeight = height / 2;
+    final depthAtEdge =
+        perspectiveDepth * halfHeight * math.sin(_tiltRadians);
+    final denominator = 1 - depthAtEdge * depthAtEdge;
+    final verticalOffset = denominator > 0
+        ? -(halfHeight * depthAtEdge / denominator)
+        : 0.0;
+
+    return Matrix4.identity()
+      ..translate(0.0, verticalOffset)
+      ..setEntry(3, 2, perspectiveDepth)
+      ..scale(1.0, verticalFillScale, 1.0)
+      ..rotateX(-_tiltRadians);
+  }
 
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    return Transform(
-      alignment: Alignment.center,
-      transform: _surfaceTransform,
-      transformHitTests: true,
-      child: child,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final height =
+            constraints.maxHeight.isFinite ? constraints.maxHeight : 0.0;
+        return Transform(
+          alignment: Alignment.center,
+          transform: _transformForHeight(height),
+          transformHitTests: true,
+          child: child,
+        );
+      },
     );
   }
 }
