@@ -10,8 +10,11 @@ dependencies:
     sdk: flutter
   geolocator: ^11.0.0
   flutter_map: ^6.0.0
+  flutter_map_cache: ^1.5.2
+  dio_cache_interceptor_file_store: ^1.2.2
   latlong2: ^0.9.0
   path_provider: ^2.1.5
+  url_launcher: ^6.3.2
   screen_brightness: ^2.1.12
   firebase_core: ^4.15.2
   firebase_auth: ^6.7.1
