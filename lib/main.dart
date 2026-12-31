@@ -1358,23 +1358,33 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Container(
-                        width: 62,
-                        height: 62,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFDDE3E8),
-                          shape: BoxShape.circle,
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.of(dialogContext).pop();
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (mounted) {
+                              unawaited(_chooseWaypointMark(waypoint));
+                            }
+                          });
+                        },
+                        child: Container(
+                          width: 62,
+                          height: 62,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFDDE3E8),
+                            shape: BoxShape.circle,
+                          ),
+                          child: waypoint.markType == null
+                              ? const Icon(
+                                  Icons.flag,
+                                  size: 32,
+                                  color: Color(0xFF2F3A44),
+                                )
+                              : MarkIcon(
+                                  waypoint.markType!,
+                                  size: 42,
+                                ),
                         ),
-                        child: waypoint.markType == null
-                            ? const Icon(
-                                Icons.flag,
-                                size: 32,
-                                color: Color(0xFF2F3A44),
-                              )
-                            : MarkIcon(
-                                waypoint.markType!,
-                                size: 42,
-                              ),
                       ),
                       const SizedBox(height: 12),
                       Text(
