@@ -369,3 +369,9 @@ This file records meaningful repository changes in reverse chronological order. 
 - بقيت FlutterMap وطبقة البلاطات وعلامات المواقع المحفوظة مستقرة أثناء التحديثات الحية.
 - أضفت اختبار Widget يتحقق من تحديث علامة القارب دون إعادة إنشاء عناصر الخريطة الثابتة.
 - لم تتغير إعدادات GPS أو COG أو تسجيل المسارات وحفظها؛ يلزم نجاح CI وقياس الجهاز الفعلي.
+
+
+## 2026-12-31 — Perspective map edge fill
+- Expanded the existing georeferenced map surface behind its rounded clip using a perspective-depth-derived overscan factor, removing exposed white side/bottom areas without adding another map or tile layer.
+- Kept map camera, GPS source, tile URL, marker dimensions, and transformed hit testing unchanged.
+- Added widget coverage for the fixed viewport and expanded underlying map surface. CI and physical-device visual/touch checks are pending.
