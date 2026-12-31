@@ -460,3 +460,13 @@ This section describes work on the feature branch; it is not a claim that these 
 - The `FlutterMap` widget, base `TileLayer`, and saved-waypoint `MarkerLayer` are not rebuilt by these live notifications. Track state still refreshes its relevant overlay builders through the combined listenable.
 - The active TrackPolylineCache remains incremental. The route line is rebuilt from the latest position/destination, while saved track geometry continues to use its existing cache.
 - GPS source/configuration, COG acceptance, track sample filtering/order/timestamps, and JSONL `flush: true` behavior are unchanged. Widget identity coverage is added; CI and physical-device profiling are required before claiming a measured performance improvement.
+
+
+## 2026-12-31 — Persistent cache for user-viewed OSM tiles
+
+- Added `MapTileCacheService`, a process-wide singleton that initializes one `CachedTileProvider` and one `FileCacheStore` under the app-private Application Support directory (`map_tiles`). The cache survives ordinary app restarts and does not require storage permissions.
+- The cache is attached to the existing `TileLayer`; its OSM HTTPS URL, stable app package identifier, map controller, GPS source, and single-map/single-tile-layer design remain unchanged.
+- The cache uses the package's default HTTP caching policy and does not set a custom `maxStale`, `Cache-Control: no-cache`, or `Pragma: no-cache`. This allows server response directives and validators (such as `Cache-Control`, `Expires`, `ETag`, and conditional requests) to govern freshness. Previously requested tiles can be served from cache on a network failure.
+- Only tiles requested by the visible interactive map are cached. There is no prefetch, background map scan, city/region download, MBTiles export, or dedicated offline-download feature. Areas/zooms never viewed still require a network connection.
+- Added visible `© OpenStreetMap contributors` attribution beside the map with a link to the OSM copyright/licence page. If app-private cache initialization fails, the map safely falls back to the normal network tile provider.
+- Widget coverage checks that all map screens share one provider initialization and that the attribution stays visible. CI and real-device offline/restart verification are required; no field verification is claimed.
