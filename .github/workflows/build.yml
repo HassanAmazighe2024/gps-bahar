@@ -344,20 +344,28 @@ jobs:
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                       val relativePath =
                           Environment.DIRECTORY_DOWNLOADS + "/" + DOWNLOADS_FOLDER_NAME + "/"
-                      val oldUris = findDownloadUris(fileName, relativePath)
+                      val existingUris = findDownloadUris(fileName, relativePath)
                       val values = ContentValues().apply {
                           put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
                           put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
                           put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
                           put(MediaStore.MediaColumns.IS_PENDING, 1)
                       }
-                      val uri = contentResolver.insert(
+
+                      // Reuse the existing MediaStore row so repeated exports replace
+                      // the same filename instead of creating "(1)", "(2)", etc.
+                      val uri = existingUris.firstOrNull() ?: contentResolver.insert(
                           MediaStore.Downloads.EXTERNAL_CONTENT_URI,
                           values,
                       ) ?: throw IOException("MediaStore did not create the backup file")
 
                       try {
-                          val output = contentResolver.openOutputStream(uri, "w")
+                          if (existingUris.isNotEmpty() &&
+                              contentResolver.update(uri, values, null, null) <= 0) {
+                              throw IOException("Could not prepare the existing Downloads backup")
+                          }
+
+                          val output = contentResolver.openOutputStream(uri, "wt")
                               ?: throw IOException("Could not open Downloads backup stream")
                           FileInputStream(source).use { input ->
                               output.use { destination -> input.copyTo(destination) }
@@ -369,12 +377,20 @@ jobs:
                           if (contentResolver.update(uri, ready, null, null) <= 0) {
                               throw IOException("Could not publish Downloads backup")
                           }
-                          oldUris.forEach { oldUri ->
-                              if (oldUri != uri) contentResolver.delete(oldUri, null, null)
+                          existingUris.drop(1).forEach { duplicateUri ->
+                              contentResolver.delete(duplicateUri, null, null)
                           }
                           return uri.toString()
                       } catch (error: Exception) {
-                          contentResolver.delete(uri, null, null)
+                          // Do not delete an old backup when updating it failed.
+                          if (existingUris.isEmpty()) {
+                              contentResolver.delete(uri, null, null)
+                          } else {
+                              val restorePending = ContentValues().apply {
+                                  put(MediaStore.MediaColumns.IS_PENDING, 0)
+                              }
+                              contentResolver.update(uri, restorePending, null, null)
+                          }
                           throw error
                       }
                   }
@@ -389,15 +405,29 @@ jobs:
                   }
                   val temporary = File(folder, ".$fileName.tmp")
                   val destination = File(folder, fileName)
+                  val previous = File(folder, ".$fileName.bak")
                   source.copyTo(temporary, overwrite = true)
-                  if (destination.exists() && !destination.delete()) {
+
+                  if (previous.exists() && !previous.delete()) {
                       temporary.delete()
-                      throw IOException("Could not replace the existing Downloads backup")
+                      throw IOException("Could not clear the previous backup staging file")
                   }
+                  val hadPrevious = destination.exists()
+                  if (hadPrevious && !destination.renameTo(previous)) {
+                      temporary.delete()
+                      throw IOException("Could not stage the existing Downloads backup")
+                  }
+
                   if (!temporary.renameTo(destination)) {
-                      temporary.copyTo(destination, overwrite = true)
-                      temporary.delete()
+                      try {
+                          temporary.copyTo(destination, overwrite = true)
+                          temporary.delete()
+                      } catch (error: Exception) {
+                          if (hadPrevious && previous.exists()) previous.renameTo(destination)
+                          throw error
+                      }
                   }
+                  if (previous.exists()) previous.delete()
                   return destination.absolutePath
               }
 
