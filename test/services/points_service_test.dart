@@ -36,7 +36,7 @@ void main() {
   });
 
   test('saved waypoint deletions are retained as sync tombstones', () async {
-    final service = PointsService(onLocalChanged: () => notifications++);
+    final service = PointsService(onLocalChanged: () async { notifications++; });
     const waypoint = Waypoint(
       id: 'wp-1',
       name: 'Fishing spot',
