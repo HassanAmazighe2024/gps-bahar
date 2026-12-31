@@ -719,27 +719,31 @@ class _MapPageState extends State<MapPage> {
       child: SafeArea(
         child: Column(
           children: [
-            GpsBar(
-              satellitesInUse: widget.satellitesInUse,
-              accuracyMeters: widget.gpsAccuracyMeters,
-              onUserTap: widget.onUserTap,
+            _liveBuilder(
+              (context, live) => GpsBar(
+                satellitesInUse: live.satellitesInUse,
+                accuracyMeters: live.gpsAccuracyMeters,
+                onUserTap: widget.onUserTap,
+              ),
             ),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.all(10),
                 child: Column(
                   children: [
-                    Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Row(
-                      children: [
-                        _box(0),
-                        const SizedBox(width: 10),
-                        _box(1),
-                        const SizedBox(width: 10),
-                        _box(2),
-                      ],
-                    ),
+                    _liveBuilder(
+                      (context, live) => Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Row(
+                          children: [
+                            _box(0, live),
+                            const SizedBox(width: 10),
+                            _box(1, live),
+                            const SizedBox(width: 10),
+                            _box(2, live),
+                          ],
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Expanded(
@@ -757,7 +761,7 @@ class _MapPageState extends State<MapPage> {
                               FlutterMap(
                                 mapController: widget.mapController,
                                 options: MapOptions(
-                                  initialCenter: widget.currentPos ??
+                                  initialCenter: widget.liveState().currentPos ??
                                       const LatLng(23.7136, -15.9355),
                                   initialZoom: 13,
                                   onLongPress: (tapPosition, point) =>
@@ -766,67 +770,34 @@ class _MapPageState extends State<MapPage> {
                                       _handleMapTap(point),
                                 ),
                                 children: [
-                                  TileLayer(
+                                  const TileLayer(
+                                    key: ValueKey('baseMapTileLayer'),
                                     urlTemplate:
                                         'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                                     userAgentPackageName:
                                         'com.bahar.gps.gps_bahar',
                                   ),
-                                  PolylineLayer(
-                                    polylines: _mapPolylines(),
+                                  _liveBuilder(
+                                    (context, live) => PolylineLayer(
+                                      key: const ValueKey('livePolylineLayer'),
+                                      polylines: _mapPolylines(live),
+                                    ),
                                   ),
                                   MarkerLayer(
+                                    key: const ValueKey('savedWaypointMarkerLayer'),
                                     markers: _waypointMarkers(),
                                   ),
-                                  MarkerLayer(
-                                    markers: _trackEndpointMarkers(),
+                                  _liveBuilder(
+                                    (context, live) => MarkerLayer(
+                                      key: const ValueKey('trackEndpointMarkerLayer'),
+                                      markers: _trackEndpointMarkers(live),
+                                    ),
                                   ),
-                                  MarkerLayer(
-                                    markers: [
-                                      if (widget.destinationPos != null)
-                                        Marker(
-                                          point: widget.destinationPos!,
-                                          width: 52,
-                                          height: 52,
-                                          child: GestureDetector(
-                                            onTap: () {
-                                              final waypoint = _waypointAt(
-                                                widget.destinationPos!,
-                                              );
-                                              if (waypoint != null) {
-                                                widget.onWaypointMarkTap(waypoint);
-                                              }
-                                            },
-                                            onLongPress: () {
-                                              final waypoint = _waypointAt(
-                                                widget.destinationPos!,
-                                              );
-                                              if (waypoint != null) {
-                                                widget.onWaypointTap(waypoint);
-                                              }
-                                            },
-                                            child: const Icon(
-                                              Icons.flag,
-                                              color: Colors.red,
-                                              size: 42,
-                                            ),
-                                          ),
-                                        ),
-                                      if (widget.currentPos != null)
-                                        Marker(
-                                          point: widget.currentPos!,
-                                          width: 36,
-                                          height: 50,
-                                          child: Transform.rotate(
-                                            angle:
-                                                widget.heading * math.pi / 180,
-                                            child: const CustomPaint(
-                                              size: Size(36, 50),
-                                              painter: ShipPainter(),
-                                            ),
-                                          ),
-                                        ),
-                                    ],
+                                  _liveBuilder(
+                                    (context, live) => MarkerLayer(
+                                      key: const ValueKey('liveVesselMarkerLayer'),
+                                      markers: _liveMarkers(live),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -877,12 +848,16 @@ class _MapPageState extends State<MapPage> {
                               Positioned(
                                 bottom: 10,
                                 left: 10,
-                                child: _coordinateCard(),
+                                child: _liveBuilder(
+                                  (context, live) => _coordinateCard(live),
+                                ),
                               ),
                               Positioned(
                                 bottom: 10,
                                 right: 10,
-                                child: _trackButton(),
+                                child: _liveBuilder(
+                                  (context, live) => _trackButton(live),
+                                ),
                               ),
                             ],
                           ),
