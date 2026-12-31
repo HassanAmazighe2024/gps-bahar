@@ -301,8 +301,10 @@ jobs:
           root_gradle += """
 
           // GPS_BAHAR_ALL_ANDROID_MODULES_COMPILE_SDK
-          subprojects {
-              afterEvaluate { subproject ->
+          // Configure Android library modules when their plugin is applied.
+          // This avoids afterEvaluate ordering problems with Flutter's app dependency.
+          subprojects { subproject ->
+              subproject.plugins.withId("com.android.library") {
                   def androidExtension = subproject.extensions.findByName("android")
                   if (androidExtension != null) {
                       androidExtension.compileSdk = 36
