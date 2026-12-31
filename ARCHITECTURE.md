@@ -426,3 +426,9 @@ This section describes work on the feature branch; it is not a claim that these 
 - The active `gps_bahar_tracks.json.active` journal remains app-private and continues to be flushed on accepted points. It is not copied into Downloads during a live recording; this avoids additional public-storage work in the high-frequency GPS path and preserves the current crash-recovery journal.
 - Private JSON files remain the canonical working copy. Downloads contains user-visible backup copies; deleting or editing a Downloads copy does not mutate the live app data. Automatic import from Downloads is not implemented.
 - No GPS accuracy, update interval, COG rule, track-sample acceptance, or visual design was changed for this feature. GitHub Actions and real-device verification are pending.
+
+
+### Downloads implementation details — follow-up
+- The public folder is initialized with a visible `GPS Bahar backup.txt` marker so the folder appears in file managers even before any waypoints or completed tracks exist.
+- Folder creation and completed JSON snapshot copying run on a dedicated single-thread Android executor; Flutter method-channel results are posted back on the main thread. Large track backup copies therefore do not run on the Android UI thread.
+- The first consent prompt is shown after a real saved-data action or an explicit Data Management > Export action, not on initial app startup. A guard prevents duplicate dialogs when multiple saves happen close together.
