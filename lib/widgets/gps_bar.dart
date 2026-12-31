@@ -19,8 +19,10 @@ class GpsBar extends StatelessWidget {
       height: 56,
       color: _gpsBarColor,
       padding: const EdgeInsets.symmetric(horizontal: 14),
-      child: Row(
-        children: [
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Row(
+          children: [
           const Text(
             'GPS BAHAR',
             style: TextStyle(
@@ -39,7 +41,8 @@ class GpsBar extends StatelessWidget {
             backgroundColor: _gpsDarkColor,
             child: Icon(Icons.person, color: Colors.white, size: 20),
           ),
-        ],
+          ],
+        ),
       ),
     );
   }
