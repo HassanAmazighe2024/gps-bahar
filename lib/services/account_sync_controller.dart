@@ -215,25 +215,23 @@ class AccountSyncController extends ChangeNotifier {
     }
   }
 
-  void markLocalDataChanged(String category) {
+  Future<void> markLocalDataChanged(String category) async {
     if (_disposed) return;
 
-    // Record local edits even while signed out or offline. This prevents a
-    // later automatic sync for the same UID from replacing newer local data.
-    unawaited(() async {
-      try {
-        await _cloudSyncService.markLocalChanged(category);
-        final currentUser = _user;
-        if (_isConfigured &&
-            currentUser != null &&
-            await _cloudSyncService.canAutoSync(currentUser.uid)) {
-          _scheduleAutoSync();
-        }
-      } catch (error, stackTrace) {
-        debugPrint('Unable to queue local cloud sync: $error');
-        debugPrintStack(stackTrace: stackTrace);
+    // Persist the dirty marker before the local save completes, including
+    // edits made while signed out or offline.
+    try {
+      await _cloudSyncService.markLocalChanged(category);
+      final currentUser = _user;
+      if (_isConfigured &&
+          currentUser != null &&
+          await _cloudSyncService.canAutoSync(currentUser.uid)) {
+        _scheduleAutoSync();
       }
-    }());
+    } catch (error, stackTrace) {
+      debugPrint('Unable to queue local cloud sync: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
   }
 
   Future<void> syncIfEnabled() async {
