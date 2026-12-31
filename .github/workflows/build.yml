@@ -61,6 +61,7 @@ jobs:
           import java.io.FileInputStream
           import java.io.IOException
           import java.util.concurrent.Executors
+          import java.util.UUID
           import io.flutter.embedding.android.FlutterActivity
           import io.flutter.embedding.engine.FlutterEngine
           import io.flutter.plugin.common.MethodChannel
@@ -142,6 +143,33 @@ jobs:
                                           result.error(
                                               "downloads_folder_failed",
                                               error.message ?: "Could not create Downloads folder",
+                                              null,
+                                          )
+                                      }
+                                  }
+                              }
+                          }
+                          "exportTransferFiles" -> {
+                              val files = call.argument<List<Map<String, String>>>("files")
+                              if (files == null) {
+                                  result.error(
+                                      "invalid_transfer_export",
+                                      "Missing transfer files",
+                                      null,
+                                  )
+                                  return@setMethodCallHandler
+                              }
+
+                              downloadsExecutor.execute {
+                                  try {
+                                      val exported = exportTransferFilesToDownloads(files)
+                                      mainHandler.post { result.success(exported) }
+                                  } catch (error: Exception) {
+                                      Log.e(TAG, "Unable to export JSON and GPX files", error)
+                                      mainHandler.post {
+                                          result.error(
+                                              "downloads_transfer_export_failed",
+                                              error.message ?: "Could not export JSON and GPX files",
                                               null,
                                           )
                                       }
@@ -450,6 +478,159 @@ jobs:
                   }
                   if (previous.exists()) previous.delete()
                   return destination.absolutePath
+              }
+
+              private fun exportTransferFilesToDownloads(
+                  files: List<Map<String, String>>,
+              ): List<String> {
+                  if (files.size != 2) {
+                      throw IllegalArgumentException("A transfer export must contain one JSON and one GPX file")
+                  }
+
+                  val entries = files.map { entry ->
+                      val sourcePath = entry["sourcePath"]
+                          ?: throw IllegalArgumentException("Missing transfer source path")
+                      val fileName = entry["fileName"]
+                          ?: throw IllegalArgumentException("Missing transfer file name")
+                      val mimeType = entry["mimeType"]
+                          ?: throw IllegalArgumentException("Missing transfer MIME type")
+                      if (File(fileName).name != fileName || !fileName.contains(".")) {
+                          throw IllegalArgumentException("Invalid transfer file name")
+                      }
+
+                      val source = File(sourcePath).canonicalFile
+                      val appData = File(applicationInfo.dataDir).canonicalFile
+                      if (!source.path.startsWith(appData.path + File.separator)) {
+                          throw SecurityException("The transfer source is outside app-private storage")
+                      }
+                      if (!source.isFile) {
+                          throw IOException("The transfer source file does not exist")
+                      }
+                      if (source.length() > 80L * 1024L * 1024L) {
+                          throw IOException("A transfer file exceeds the 80 MB limit")
+                      }
+                      Triple(source, fileName, mimeType)
+                  }
+
+                  val jsonEntries = entries.filter { it.second.endsWith(".json", ignoreCase = true) }
+                  val gpxEntries = entries.filter { it.second.endsWith(".gpx", ignoreCase = true) }
+                  if (jsonEntries.size != 1 || gpxEntries.size != 1) {
+                      throw IllegalArgumentException("Transfer export requires exactly one JSON and one GPX file")
+                  }
+                  val baseNames = entries.map { it.second.substringBeforeLast('.') }.toSet()
+                  if (baseNames.size != 1) {
+                      throw IllegalArgumentException("JSON and GPX files must share the same name")
+                  }
+
+                  val baseName = baseNames.first()
+                  val relativePath =
+                      Environment.DIRECTORY_DOWNLOADS + "/" + DOWNLOADS_FOLDER_NAME + "/"
+                  val downloadsFolder = File(
+                      Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                      DOWNLOADS_FOLDER_NAME,
+                  )
+                  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                      ensureLegacyDownloadsPermission()
+                      if (!downloadsFolder.exists() && !downloadsFolder.mkdirs()) {
+                          throw IOException("Could not create Downloads/GPS Bahar")
+                      }
+                  }
+
+                  fun namesFor(suffix: Int): List<String> {
+                      val stem = if (suffix == 1) baseName else "\${baseName}_\${suffix}"
+                      return entries.map { entry ->
+                          "\${stem}.\${entry.second.substringAfterLast('.')}"
+                      }
+                  }
+
+                  fun nameAlreadyExists(fileName: String): Boolean {
+                      return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                          findDownloadUris(fileName, relativePath).isNotEmpty()
+                      } else {
+                          File(downloadsFolder, fileName).exists()
+                      }
+                  }
+
+                  var suffix = 1
+                  var finalNames = namesFor(suffix)
+                  while (finalNames.any { nameAlreadyExists(it) }) {
+                      suffix++
+                      if (suffix > 10000) {
+                          throw IOException("Could not choose a unique export file name")
+                      }
+                      finalNames = namesFor(suffix)
+                  }
+
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                      val createdUris = mutableListOf<Uri>()
+                      try {
+                          entries.forEachIndexed { index, entry ->
+                              val values = ContentValues().apply {
+                                  put(MediaStore.MediaColumns.DISPLAY_NAME, finalNames[index])
+                                  put(MediaStore.MediaColumns.MIME_TYPE, entry.third)
+                                  put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
+                                  put(MediaStore.MediaColumns.IS_PENDING, 1)
+                              }
+                              val uri = contentResolver.insert(
+                                  MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                                  values,
+                              ) ?: throw IOException("MediaStore could not create \${finalNames[index]}")
+                              createdUris.add(uri)
+
+                              val output = contentResolver.openOutputStream(uri, "w")
+                                  ?: throw IOException("Could not open \${finalNames[index]}")
+                              FileInputStream(entry.first).use { input ->
+                                  output.use { destination -> input.copyTo(destination) }
+                              }
+                          }
+
+                          // Publish only after both files have been fully written.
+                          createdUris.forEach { uri ->
+                              val ready = ContentValues().apply {
+                                  put(MediaStore.MediaColumns.IS_PENDING, 0)
+                              }
+                              if (contentResolver.update(uri, ready, null, null) <= 0) {
+                                  throw IOException("Could not publish both transfer files")
+                              }
+                          }
+                          return createdUris.map { it.toString() }
+                      } catch (error: Exception) {
+                          createdUris.forEach { uri ->
+                              try {
+                                  contentResolver.delete(uri, null, null)
+                              } catch (_: Exception) {
+                                  Log.w(TAG, "Could not remove incomplete transfer file: $uri")
+                              }
+                          }
+                          throw error
+                      }
+                  }
+
+                  val temporaryFiles = mutableListOf<File>()
+                  val publishedFiles = mutableListOf<File>()
+                  try {
+                      entries.forEachIndexed { index, entry ->
+                          val temporary = File(
+                              downloadsFolder,
+                              ".\${finalNames[index]}.\${UUID.randomUUID()}.tmp",
+                          )
+                          entry.first.copyTo(temporary, overwrite = false)
+                          temporaryFiles.add(temporary)
+                      }
+
+                      temporaryFiles.forEachIndexed { index, temporary ->
+                          val destination = File(downloadsFolder, finalNames[index])
+                          if (destination.exists() || !temporary.renameTo(destination)) {
+                              throw IOException("Could not publish \${finalNames[index]}")
+                          }
+                          publishedFiles.add(destination)
+                      }
+                      return publishedFiles.map { it.absolutePath }
+                  } catch (error: Exception) {
+                      temporaryFiles.forEach { it.delete() }
+                      publishedFiles.forEach { it.delete() }
+                      throw error
+                  }
               }
 
               @Suppress("DEPRECATION")

@@ -16,6 +16,7 @@ import '../pages/tracks_page.dart';
 import '../services/account_sync_controller.dart';
 import '../services/app_settings_service.dart';
 import '../services/downloads_backup_service.dart';
+import '../services/navigation_export_service.dart';
 import '../services/points_service.dart';
 import '../services/track_service.dart';
 import '../utils/app_text.dart';
@@ -62,6 +63,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   AppSettingsController get _settingsController => widget.settingsController;
   final DownloadsBackupService _downloadsBackupService =
       DownloadsBackupService();
+  final NavigationExportService _navigationExportService =
+      NavigationExportService();
   late final PointsService _pointsService = PointsService(
     onLocalChanged: _onWaypointsChanged,
   );
@@ -254,24 +257,34 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (_downloadsPromptInProgress) return;
     _downloadsPromptInProgress = true;
     try {
-      if (!await _downloadsBackupService.isEnabled()) {
-        final accepted = await _showDownloadsBackupPrompt();
-        if (!mounted || !accepted) return;
-        await _enableDownloadsBackup();
-        return;
-      }
-
       await Future.wait([_waypointsReady, _tracksReady]);
-      final exported = await _tryExportAllDownloads();
+      // Wait for completed-track writes before building the export. The active
+      // append-only recording journal is deliberately not part of the export.
+      await _trackService.flush();
+      await _navigationExportService.exportToDownloads();
       if (!mounted) return;
+      final isArabic = Localizations.localeOf(context).languageCode == 'ar';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(AppText.of(
-            context,
-            exported
-                ? 'تم تحديث نسخة GPS Bahar في مجلد التنزيلات'
-                : 'تعذر تحديث النسخة الاحتياطية في Downloads',
-          )),
+          content: Text(
+            isArabic
+                ? 'تم تصدير ملفي JSON وGPX إلى Downloads/GPS Bahar'
+                : 'JSON and GPX files exported to Downloads/GPS Bahar',
+          ),
+        ),
+      );
+    } catch (error, stackTrace) {
+      debugPrint('Unable to export GPS Bahar JSON and GPX files: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (!mounted) return;
+      final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isArabic
+                ? 'تعذّر تصدير JSON وGPX؛ بقيت البيانات الأصلية دون تغيير'
+                : 'Could not export JSON and GPX; original app data was not changed',
+          ),
         ),
       );
     } finally {
