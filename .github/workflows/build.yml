@@ -299,15 +299,28 @@ jobs:
 
           path = Path("android/app/build.gradle")
           content = path.read_text()
+
           import_block = (
-              "import java.io.FileInputStream\n"
-              "import java.util.Properties\n\n"
-              "def keystoreProperties = new Properties()\n"
-              "def keystorePropertiesFile = rootProject.file('key.properties')\n"
-              "keystoreProperties.load(new FileInputStream(keystorePropertiesFile))\n\n"
+              "import java.io.FileInputStream\\n"
+              "import java.util.Properties\\n\\n"
           )
-          if "def keystorePropertiesFile" not in content:
+          if "import java.io.FileInputStream" not in content:
               content = import_block + content
+
+          properties_block = (
+              "def keystoreProperties = new Properties()\\n"
+              "def keystorePropertiesFile = rootProject.file('key.properties')\\n"
+              "keystoreProperties.load(new FileInputStream(keystorePropertiesFile))\\n\\n"
+          )
+          plugin_end = "}\\n\\nandroid {"
+          if "def keystorePropertiesFile" not in content:
+              if plugin_end not in content:
+                  raise SystemExit("Generated plugins/android block boundary not found")
+              content = content.replace(
+                  plugin_end,
+                  "}\\n\\n" + properties_block + "android {",
+                  1,
+              )
 
           signing_block = """    signingConfigs {
                   release {
@@ -320,9 +333,7 @@ jobs:
 
           """
           if "signingConfigs {" not in content:
-              content, count = content.replace("android {", "android {\n" + signing_block, 1), content.count("android {")
-              if count < 1:
-                  raise SystemExit("Generated android block not found")
+              content = content.replace("android {", "android {\\n" + signing_block, 1)
 
           old = "signingConfig = signingConfigs.debug"
           if old not in content:
