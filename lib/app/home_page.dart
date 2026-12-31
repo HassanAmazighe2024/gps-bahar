@@ -421,6 +421,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<_WaypointSaveDetails?> _askWaypointName(
     LatLng position,
   ) async {
+    await _settingsController.ready;
+    if (!mounted) return null;
+
     var nextNameIndex = waypoints.length + 1;
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     String defaultWaypointName(int index) => isArabic ? 'نقطة $index' : 'Waypoint $index';
@@ -435,7 +438,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
     final noteController = TextEditingController();
     final capturedAt = DateTime.now();
-    MarkType? selectedMarkType;
+    MarkType? selectedMarkType = _settingsController.settings.lastMarkType;
 
     String twoDigits(int value) => value.toString().padLeft(2, '0');
     final dateText =
@@ -477,6 +480,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                 setDialogState(() {
                                   selectedMarkType = markType;
                                 });
+                                unawaited(
+                                  _settingsController.setLastMarkType(markType),
+                                );
                               },
                             ),
                             const SizedBox(height: 12),
@@ -1512,6 +1518,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<Waypoint?> _changeWaypointMark(Waypoint waypoint) async {
     final selected = await showMarkPicker(context);
     if (!mounted || selected == null) return null;
+    unawaited(_settingsController.setLastMarkType(selected));
 
     final updatedWaypoint = Waypoint(
       id: waypoint.id,
