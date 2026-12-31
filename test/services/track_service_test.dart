@@ -138,6 +138,60 @@ void main() {
     },
   );
 
+  test('restores valid points and ignores only an incomplete final line', () async {
+    final activeFile = File('${trackFile.path}.active');
+    final startedAt = DateTime.utc(2026, 12, 30, 8);
+    final header = jsonEncode({
+      'type': 'track',
+      'track': {
+        'id': 'active-restore',
+        'name': '',
+        'startedAt': startedAt.toIso8601String(),
+        'endedAt': null,
+        'colorValue': 0xFFFF0000,
+      },
+    });
+    final point = jsonEncode({
+      'latitude': 23.7010,
+      'longitude': -15.9000,
+      'recordedAt': startedAt.add(const Duration(seconds: 10)).toIso8601String(),
+    });
+    await activeFile.writeAsString('$header\n$point\n{"latitude":');
+
+    final service = createService();
+    await service.load();
+
+    expect(service.isRecording, isTrue);
+    expect(service.activeTrack!.points, hasLength(1));
+    expect(service.activeTrack!.points.single.latitude, 23.7010);
+    service.dispose();
+  });
+
+  test('rejects a malformed point before the end of the active log', () async {
+    final activeFile = File('${trackFile.path}.active');
+    final startedAt = DateTime.utc(2026, 12, 30, 8);
+    final header = jsonEncode({
+      'type': 'track',
+      'track': {
+        'id': 'corrupt-active-restore',
+        'name': '',
+        'startedAt': startedAt.toIso8601String(),
+        'endedAt': null,
+        'colorValue': 0xFFFF0000,
+      },
+    });
+    final point = jsonEncode({
+      'latitude': 23.7010,
+      'longitude': -15.9000,
+      'recordedAt': startedAt.add(const Duration(seconds: 10)).toIso8601String(),
+    });
+    await activeFile.writeAsString('$header\n{invalid-json}\n$point\n');
+
+    final service = createService();
+    await expectLater(service.load(), throwsA(isA<FormatException>()));
+    service.dispose();
+  });
+
   test('only notifies sync after a completed track is saved', () async {
     var syncNotifications = 0;
     final service = TrackService(

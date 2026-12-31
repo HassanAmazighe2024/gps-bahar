@@ -1119,3 +1119,14 @@ build/app/outputs/flutter-apk/app-release.apk
 - Added a bounded-chunk TrackPolylineCache. It appends only new points, retains completed chunks, and preserves the existing two-minute gap segmentation and track color.
 - Added tests for incremental append, immutable completed chunks, gap segmentation, cache invalidation, and clear behavior.
 - Branch: perf/incremental-active-track-polylines. PR #30. Automated CI and Android field profiling remain pending.
+
+
+## 2026-12-31 — استكمال تحسين الخريطة واستعادة المسار النشط
+- دُمج PR #30 في `main` على commit `ebcd23945a37171c18596d982a4fef742a5149ba`، مع نجاح GitHub Actions run `52998835682`.
+- أُضيف `TrackPolylineCache` بمقاطع محدودة لتحديث هندسة المسار النشط تدريجياً؛ لا يعاد تحويل جميع نقاط المسار عند وصول كل عينة جديدة.
+- حافظ التغيير على لون المسار وفصل الفجوات الزمنية ذات الدقيقتين، وعلى خطوط المسارات المحفوظة وخط GOTO الحي.
+- في متابعة PERF-05، أصبحت استعادة ملف المسار النشط تستخدم تدفق `openRead()` و`LineSplitter`، وتحوّل كل سجل مباشرة إلى `TrackPoint` بدلاً من الاحتفاظ بقوائم أسطر وخرائط JSON وسيطة.
+- الاستعادة تتجاهل السطر الأخير غير المكتمل فقط، لكنها ترفض السطر التالف إذا تبعته بيانات أخرى. أضيفت اختبارات للحالتين.
+- ملفات متابعة PERF-05: `lib/services/track_service.dart` و`test/services/track_service_test.dart`، مع تحديث `PERFORMANCE_ROADMAP.md` و`CHANGELOG.md`.
+- لم تتغير واجهة الخريطة أو ألوانها أو أحجامها أو GPS أو فلاتر قبول العينات أو تنسيق JSONL أو `flush: true`.
+- لم تُجرَ قياسات Profile أو اختبارات هاتف فعلي؛ لا توجد أرقام مثبتة لاستهلاك الذاكرة أو سرعة الاستعادة. تحقق CI لتغيير PERF-05 ما زال مطلوباً.
