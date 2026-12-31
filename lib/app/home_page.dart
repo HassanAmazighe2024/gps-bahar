@@ -421,6 +421,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<_WaypointSaveDetails?> _askWaypointName(
     LatLng position,
   ) async {
+    await _settingsController.ready;
+    if (!mounted) return null;
+
     var nextNameIndex = waypoints.length + 1;
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     String defaultWaypointName(int index) => isArabic ? 'نقطة $index' : 'Waypoint $index';
@@ -435,7 +438,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
     final noteController = TextEditingController();
     final capturedAt = DateTime.now();
-    MarkType? selectedMarkType;
+    MarkType? selectedMarkType = _settingsController.settings.lastMarkType;
+    Future<void> lastMarkTypeSave = Future<void>.value();
 
     String twoDigits(int value) => value.toString().padLeft(2, '0');
     final dateText =
@@ -477,6 +481,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                 setDialogState(() {
                                   selectedMarkType = markType;
                                 });
+                                lastMarkTypeSave =
+                                    _settingsController.setLastMarkType(markType);
                               },
                             ),
                             const SizedBox(height: 12),
@@ -753,6 +759,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       },
     );
 
+    await lastMarkTypeSave;
     nameController.dispose();
     noteController.dispose();
     return result;
@@ -1510,8 +1517,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Future<Waypoint?> _changeWaypointMark(Waypoint waypoint) async {
+    await _settingsController.ready;
+    if (!mounted) return null;
+
     final selected = await showMarkPicker(context);
     if (!mounted || selected == null) return null;
+    await _settingsController.setLastMarkType(selected);
+    if (!mounted) return null;
 
     final updatedWaypoint = Waypoint(
       id: waypoint.id,
