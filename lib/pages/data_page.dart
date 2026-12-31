@@ -7,10 +7,12 @@ class DataPage extends StatelessWidget {
     super.key,
     required this.onOpenWaypoints,
     required this.onOpenTracks,
+    required this.onExportData,
   });
 
   final VoidCallback onOpenWaypoints;
   final VoidCallback onOpenTracks;
+  final VoidCallback onExportData;
 
   @override
   Widget build(BuildContext context) {
@@ -30,6 +32,10 @@ class DataPage extends StatelessWidget {
         }
         if (item == 'المسارات') {
           onOpenTracks();
+          return true;
+        }
+        if (item == 'تصدير') {
+          onExportData();
           return true;
         }
         return false;
