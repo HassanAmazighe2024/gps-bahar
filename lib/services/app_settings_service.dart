@@ -85,8 +85,10 @@ class AppSettingsController extends ChangeNotifier {
     return _update(_settings.copyWith(compassFields: values));
   }
 
+  /// Remembers the next MARK dialog's default without rebuilding the map.
   Future<void> setLastMarkType(MarkType value) {
-    return _update(_settings.copyWith(lastMarkType: value));
+    _settings = _settings.copyWith(lastMarkType: value);
+    return _save();
   }
 
   Future<void> reset() async {
