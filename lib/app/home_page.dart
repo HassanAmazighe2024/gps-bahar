@@ -1516,6 +1516,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Future<Waypoint?> _changeWaypointMark(Waypoint waypoint) async {
+    await _settingsController.ready;
+    if (!mounted) return null;
+
     final selected = await showMarkPicker(context);
     if (!mounted || selected == null) return null;
     unawaited(_settingsController.setLastMarkType(selected));
