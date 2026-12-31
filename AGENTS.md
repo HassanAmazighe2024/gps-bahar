@@ -154,6 +154,9 @@ These rules apply to every screen and both supported languages (Arabic and Engli
 - Add/update tests for both locales, including Arabic RTL text, LTR control order, Western digits, and English LTR. Verify long translations do not overflow without changing the approved design.
 - Do not claim localization is complete until all visible strings are covered and the language switch/persistence and relevant tests have been verified.
 
+
+Implementation progress (2026-12-31): the account sheet, Google/Firebase controller, Firestore local-first sync service, UID-scoped rules, Android Add Account intent, and GitHub build configuration are now present on `feature/google-account-sync`. The external Firebase project configuration and real-device sign-in/sync verification are still outstanding. Do not equate source presence or a CI build with a verified cloud integration.
+
 ## 12. Optional Google account and cloud synchronization
 
 This section records the owner's approved target behavior. It is a requirement, not proof that authentication or synchronization has been implemented. Check the source code and `ARCHITECTURE.md` before describing implementation status.
