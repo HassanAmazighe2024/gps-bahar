@@ -1503,10 +1503,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
-  Future<void> _saveWaypoint(
-    LatLng position, {
-    MarkType? markType,
-  }) async {
+  Future<void> _saveWaypoint(LatLng position) async {
     await _waypointsReady;
     if (!mounted) return;
     final details = await _askWaypointName(position);
@@ -1519,7 +1516,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       longitude: position.longitude,
       note: details.note,
       createdAt: details.createdAt,
-      markType: markType,
     );
     final updatedWaypoints = List<Waypoint>.of(waypoints)..add(waypoint);
     final updatedDestinationId =
@@ -1573,13 +1569,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _chooseMark() async {
-    final selected = await showMarkPicker(context);
-    if (!mounted || selected == null) return;
-    await _addPoint(selected);
-  }
-
-  Future<void> _addPoint(MarkType markType) async {
+  Future<void> _addPoint() async {
     final position = currentPos;
     if (position == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1587,7 +1577,50 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       );
       return;
     }
-    await _saveWaypoint(position, markType: markType);
+    await _saveWaypoint(position);
+  }
+
+  Future<Waypoint?> _changeWaypointMark(Waypoint waypoint) async {
+    final selected = await showMarkPicker(context);
+    if (!mounted || selected == null) return null;
+
+    final updatedWaypoint = Waypoint(
+      id: waypoint.id,
+      name: waypoint.name,
+      latitude: waypoint.latitude,
+      longitude: waypoint.longitude,
+      note: waypoint.note,
+      createdAt: waypoint.createdAt,
+      markType: selected,
+    );
+    final updatedWaypoints = waypoints
+        .map((item) => item.id == waypoint.id ? updatedWaypoint : item)
+        .toList();
+
+    try {
+      await _pointsService.save(
+        waypoints: updatedWaypoints,
+        selectedDestinationId: _selectedWaypointId,
+      );
+      if (!mounted) return null;
+      setState(() => waypoints = updatedWaypoints);
+      return updatedWaypoint;
+    } catch (error, stackTrace) {
+      debugPrint('Unable to update waypoint marker: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppText.of(context, 'تعذّر حفظ الموقع في الهاتف')),
+          ),
+        );
+      }
+      return null;
+    }
+  }
+
+  Future<void> _chooseWaypointMark(Waypoint waypoint) async {
+    await _changeWaypointMark(waypoint);
   }
 
   Future<void> _selectDestination(Waypoint waypoint) async {
@@ -1757,6 +1790,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           distanceUnit: _settingsController.settings.distanceUnit,
           onSelect: _selectDestination,
           onDelete: _deleteWaypoint,
+          onChangeMark: _changeWaypointMark,
         ),
       ),
     );
@@ -1804,7 +1838,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       onPage: _openMap,
       onMenu: _openGeneralPage,
       onGoto: _openLocationsPage,
-      onMark: _chooseMark,
+      onMark: _addPoint,
     );
   }
 
@@ -1822,6 +1856,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       onTrackColorChanged: (value) => unawaited(_setTrackColor(value)),
       onTrackTap: (track) => unawaited(_showTrackDetails(track)),
       onWaypointTap: (waypoint) => unawaited(_showWaypointDetails(waypoint)),
+      onWaypointMarkTap: (waypoint) => unawaited(_chooseWaypointMark(waypoint)),
       heading: heading,
       coordinateFormat: _settingsController.settings.coordinateFormat,
       valueForField: _mapFieldValue,
@@ -1829,7 +1864,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       onPage: _openCompass,
       onMenu: _openGeneralPage,
       onGoto: _openLocationsPage,
-      onMark: _chooseMark,
+      onMark: _addPoint,
       onMyLocation: () {
         if (currentPos != null) {
           mapController.move(currentPos!, 13);
