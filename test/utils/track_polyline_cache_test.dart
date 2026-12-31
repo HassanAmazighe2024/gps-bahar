@@ -9,7 +9,7 @@ void main() {
   TrackPoint point(int index, {Duration? offset}) => TrackPoint(
         latitude: 23.7 + index * 0.001,
         longitude: -15.9,
-        recordedAt: start + (offset ?? Duration(seconds: index * 10)),
+        recordedAt: start.add(offset ?? Duration(seconds: index * 10)),
       );
 
   Track track(
