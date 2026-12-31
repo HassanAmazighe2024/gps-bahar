@@ -67,10 +67,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   );
   late final HomeController _homeController =
       HomeController(trackService: _trackService);
-  final ValueNotifier<int> _pageRevision = ValueNotifier<int>(0);
-  late final Listenable _pageUpdates = Listenable.merge([
+  late final Listenable _mapLiveUpdates = Listenable.merge([
     _homeController.liveRevision,
-    _pageRevision,
+    _trackService,
   ]);
   int _lastAccountRestoreRevision = 0;
   Track? _displayedTrack;
@@ -329,7 +328,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         !_trackService.tracks.any((track) => track.id == displayed.id)) {
       _displayedTrack = null;
     }
-    if (!_showCompass) _pageRevision.value++;
   }
 
   @override
@@ -349,7 +347,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     widget.accountController.removeListener(_onAccountSyncChanged);
     _trackService.removeListener(_onTrackServiceChanged);
     _homeController.dispose();
-    _pageRevision.dispose();
     unawaited(_trackService.flush());
     _trackService.dispose();
     mapController.dispose();
@@ -1746,24 +1743,29 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
+  MapPageLiveState _mapLiveState() => MapPageLiveState(
+        currentPos: currentPos,
+        destinationPos: destinationPos,
+        heading: heading,
+        satellitesInUse: _homeController.satelliteCount.value,
+        gpsAccuracyMeters: gpsAccuracyMeters,
+        activeTrack: _trackService.activeTrack,
+        displayedTrack: _displayedTrack,
+        isTracking: _trackService.isRecording,
+        trackColorValue: _trackService.selectedColorValue,
+      );
+
   Widget _buildMapBody() {
     return MapPage(
       mapController: mapController,
-      currentPos: currentPos,
-      destinationPos: destinationPos,
+      liveUpdates: _mapLiveUpdates,
+      liveState: _mapLiveState,
       waypoints: waypoints,
-      activeTrack: _trackService.activeTrack,
-      displayedTrack: _displayedTrack,
-      isTracking: _trackService.isRecording,
-      trackColorValue: _trackService.selectedColorValue,
       onToggleTrack: () => unawaited(_toggleTrackRecording()),
       onTrackColorChanged: (value) => unawaited(_setTrackColor(value)),
       onTrackTap: (track) => unawaited(_showTrackDetails(track)),
       onWaypointTap: (waypoint) => unawaited(_showWaypointDetails(waypoint)),
       onWaypointMarkTap: (waypoint) => unawaited(_chooseWaypointMark(waypoint)),
-      heading: heading,
-      satellitesInUse: _homeController.satelliteCount.value,
-      gpsAccuracyMeters: gpsAccuracyMeters,
       coordinateFormat: _settingsController.settings.coordinateFormat,
       valueForField: _mapFieldValue,
       onMapLongPress: (position) => unawaited(_saveWaypoint(position)),
@@ -1772,8 +1774,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       onGoto: _openLocationsPage,
       onMark: _addPoint,
       onMyLocation: () {
-        if (currentPos != null) {
-          mapController.move(currentPos!, 13);
+        final position = currentPos;
+        if (position != null) {
+          mapController.move(position, 13);
         } else {
           _homeController.onGpsStatusTap();
         }
@@ -1797,44 +1800,42 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Widget _buildPageBody() {
-    return AnimatedBuilder(
-      animation: _pageUpdates,
-      builder: (context, child) {
-        if (_showCompass) {
-          return GestureDetector(
-            onHorizontalDragEnd: _handlePageSwipe,
-            child: _buildCompassBody(),
-          );
-        }
+    if (_showCompass) {
+      return AnimatedBuilder(
+        animation: _homeController.liveRevision,
+        builder: (context, child) => GestureDetector(
+          onHorizontalDragEnd: _handlePageSwipe,
+          child: _buildCompassBody(),
+        ),
+      );
+    }
 
-        return Stack(
-          children: [
-            _buildMapBody(),
-            Positioned(
-              left: 0,
-              top: 100,
-              bottom: 100,
-              width: 22,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onHorizontalDragEnd: _handlePageSwipe,
-                child: const SizedBox.expand(),
-              ),
-            ),
-            Positioned(
-              right: 0,
-              top: 100,
-              bottom: 100,
-              width: 22,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onHorizontalDragEnd: _handlePageSwipe,
-                child: const SizedBox.expand(),
-              ),
-            ),
-          ],
-        );
-      },
+    return Stack(
+      children: [
+        _buildMapBody(),
+        Positioned(
+          left: 0,
+          top: 100,
+          bottom: 100,
+          width: 22,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragEnd: _handlePageSwipe,
+            child: const SizedBox.expand(),
+          ),
+        ),
+        Positioned(
+          right: 0,
+          top: 100,
+          bottom: 100,
+          width: 22,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragEnd: _handlePageSwipe,
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ],
     );
   }
 

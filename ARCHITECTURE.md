@@ -450,3 +450,13 @@ This section describes work on the feature branch; it is not a claim that these 
 - Per-frame setState is scoped to the dial's CustomPaint subtree inside the existing RepaintBoundary; the surrounding GPS bar, four data boxes, destination label, and action row are not rebuilt by animation frames.
 - Live heading/target-bearing changes still arrive through the existing CompassPage widget inputs. The shortest-angle interpolation, 0.075-second time constant, 0.15-degree settle threshold, style selection, target pointer, and lifecycle pause/resume behavior are preserved.
 - This isolates animation-frame rebuilds; it does not eliminate parent updates caused by incoming GPS data and is not a measured frame-time or battery claim. CI and physical-device profiling are required.
+
+
+## Live map update isolation (PERF-12)
+
+- `HomePage` no longer rebuilds the `MapPage` from each `HomeController.liveRevision` notification while the map is visible. Compass remains subscribed to the live revision for its data fields and dial inputs.
+- `MapPage` receives a `Listenable` combining the controller live revision and `TrackService` notifications, plus a snapshot callback that returns the latest navigation/map state on demand.
+- Small `AnimatedBuilder` subtrees update the GPS bar, map data boxes, route/track polylines, track endpoints, vessel/destination markers, coordinate card, and recording control.
+- The `FlutterMap` widget, base `TileLayer`, and saved-waypoint `MarkerLayer` are not rebuilt by these live notifications. Track state still refreshes its relevant overlay builders through the combined listenable.
+- The active TrackPolylineCache remains incremental. The route line is rebuilt from the latest position/destination, while saved track geometry continues to use its existing cache.
+- GPS source/configuration, COG acceptance, track sample filtering/order/timestamps, and JSONL `flush: true` behavior are unchanged. Widget identity coverage is added; CI and physical-device profiling are required before claiming a measured performance improvement.
