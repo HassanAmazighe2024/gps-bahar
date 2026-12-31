@@ -337,7 +337,7 @@ This section describes work on the feature branch; it is not a claim that these 
 
 ## 10. Approved future: optional Google account and cloud synchronization
 
-**Status: approved product direction; not implemented in the current source.** The current app has no Firebase or Google Sign-In dependency and no cloud authentication/synchronization service.
+**Status: implementation code is present on `feature/google-account-sync`; end-to-end cloud operation is not yet configured or verified.** Firebase Authentication, Google Sign-In, Firestore sync, the account sheet, and the Android add-account bridge are implemented in source. The build remains local-only until the owner's Firebase/OAuth values and Firestore rules are configured.
 
 ### Current local persistence (keep as the local-first foundation)
 - `PointsService` stores waypoints and the selected GOTO destination in `gps_bahar_points.json`.
@@ -366,3 +366,11 @@ This section describes work on the feature branch; it is not a claim that these 
 - Since CI generates the Android project with `flutter create`, Google Services/Firebase configuration must be added to that generated build path or another explicitly approved configuration path.
 - Verify dependency compatibility with the actual Flutter 3.27.4 / Dart toolchain before adding packages or changing the build environment.
 - Do not report the feature as implemented until CI, tests, Firestore rules, and on-device sign-in, account-add/switch, offline, merge, and sign-out behavior have been verified.
+
+### Implementation status — 2026-12-31
+- Added compile-time Firebase configuration through Dart defines; missing values disable account sign-in without blocking the application.
+- Added the Google identity flow, an account sheet opened only from the GPS-bar avatar, a persistent Android **Add another Google account** action, switch/sign-out actions, and a manual first sync.
+- Added local-first Firestore synchronization for saved waypoints, selected GOTO, completed tracks, and persisted settings. Completed track points are stored in numbered chunks; active recording and live GPS readings remain local.
+- Added local change markers for waypoint/track deletion and local edits, per-UID ownership checks, a confirmation before moving device data to another UID, and Firestore UID-isolation rules.
+- Added optional stable Android APK signing through GitHub Actions secrets. This lets the owner register the SHA-1 fingerprint of the actual distribution certificate in Firebase.
+- End-to-end operation still requires the owner's Firebase project, enabled Google provider, Android SHA-1 registration, GitHub Actions variables, and deployment of `firestore.rules`. A successful build alone does not prove that OAuth or Firestore is configured or that multi-device sync works.
