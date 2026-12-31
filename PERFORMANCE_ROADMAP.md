@@ -239,6 +239,7 @@ lib/
 - أصبحت إعادة البناء الناتجة عن قراءة GPS محصورة في محتوى الصفحة النشطة، دون إعادة بناء `HomePage` و`Scaffold` بالكامل.
 - أضيف cache لهندسة خطوط المسارات في `MapPage`؛ يعاد بناؤه عند تغير كائن المسار النشط/المعروض فقط، مع استمرار تحديث خط GOTO الحي وعلامة القارب.
 - أُبقيت إشعارات `TrackService` لتغييرات التسجيل الفعلية وإدارة المسارات حتى لا يتجمد عرض المسار النشط.
-- الملفات: `lib/app/home_controller.dart`, `lib/app/home_page.dart`, `lib/pages/map_page.dart`.
+- الملفات: `lib/app/home_controller.dart`, `lib/app/home_page.dart`, `lib/pages/map_page.dart`, `test/app/home_controller_test.dart`.
+- أضيف اختبار يثبت أن تغيّر حالة الملاحة يرفع `liveRevision` مع استمرار إشعار مستمعي `ChangeNotifier` العامة.
 - PR: https://github.com/HassanAmazighe2024/gps-bahar/pull/28. الحالة: بانتظار CI؛ لم تُجرَ قياسات Profile أو اختبارات هاتف فعلي بعد.
 - لم تتغير إعدادات GPS أو دقته أو COG أو قواعد قبول العينات أو التخزين أو التصميم.
