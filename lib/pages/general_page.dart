@@ -18,6 +18,7 @@ class GeneralPage extends StatelessWidget {
     required this.onOpenMap,
     required this.onOpenWaypoints,
     required this.onOpenTracks,
+    required this.onExportData,
     required this.settingsController,
   });
 
@@ -25,6 +26,7 @@ class GeneralPage extends StatelessWidget {
   final VoidCallback onOpenMap;
   final VoidCallback onOpenWaypoints;
   final VoidCallback onOpenTracks;
+  final VoidCallback onExportData;
   final AppSettingsController settingsController;
 
   static const Color headerColor = Color(0xFF7A8A99);
@@ -63,6 +65,7 @@ class GeneralPage extends StatelessWidget {
         page: DataPage(
           onOpenWaypoints: onOpenWaypoints,
           onOpenTracks: onOpenTracks,
+          onExportData: onExportData,
         ),
       ),
       _DashboardItem(
