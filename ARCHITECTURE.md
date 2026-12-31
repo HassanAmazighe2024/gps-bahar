@@ -32,7 +32,8 @@ The repository is deliberately small at this stage:
 | `lib/pages/general_page.dart` | General dashboard opened directly from MENU; routes to app sections or back to the live compass/map. |
 | `lib/pages/locations_page.dart` | Saved-waypoint list with search, nearest/name/recent sorting, live GPS distance and bearing, GOTO selection, and waypoint deletion. |
 | `lib/pages/compass_page.dart`, `lib/pages/map_page.dart` | Existing live compass and map screens; long-press on the map invokes the waypoint save dialog. |
-| `lib/models/waypoint.dart`, `lib/services/points_service.dart` | Validated named waypoint model and canonical local JSON persistence in the app documents directory. |\n| `lib/services/downloads_backup_service.dart` | Optional, consent-based copies of saved waypoints and completed tracks to `Downloads/GPS Bahar`; Android uses MediaStore on API 29+ and legacy runtime storage permission only through API 28. |
+| `lib/models/waypoint.dart`, `lib/services/points_service.dart` | Validated named waypoint model and canonical local JSON persistence in the app documents directory. |
+| `lib/services/downloads_backup_service.dart` | Optional, consent-based copies of saved waypoints and completed tracks to `Downloads/GPS Bahar`; Android uses MediaStore on API 29+ and legacy runtime storage permission only through API 28. |
 | `lib/models/track.dart`, `lib/services/track_service.dart` | Timestamped GPS track points, active draft and saved-track JSON persistence, color choice, and deletion. |
 | `lib/pages/tracks_page.dart` | Saved track log opened from General > Data Management, with show-on-map and delete actions. |
 | `lib/models/app_settings.dart`, `lib/services/app_settings_service.dart` | Persisted display preferences, compass style, four compass fields, and app-window brightness control; separate from waypoint data. |
