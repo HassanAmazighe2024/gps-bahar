@@ -106,52 +106,90 @@ class TrackService extends ChangeNotifier {
     }
 
     Track? activeTrack;
+    List<TrackPoint>? restoredActivePoints;
     final activeFile = await _activeFile();
     if (await activeFile.exists()) {
-      final lines = await activeFile.readAsLines();
-      if (lines.isEmpty || lines.first.trim().isEmpty) {
+      Track? activeHeader;
+      Object? pendingFinalPointError;
+      StackTrace? pendingFinalPointStack;
+      var lineIndex = 0;
+
+      // Parse the append-only log as a stream. Keep only the typed point list;
+      // avoid retaining all text lines and intermediate JSON maps at once.
+      await for (final line in activeFile
+          .openRead()
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())) {
+        if (lineIndex == 0) {
+          if (line.trim().isEmpty) {
+            throw const FormatException('Active track file is empty');
+          }
+
+          final rawHeader = jsonDecode(line);
+          if (rawHeader is! Map ||
+              rawHeader['type'] != 'track' ||
+              rawHeader['track'] is! Map) {
+            throw const FormatException('Invalid active track header');
+          }
+
+          final trackJson =
+              Map<String, dynamic>.from(rawHeader['track'] as Map);
+          activeHeader = Track.fromJson({
+            ...trackJson,
+            'points': const <Map<String, dynamic>>[],
+          });
+          if (!activeHeader.isRecording) {
+            throw const FormatException('Active track has an end time');
+          }
+          restoredActivePoints = <TrackPoint>[];
+        } else {
+          // A malformed line is tolerated only if it is the final append.
+          // If another line follows it, the log is corrupt in the middle.
+          if (pendingFinalPointError != null) {
+            Error.throwWithStackTrace(
+              pendingFinalPointError,
+              pendingFinalPointStack!,
+            );
+          }
+
+          if (line.trim().isNotEmpty) {
+            try {
+              final rawPoint = jsonDecode(line);
+              if (rawPoint is! Map) {
+                throw const FormatException('Invalid active track point');
+              }
+              restoredActivePoints!.add(
+                TrackPoint.fromJson(Map<String, dynamic>.from(rawPoint)),
+              );
+            } catch (error, stackTrace) {
+              pendingFinalPointError = error;
+              pendingFinalPointStack = stackTrace;
+            }
+          }
+        }
+        lineIndex++;
+      }
+
+      if (lineIndex == 0 || activeHeader == null) {
         throw const FormatException('Active track file is empty');
       }
-
-      final rawHeader = jsonDecode(lines.first);
-      if (rawHeader is! Map ||
-          rawHeader['type'] != 'track' ||
-          rawHeader['track'] is! Map) {
-        throw const FormatException('Invalid active track header');
+      if (pendingFinalPointError != null) {
+        // A sudden process termination can leave only the final append
+        // incomplete. Keep all earlier, flushed GPS samples.
+        debugPrint(
+          'Ignoring an incomplete final track point: $pendingFinalPointError',
+        );
       }
 
-      final trackJson = Map<String, dynamic>.from(rawHeader['track'] as Map);
-      final pointJson = <Map<String, dynamic>>[];
-      final pointLines = lines.skip(1).toList(growable: false);
-      for (var index = 0; index < pointLines.length; index++) {
-        final line = pointLines[index];
-        if (line.trim().isEmpty) continue;
-        try {
-          final rawPoint = jsonDecode(line);
-          if (rawPoint is! Map) {
-            throw const FormatException('Invalid active track point');
-          }
-          pointJson.add(Map<String, dynamic>.from(rawPoint));
-        } catch (error) {
-          if (index == pointLines.length - 1) {
-            // A sudden process termination can leave only the final append
-            // incomplete. Keep all earlier, flushed GPS samples.
-            debugPrint('Ignoring an incomplete final track point: $error');
-            break;
-          }
-          rethrow;
-        }
-      }
-      trackJson['points'] = pointJson;
-      activeTrack = Track.fromJson(trackJson);
-      if (!activeTrack.isRecording) {
-        throw const FormatException('Active track has an end time');
-      }
+      activeTrack = activeHeader.copyWith(
+        points: UnmodifiableListView<TrackPoint>(restoredActivePoints!),
+      );
 
       // A crash after the completed-track file was written but before the
       // active log was deleted must not restore the same track twice.
       if (loadedTracks.any((track) => track.id == activeTrack!.id)) {
         activeTrack = null;
+        restoredActivePoints = null;
         await activeFile.delete();
       }
     }
@@ -159,15 +197,7 @@ class TrackService extends ChangeNotifier {
     _tracks
       ..clear()
       ..addAll(loadedTracks);
-    if (activeTrack != null) {
-      final activePoints = activeTrack.points.toList(growable: true);
-      _activePoints = activePoints;
-      activeTrack = activeTrack.copyWith(
-        points: UnmodifiableListView<TrackPoint>(activePoints),
-      );
-    } else {
-      _activePoints = null;
-    }
+    _activePoints = restoredActivePoints;
     _activeTrack = activeTrack;
     _selectedColorValue = selectedColor;
     _notify();
