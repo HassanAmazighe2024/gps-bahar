@@ -84,12 +84,23 @@ void main() {
 
     expect(restoredService.isRecording, isTrue);
     expect(restoredService.activeTrack?.points, hasLength(1));
+    final restoredPointsView = restoredService.activeTrack!.points;
+    await restoredService.recordPosition(
+      latitude: 23.7010,
+      longitude: -15.9000,
+      recordedAt: DateTime.utc(2026, 12, 30, 8, 0, 10),
+      accuracyMeters: 5,
+    );
+    expect(identical(restoredService.activeTrack!.points, restoredPointsView), isTrue);
+    expect(restoredPointsView, hasLength(2));
 
     service.dispose();
     restoredService.dispose();
   });
 
-  test('appends active points without replacing the read-only points view', () async {
+  test(
+    'appends active points without replacing the read-only points view',
+    () async {
     final service = createService();
     final start = DateTime.utc(2026, 12, 30, 8);
     await service.startRecording(
@@ -120,7 +131,8 @@ void main() {
     );
 
     service.dispose();
-  });
+    },
+  );
 
   test('only notifies sync after a completed track is saved', () async {
     var syncNotifications = 0;
