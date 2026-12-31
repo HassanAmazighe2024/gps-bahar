@@ -441,3 +441,12 @@ This section describes work on the feature branch; it is not a claim that these 
 - Track endpoint markers are cached until the displayed or active `Track` reference changes. The active track reference changes as accepted samples arrive, so its endpoint can continue to follow the latest point.
 - Tap/long-press callbacks, marker coordinates, visual styling, layer order, GPS sampling, COG, and track persistence are unchanged.
 - This is a code-level reduction in repeated marker construction, not a measured frame-time or battery improvement. Physical-device profiling remains required.
+
+
+## Compass dial animation isolation (PERF-11)
+
+- CompassPage owns the screen layout, field selectors, action buttons, and style-selection sheet.
+- The private _AnimatedCompassDial owns the display/target heading interpolation, its single Ticker, and the app lifecycle observer.
+- Per-frame setState is scoped to the dial's CustomPaint subtree inside the existing RepaintBoundary; the surrounding GPS bar, four data boxes, destination label, and action row are not rebuilt by animation frames.
+- Live heading/target-bearing changes still arrive through the existing CompassPage widget inputs. The shortest-angle interpolation, 0.075-second time constant, 0.15-degree settle threshold, style selection, target pointer, and lifecycle pause/resume behavior are preserved.
+- This isolates animation-frame rebuilds; it does not eliminate parent updates caused by incoming GPS data and is not a measured frame-time or battery claim. CI and physical-device profiling are required.

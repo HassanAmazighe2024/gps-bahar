@@ -141,6 +141,23 @@ void main() {
     expect((painter.heading - 82).abs(), lessThan(1));
   });
 
+  testWidgets('dial animation does not rebuild the compass action row',
+      (tester) async {
+    await tester.pumpWidget(
+      _buildCompass(targetName: 'ميناء الداخلة', heading: 45),
+    );
+    await tester.pumpWidget(
+      _buildCompass(targetName: 'ميناء الداخلة', heading: 82),
+    );
+
+    final rowFinder = find.byKey(const ValueKey('compassActionButtonsRow'));
+    final rowBeforeAnimation = tester.widget<Row>(rowFinder);
+    await tester.pump(const Duration(milliseconds: 16));
+    final rowAfterAnimation = tester.widget<Row>(rowFinder);
+
+    expect(identical(rowBeforeAnimation, rowAfterAnimation), isTrue);
+  });
+
   testWidgets('compass style picker reports the newly selected style',
       (tester) async {
     tester.view.physicalSize = const Size(412, 915);

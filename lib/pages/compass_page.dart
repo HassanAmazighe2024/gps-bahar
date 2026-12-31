@@ -55,133 +55,8 @@ class CompassPage extends StatefulWidget {
   State<CompassPage> createState() => _CompassPageState();
 }
 
-class _CompassPageState extends State<CompassPage>
-    with TickerProviderStateMixin, WidgetsBindingObserver {
+class _CompassPageState extends State<CompassPage> {
   static const _options = AppSettings.availableCompassFields;
-  static const _settleThreshold = 0.15;
-  static const _headingTimeConstantSeconds = 0.075;
-
-  late final Ticker _ticker;
-  double _displayHeading = 0;
-  double _targetHeading = 0;
-  double _displayTargetBearing = 0;
-  double? _targetBearing;
-  Duration _lastFrame = Duration.zero;
-  bool _appIsActive = true;
-
-  double _normalise(double value) {
-    if (!value.isFinite) return 0;
-    return (value % 360 + 360) % 360;
-  }
-
-  double _shortestAngle(double from, double to) =>
-      ((to - from + 540) % 360) - 180;
-
-  @override
-  void initState() {
-    super.initState();
-    _targetHeading = _normalise(widget.heading);
-    _displayHeading = _targetHeading;
-    _targetBearing =
-        widget.targetBearing == null ? null : _normalise(widget.targetBearing!);
-    _displayTargetBearing = _targetBearing ?? _targetHeading;
-    _ticker = createTicker(_onTick);
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void didUpdateWidget(covariant CompassPage oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    var shouldAnimate = false;
-    final nextHeading = _normalise(widget.heading);
-    if (_shortestAngle(_targetHeading, nextHeading).abs() > 0.001) {
-      _targetHeading = nextHeading;
-      shouldAnimate = true;
-    }
-
-    if (widget.targetBearing == null) {
-      _targetBearing = null;
-    } else {
-      final nextBearing = _normalise(widget.targetBearing!);
-      if (_targetBearing == null) {
-        _displayTargetBearing = _targetHeading;
-        _targetBearing = nextBearing;
-        shouldAnimate = true;
-      } else if (_shortestAngle(_targetBearing!, nextBearing).abs() > 0.001) {
-        _targetBearing = nextBearing;
-        shouldAnimate = true;
-      }
-    }
-
-    if (shouldAnimate && _appIsActive && !_ticker.isActive) {
-      _lastFrame = Duration.zero;
-      _ticker.start();
-    }
-  }
-
-  void _onTick(Duration elapsed) {
-    if (!_appIsActive || !mounted) return;
-    final previous = _lastFrame;
-    _lastFrame = elapsed;
-    final frameSeconds = previous == Duration.zero
-        ? 1 / 60
-        : ((elapsed - previous).inMicroseconds / 1000000)
-            .clamp(0.0, 0.1)
-            .toDouble();
-    final interpolation =
-        1 - math.exp(-frameSeconds / _headingTimeConstantSeconds);
-
-    final headingDelta = _shortestAngle(_displayHeading, _targetHeading);
-    final targetDelta = _targetBearing == null
-        ? 0.0
-        : _shortestAngle(_displayTargetBearing, _targetBearing!);
-    if (headingDelta.abs() <= _settleThreshold &&
-        targetDelta.abs() <= _settleThreshold) {
-      setState(() {
-        _displayHeading = _targetHeading;
-        if (_targetBearing != null) {
-          _displayTargetBearing = _targetBearing!;
-        }
-      });
-      _ticker.stop();
-      _lastFrame = Duration.zero;
-      return;
-    }
-
-    setState(() {
-      if (headingDelta.abs() > _settleThreshold) {
-        final next = (_displayHeading + headingDelta * interpolation) % 360;
-        _displayHeading = next < 0 ? next + 360 : next;
-      }
-      if (_targetBearing != null && targetDelta.abs() > _settleThreshold) {
-        final next = (_displayTargetBearing + targetDelta * interpolation) % 360;
-        _displayTargetBearing = next < 0 ? next + 360 : next;
-      }
-    });
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    _appIsActive = state == AppLifecycleState.resumed;
-    if (!_appIsActive) {
-      if (_ticker.isActive) _ticker.stop();
-      _lastFrame = Duration.zero;
-    } else if (_shortestAngle(_displayHeading, _targetHeading).abs() >
-            _settleThreshold ||
-        (_targetBearing != null &&
-            _shortestAngle(_displayTargetBearing, _targetBearing!).abs() >
-                _settleThreshold)) {
-      _lastFrame = Duration.zero;
-      if (!_ticker.isActive) _ticker.start();
-    }
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _ticker.dispose();
-    super.dispose();
-  }
 
   Future<void> _chooseCompassStyle() async {
     final selected = await showModalBottomSheet<CompassStyle>(
@@ -589,14 +464,10 @@ class _CompassPageState extends State<CompassPage>
                                 width: side,
                                 height: side,
                                 child: RepaintBoundary(
-                                  child: CustomPaint(
-                                    painter: CompassPainter(
-                                      heading: _displayHeading,
-                                      targetBearing: _targetBearing == null
-                                          ? null
-                                          : _displayTargetBearing,
-                                      style: widget.compassStyle,
-                                    ),
+                                  child: _AnimatedCompassDial(
+                                    heading: widget.heading,
+                                    targetBearing: widget.targetBearing,
+                                    style: widget.compassStyle,
                                   ),
                                 ),
                               ),
@@ -636,6 +507,161 @@ class _CompassPageState extends State<CompassPage>
       ),
     ),
   );
+}
+
+class _AnimatedCompassDial extends StatefulWidget {
+  const _AnimatedCompassDial({
+    required this.heading,
+    required this.targetBearing,
+    required this.style,
+  });
+
+  final double heading;
+  final double? targetBearing;
+  final CompassStyle style;
+
+  @override
+  State<_AnimatedCompassDial> createState() => _AnimatedCompassDialState();
+}
+
+class _AnimatedCompassDialState extends State<_AnimatedCompassDial>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  static const _settleThreshold = 0.15;
+  static const _headingTimeConstantSeconds = 0.075;
+
+  late final Ticker _ticker;
+  double _displayHeading = 0;
+  double _targetHeading = 0;
+  double _displayTargetBearing = 0;
+  double? _targetBearing;
+  Duration _lastFrame = Duration.zero;
+  bool _appIsActive = true;
+
+  double _normalise(double value) {
+    if (!value.isFinite) return 0;
+    return (value % 360 + 360) % 360;
+  }
+
+  double _shortestAngle(double from, double to) =>
+      ((to - from + 540) % 360) - 180;
+
+  @override
+  void initState() {
+    super.initState();
+    _targetHeading = _normalise(widget.heading);
+    _displayHeading = _targetHeading;
+    _targetBearing = widget.targetBearing == null
+        ? null
+        : _normalise(widget.targetBearing!);
+    _displayTargetBearing = _targetBearing ?? _targetHeading;
+    _ticker = createTicker(_onTick);
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didUpdateWidget(covariant _AnimatedCompassDial oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    var shouldAnimate = false;
+    final nextHeading = _normalise(widget.heading);
+    if (_shortestAngle(_targetHeading, nextHeading).abs() > 0.001) {
+      _targetHeading = nextHeading;
+      shouldAnimate = true;
+    }
+
+    if (widget.targetBearing == null) {
+      _targetBearing = null;
+    } else {
+      final nextBearing = _normalise(widget.targetBearing!);
+      if (_targetBearing == null) {
+        _displayTargetBearing = _targetHeading;
+        _targetBearing = nextBearing;
+        shouldAnimate = true;
+      } else if (_shortestAngle(_targetBearing!, nextBearing).abs() > 0.001) {
+        _targetBearing = nextBearing;
+        shouldAnimate = true;
+      }
+    }
+
+    if (shouldAnimate && _appIsActive && !_ticker.isActive) {
+      _lastFrame = Duration.zero;
+      _ticker.start();
+    }
+  }
+
+  void _onTick(Duration elapsed) {
+    if (!_appIsActive || !mounted) return;
+    final previous = _lastFrame;
+    _lastFrame = elapsed;
+    final frameSeconds = previous == Duration.zero
+        ? 1 / 60
+        : ((elapsed - previous).inMicroseconds / 1000000)
+            .clamp(0.0, 0.1)
+            .toDouble();
+    final interpolation =
+        1 - math.exp(-frameSeconds / _headingTimeConstantSeconds);
+
+    final headingDelta = _shortestAngle(_displayHeading, _targetHeading);
+    final targetDelta = _targetBearing == null
+        ? 0.0
+        : _shortestAngle(_displayTargetBearing, _targetBearing!);
+    if (headingDelta.abs() <= _settleThreshold &&
+        targetDelta.abs() <= _settleThreshold) {
+      setState(() {
+        _displayHeading = _targetHeading;
+        if (_targetBearing != null) {
+          _displayTargetBearing = _targetBearing!;
+        }
+      });
+      _ticker.stop();
+      _lastFrame = Duration.zero;
+      return;
+    }
+
+    setState(() {
+      if (headingDelta.abs() > _settleThreshold) {
+        final next = (_displayHeading + headingDelta * interpolation) % 360;
+        _displayHeading = next < 0 ? next + 360 : next;
+      }
+      if (_targetBearing != null && targetDelta.abs() > _settleThreshold) {
+        final next =
+            (_displayTargetBearing + targetDelta * interpolation) % 360;
+        _displayTargetBearing = next < 0 ? next + 360 : next;
+      }
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _appIsActive = state == AppLifecycleState.resumed;
+    if (!_appIsActive) {
+      if (_ticker.isActive) _ticker.stop();
+      _lastFrame = Duration.zero;
+    } else if (_shortestAngle(_displayHeading, _targetHeading).abs() >
+            _settleThreshold ||
+        (_targetBearing != null &&
+            _shortestAngle(_displayTargetBearing, _targetBearing!).abs() >
+                _settleThreshold)) {
+      _lastFrame = Duration.zero;
+      if (!_ticker.isActive) _ticker.start();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _ticker.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+        painter: CompassPainter(
+          heading: _displayHeading,
+          targetBearing:
+              _targetBearing == null ? null : _displayTargetBearing,
+          style: widget.style,
+        ),
+      );
 }
 
 class CompassPainter extends CustomPainter {
