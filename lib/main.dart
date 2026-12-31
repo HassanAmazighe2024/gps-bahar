@@ -8,7 +8,6 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 import 'models/app_settings.dart';
-import 'models/mark_type.dart';
 import 'models/track.dart';
 import 'models/waypoint.dart';
 import 'pages/compass_page.dart';
