@@ -389,3 +389,11 @@ This section describes work on the feature branch; it is not a claim that these 
 - The existing app lifecycle observer remains on `HomePage` for brightness and account sync; GPS lifecycle changes are delegated to `HomeController`.
 - GPS controller notifications still cause `HomePage` to rebuild. Fine-grained rebuild isolation and map polyline caching remain separate performance tasks (PERF-01 and PERF-02); this extraction alone is not claimed as a measured rendering improvement.
 - No changes were made to GPS accuracy, update interval, distance filter, displayed units, screen design, local file locations, permissions, or cloud-sync scope.
+
+
+## 2026-12-31 — عزل تحديثات GPS الحية (PERF-01)
+- `HomeController` يحتفظ باشتراك GPS الوحيد ومصدر بيانات الملاحة، لكنه يفصل إشعارات القراءة الحية عبر `liveRevision` عن إشعارات الحالة العامة.
+- `HomePage` لا تستمع بعد الآن إلى كل إشعار GPS عبر `ChangeNotifier`؛ يستمع محتوى الصفحة النشطة إلى `liveRevision` ويُحدّث البوصلة أو الخريطة دون إعادة بناء `Scaffold` وبقية حالة الصفحة.
+- `MapPage` تحتفظ بنسخة محسوبة من خطوط المسارات وتعيد بناءها عند تغير مرجع المسار النشط أو المعروض، لا عند تغير موقع القارب فقط. خط الوجهة الحي وعلامة القارب وبيانات GPS تظل قابلة للتحديث.
+- إشعارات `TrackService` الخاصة بتغيير بيانات التسجيل/المسارات تُوجَّه إلى محتوى الخريطة النشط عبر notifier محلي؛ لا تُعيد بناء `HomePage`، ولا تتوقف تحديثات المسار النشط أو إدارة المسارات.
+- لا تغيير في دقة GPS أو دورة حياته أو منطق COG أو فلاتر العينات أو ملفات التخزين. القياس الفعلي للأداء واختبار Android مطلوبان قبل اعتبار التحسن مقاساً.

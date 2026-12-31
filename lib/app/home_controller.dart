@@ -24,6 +24,7 @@ class HomeController extends ChangeNotifier {
   final GpsSatelliteService _satelliteService = GpsSatelliteService();
   final ValueNotifier<LatLng?> _currentPositionNotifier =
       ValueNotifier<LatLng?>(null);
+  final ValueNotifier<int> _liveRevision = ValueNotifier<int>(0);
 
   StreamSubscription<Position>? _positionSubscription;
   Timer? _gpsRetryTimer;
@@ -53,6 +54,7 @@ class HomeController extends ChangeNotifier {
   double get distanceToDestination => _distanceToDestination;
   bool get isAppActive => _appIsActive;
   ValueNotifier<LatLng?> get currentPositionNotifier => _currentPositionNotifier;
+  ValueListenable<int> get liveRevision => _liveRevision;
   ValueListenable<int?> get satelliteCount => _satelliteService.satelliteCount;
 
   /// Starts the one GPS stream owned by this controller.
@@ -106,8 +108,15 @@ class HomeController extends ChangeNotifier {
 
   void _onSatelliteCountChanged() => _notifyChanged();
 
+  void _notifyLiveDataChanged() {
+    if (_disposed) return;
+    _liveRevision.value++;
+  }
+
   void _notifyChanged() {
-    if (!_disposed) notifyListeners();
+    if (_disposed) return;
+    _liveRevision.value++;
+    notifyListeners();
   }
 
   Future<void> _stopGps() async {
@@ -222,7 +231,7 @@ class HomeController extends ChangeNotifier {
           }
 
           _refreshDestinationMetrics();
-          _notifyChanged();
+          _notifyLiveDataChanged();
           unawaited(_recordTrackPosition(position));
         },
         cancelOnError: true,
@@ -308,6 +317,7 @@ class HomeController extends ChangeNotifier {
     if (subscription != null) unawaited(subscription.cancel());
     _satelliteService.dispose();
     _currentPositionNotifier.dispose();
+    _liveRevision.dispose();
     super.dispose();
   }
 }

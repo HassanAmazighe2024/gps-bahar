@@ -64,6 +64,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   );
   late final HomeController _homeController =
       HomeController(trackService: _trackService);
+  final ValueNotifier<int> _pageRevision = ValueNotifier<int>(0);
+  late final Listenable _pageUpdates = Listenable.merge([
+    _homeController.liveRevision,
+    _pageRevision,
+  ]);
   int _lastAccountRestoreRevision = 0;
   Track? _displayedTrack;
   late Future<void> _tracksReady;
@@ -94,7 +99,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     widget.accountController.addListener(_onAccountSyncChanged);
     _lastAccountRestoreRevision = widget.accountController.restoreRevision;
     _trackService.addListener(_onTrackServiceChanged);
-    _homeController.addListener(_onHomeControllerChanged);
     _tracksReady = _loadTracks();
     _waypointsReady = _loadWaypoints();
     _arrivalTimeRefreshTimer = Timer.periodic(
@@ -109,10 +113,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       },
     );
     _homeController.start();
-  }
-
-  void _onHomeControllerChanged() {
-    if (mounted) setState(() {});
   }
 
   void _onSettingsChanged() {
@@ -166,7 +166,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         !_trackService.tracks.any((track) => track.id == displayed.id)) {
       _displayedTrack = null;
     }
-    setState(() {});
+    if (!_showCompass) _pageRevision.value++;
   }
 
   @override
@@ -185,8 +185,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _settingsController.removeListener(_onSettingsChanged);
     widget.accountController.removeListener(_onAccountSyncChanged);
     _trackService.removeListener(_onTrackServiceChanged);
-    _homeController.removeListener(_onHomeControllerChanged);
     _homeController.dispose();
+    _pageRevision.dispose();
     unawaited(_trackService.flush());
     _trackService.dispose();
     mapController.dispose();
@@ -1633,39 +1633,44 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Widget _buildPageBody() {
-    if (_showCompass) {
-      return GestureDetector(
-        onHorizontalDragEnd: _handlePageSwipe,
-        child: _buildCompassBody(),
-      );
-    }
+    return AnimatedBuilder(
+      animation: _pageUpdates,
+      builder: (context, child) {
+        if (_showCompass) {
+          return GestureDetector(
+            onHorizontalDragEnd: _handlePageSwipe,
+            child: _buildCompassBody(),
+          );
+        }
 
-    return Stack(
-      children: [
-        _buildMapBody(),
-        Positioned(
-          left: 0,
-          top: 100,
-          bottom: 100,
-          width: 22,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onHorizontalDragEnd: _handlePageSwipe,
-            child: const SizedBox.expand(),
-          ),
-        ),
-        Positioned(
-          right: 0,
-          top: 100,
-          bottom: 100,
-          width: 22,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onHorizontalDragEnd: _handlePageSwipe,
-            child: const SizedBox.expand(),
-          ),
-        ),
-      ],
+        return Stack(
+          children: [
+            _buildMapBody(),
+            Positioned(
+              left: 0,
+              top: 100,
+              bottom: 100,
+              width: 22,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onHorizontalDragEnd: _handlePageSwipe,
+                child: const SizedBox.expand(),
+              ),
+            ),
+            Positioned(
+              right: 0,
+              top: 100,
+              bottom: 100,
+              width: 22,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onHorizontalDragEnd: _handlePageSwipe,
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 

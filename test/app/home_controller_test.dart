@@ -29,6 +29,17 @@ void main() {
     expect(controller.distanceToDestination, 0);
   });
 
+  test('live UI revision advances when navigation state changes', () {
+    final initialRevision = controller.liveRevision.value;
+    var generalNotifications = 0;
+    controller.addListener(() => generalNotifications++);
+
+    controller.setDestination(const LatLng(24.0, -16.0));
+
+    expect(controller.liveRevision.value, initialRevision + 1);
+    expect(generalNotifications, 1);
+  });
+
   test('clearing the destination clears bearing and distance', () {
     controller.setDestination(const LatLng(24.0, -16.0));
     controller.setDestination(null);
