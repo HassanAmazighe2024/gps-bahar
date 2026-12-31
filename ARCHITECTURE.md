@@ -368,6 +368,8 @@ This section describes work on the feature branch; it is not a claim that these 
 - Do not report the feature as implemented until CI, tests, Firestore rules, and on-device sign-in, account-add/switch, offline, merge, and sign-out behavior have been verified.
 
 ### Implementation status — 2026-12-31
+- Android compatibility floor: `minSdk 23` (Android 6.0), required by the resolved `cloud_firestore` Android library; CI sets this explicitly in the generated app Gradle file.
+
 - Added compile-time Firebase configuration through Dart defines; missing values disable account sign-in without blocking the application.
 - Added the Google identity flow, an account sheet opened only from the GPS-bar avatar, a persistent Android **Add another Google account** action, switch/sign-out actions, and a manual first sync.
 - Added local-first Firestore synchronization for saved waypoints, selected GOTO, completed tracks, and persisted settings. Completed track points are stored in numbered chunks; active recording and live GPS readings remain local.
