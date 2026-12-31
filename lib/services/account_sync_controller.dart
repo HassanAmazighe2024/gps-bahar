@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
@@ -23,6 +24,7 @@ class AccountSyncController extends ChangeNotifier {
   final CloudSyncService _cloudSyncService;
   Future<void>? _initialization;
   StreamSubscription<User?>? _authSubscription;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
   Timer? _autoSyncTimer;
   User? _user;
   bool _isConfigured = false;
@@ -71,6 +73,18 @@ class AccountSyncController extends ChangeNotifier {
           debugPrintStack(stackTrace: stackTrace);
           _statusKey = 'تعذّر تحديث حالة الحساب';
           _notify();
+        },
+      );
+      _connectivitySubscription =
+          Connectivity().onConnectivityChanged.listen(
+        (results) {
+          if (results.any((result) => result != ConnectivityResult.none)) {
+            _scheduleAutoSync();
+          }
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          debugPrint('GPS Bahar connectivity stream error: $error');
+          debugPrintStack(stackTrace: stackTrace);
         },
       );
       _notify();
@@ -270,6 +284,7 @@ class AccountSyncController extends ChangeNotifier {
     _disposed = true;
     _autoSyncTimer?.cancel();
     _authSubscription?.cancel();
+    _connectivitySubscription?.cancel();
     super.dispose();
   }
 }
