@@ -71,6 +71,58 @@
 - settings_page.dart, data_page.dart, calendar_page.dart, system_info_page.dart: صفحات الأقسام.
 - menu_list_page.dart و menu_detail_page.dart: مكونات مشتركة للقوائم وصفحات التفاصيل الأولية.
 
+## الحساب الاختياري والمزامنة السحابية
+
+يمكن فتح إدارة الحساب من أيقونة المستخدم في شريط GPS فقط. لا تظهر شاشة تسجيل الدخول عند تشغيل التطبيق، ولا يتطلب استخدام البوصلة أو الخريطة أو GPS حساباً أو اتصالاً بالإنترنت.
+
+- يعرض الحساب خيار تسجيل الدخول بخدمة Google وخياراً منفصلاً لإضافة حساب Google آخر إلى الهاتف. يبقى خيار الإضافة ظاهراً حتى عندما توجد حسابات على الجهاز.
+- بعد تسجيل الدخول والموافقة على أول مزامنة، يمكن مزامنة النقاط المحفوظة ووجهة GOTO والمسارات المكتملة والإعدادات.
+- تُحفظ التغييرات محلياً أولاً. لا ترفع قراءة الموقع الحية أو السرعة أو COG أو دقة GPS أو عدد الأقمار أو عينات المسار الجاري.
+- تسجيل الخروج لا يمسح البيانات المحلية ولا يحذف بيانات الحساب السحابية.
+- تتطلب المزامنة إعداد Firebase فعلياً. عندما تكون قيم Firebase غير موجودة في البناء، يبقى التطبيق محلياً ويظهر تنبيه إعداد عند فتح الحساب، ولا يعمل تسجيل الدخول السحابي بعد.
+
+### إعداد Firebase وGoogle مرة واحدة
+
+1. أنشئ مشروعاً في [Firebase Console](https://console.firebase.google.com/) وأضف تطبيق Android بمعرّف الحزمة **`com.bahar.gps.gps_bahar`**.
+2. فعّل **Google** ضمن Authentication → Sign-in method، وأنشئ قاعدة **Cloud Firestore**.
+3. سجّل SHA-1 لشهادة توقيع APK التي ستوزعها. يجب أن تطابق شهادة التوقيع الفعلية؛ تغيير keystore يعني إضافة بصمته الجديدة إلى Firebase.
+4. انسخ **Web OAuth Client ID** من Google Cloud OAuth credentials؛ هذا هو `GOOGLE_SERVER_CLIENT_ID` وليس Android Client ID.
+5. أضف متغيرات GitHub Actions في Repository → Settings → Secrets and variables → Actions → Variables:
+
+| المتغير | مصدره |
+|---|---|
+| `FIREBASE_API_KEY` | إعدادات تطبيق Android في Firebase |
+| `FIREBASE_APP_ID` | إعدادات تطبيق Android في Firebase |
+| `FIREBASE_MESSAGING_SENDER_ID` | إعدادات المشروع في Firebase |
+| `FIREBASE_PROJECT_ID` | معرّف مشروع Firebase |
+| `FIREBASE_STORAGE_BUCKET` | حقل Storage bucket إن كان مفعّلاً؛ اختياري |
+| `GOOGLE_SERVER_CLIENT_ID` | Web application OAuth Client ID |
+
+6. انشر قواعد الأمان الموجودة في `firestore.rules` من مجلد المشروع بعد ربط Firebase CLI بالمشروع:
+
+```bash
+firebase login
+firebase use --add
+firebase deploy --only firestore:rules
+```
+
+القواعد تقصر قراءة وكتابة كل بيانات `users/{uid}` على المستخدم المصادق عليه الذي يطابق UID. لا تضع مفاتيح خاصة أو ملف keystore داخل Git.
+
+### توقيع APK ببصمة ثابتة (موصى به)
+
+لضمان أن تبقى بصمة SHA-1 ثابتة في APKs التي يبنيها GitHub Actions، أنشئ keystore خاصاً بك واحتفظ به خارج المستودع. ثم أضف القيم التالية في Repository → Settings → Secrets and variables → Actions → Secrets:
+
+- `ANDROID_KEYSTORE_BASE64`: محتوى keystore بعد تحويله إلى Base64.
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+
+يدعم ملف البناء هذا التوقيع اختيارياً. إذا لم تُضف هذه الأسرار، سيستخدم بناء CI إعداد Flutter الافتراضي، ويجب عدم افتراض أن بصمته تطابق شهادة التوزيع النهائية.
+
+### بناء محلياً
+
+مرّر قيم Firebase نفسها إلى `flutter build apk` باستخدام `--dart-define` لكل قيمة كما يفعل GitHub Actions. لا تضع هذه القيم داخل ملفات Dart أو Git. يجب إجراء تسجيل دخول Google ومزامنة Firestore على هاتف حقيقي بعد تهيئة المشروع وقواعد الأمان.
+
 ## تنبيه حول الاتصال والخرائط
 
 **النسخة الحالية لا تحتوي على خرائط Offline فعلية.** الكود يستخدم خادم بلاطات OpenStreetMap عبر الإنترنت. قد يستمر الهاتف في استقبال GPS دون بيانات هاتف بحسب الجهاز والظروف، لكن تحميل الخريطة يحتاج اتصالاً بالإنترنت ما لم تتم إضافة نظام تنزيل وتخزين خرائط لاحقاً.
