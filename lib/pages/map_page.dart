@@ -778,11 +778,12 @@ class _MapPageState extends State<MapPage> {
                                 child: FutureBuilder<TileProvider>(
                                   future: _tileProviderFuture,
                                   builder: (context, snapshot) {
-                                    if (snapshot.connectionState !=
-                                            ConnectionState.done ||
-                                        !snapshot.hasData) {
-                                      return const SizedBox.expand();
-                                    }
+                                    // Render the live map immediately while
+                                    // the persistent cache directory initializes.
+                                    // The provider is replaced once, after the
+                                    // cache is ready, without delaying GPS/markers.
+                                    final tileProvider =
+                                        snapshot.data ?? NetworkTileProvider();
 
                                     return FlutterMap(
                                       mapController: widget.mapController,
@@ -801,7 +802,7 @@ class _MapPageState extends State<MapPage> {
                                           key: const ValueKey('baseMapTileLayer'),
                                           urlTemplate:
                                               'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                                          tileProvider: snapshot.data!,
+                                          tileProvider: tileProvider,
                                           userAgentPackageName:
                                               'com.bahar.gps.gps_bahar',
                                         ),
