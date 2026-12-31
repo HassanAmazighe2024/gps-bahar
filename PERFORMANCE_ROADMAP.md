@@ -366,3 +366,8 @@ lib/
 - تبقى FlutterMap وTileLayer وعلامات waypoints المحفوظة خارج إشعارات البناء الحي. كما تُحدّث نهايات المسارات عند تغيير مرجع المسار النشط/المعروض دون إعادة بناء صفحة الخريطة.
 - أضيف اختبار Widget يغيّر موقع القارب تجريبياً ويتحقق من تحرك العلامة الحية مع بقاء Widget FlutterMap وTileLayer وعلامات المواقع المحفوظة نفسها.
 - لا تغيير في مصدر GPS أو دقته أو معدل طلبه أو شروط COG أو قبول عينات المسار أو JSONL وflush. نجاح CI وقياس Profile على جهاز فعلي لا يزالان مطلوبين؛ لا توجد أرقام أداء مقاسة بعد.
+
+
+### 2026-12-31 — Perspective map edge fill
+- Implemented a viewport-sized clipping frame with a centered, perspective-depth-derived overscan child for the existing georeferenced FlutterMap.
+- The overscan is layout-only: no duplicate map, tile layer, GPS subscription, timer, or dependency was introduced. Physical-device rendering/touch verification and CI remain pending.
