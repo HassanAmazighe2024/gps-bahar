@@ -15,6 +15,7 @@ import '../widgets/gps_bar.dart';
 
 /// صفحة الخريطة وفق تصميم DartPad، مع إبقاء مصدر الموقع والنقاط والوجهة
 /// في HomePage حتى تبقى بيانات الملاحة مشتركة بين الصفحات.
+@immutable
 class MapPageLiveState {
   const MapPageLiveState({
     required this.currentPos,
@@ -771,7 +772,7 @@ class _MapPageState extends State<MapPage> {
                                 ),
                                 children: [
                                   TileLayer(
-                                    key: ValueKey('baseMapTileLayer'),
+                                    key: const ValueKey('baseMapTileLayer'),
                                     urlTemplate:
                                         'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                                     userAgentPackageName:
