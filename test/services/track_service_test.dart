@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gps_bahar/models/track.dart';
 import 'package:gps_bahar/services/track_service.dart';
 
 void main() {
@@ -84,10 +85,58 @@ void main() {
 
     expect(restoredService.isRecording, isTrue);
     expect(restoredService.activeTrack?.points, hasLength(1));
+    final restoredPointsView = restoredService.activeTrack!.points;
+    await restoredService.recordPosition(
+      latitude: 23.7010,
+      longitude: -15.9000,
+      recordedAt: DateTime.utc(2026, 12, 30, 8, 0, 10),
+      accuracyMeters: 5,
+    );
+    expect(
+      identical(restoredService.activeTrack!.points, restoredPointsView),
+      isTrue,
+    );
+    expect(restoredPointsView, hasLength(2));
 
     service.dispose();
     restoredService.dispose();
   });
+
+  test(
+    'appends active points without replacing the read-only points view',
+    () async {
+      final service = createService();
+      final start = DateTime.utc(2026, 12, 30, 8);
+      await service.startRecording(
+        latitude: 23.7000,
+        longitude: -15.9000,
+        recordedAt: start,
+      );
+
+      final pointsView = service.activeTrack!.points;
+      await service.recordPosition(
+        latitude: 23.7010,
+        longitude: -15.9000,
+        recordedAt: start.add(const Duration(seconds: 10)),
+        accuracyMeters: 5,
+      );
+
+      expect(identical(service.activeTrack!.points, pointsView), isTrue);
+      expect(pointsView, hasLength(2));
+      expect(
+        () => pointsView.add(
+          TrackPoint(
+            latitude: 23.7020,
+            longitude: -15.9000,
+            recordedAt: start.add(const Duration(seconds: 20)),
+          ),
+        ),
+        throwsUnsupportedError,
+      );
+
+      service.dispose();
+    },
+  );
 
   test('only notifies sync after a completed track is saved', () async {
     var syncNotifications = 0;

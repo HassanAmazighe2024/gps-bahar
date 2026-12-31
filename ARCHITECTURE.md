@@ -403,3 +403,11 @@ This section describes work on the feature branch; it is not a claim that these 
 - دُمج التنفيذ في `main` عبر PR #28، commit `85015d70a94dafc317ad4f83e29cfbaf96a41601`.
 - نجح GitHub Actions run `52985188963` في بناء APK release والتحليل والاختبارات.
 - لا تزال قياسات الأداء على جهاز Android فعلي مطلوبة؛ لا يمثل نجاح CI قياساً لاستهلاك CPU أو RAM أو البطارية.
+
+
+## 2026-12-31 — TrackService active points storage (PERF-03)
+- `TrackService` owns one mutable internal list for the active recording; callers receive an `UnmodifiableListView` so they cannot mutate recorded points.
+- Accepted samples append to that list and replace only the lightweight `Track` wrapper, avoiding a full historical list copy per sample.
+- Restored active recordings are copied into the internal list once after JSONL parsing. Completed tracks keep the same read-only view after recording stops.
+- The append-only JSONL format, `flush: true`, sample acceptance rules, timestamps, and GPS source are unchanged.
+- CI and real-device profiling remain pending.

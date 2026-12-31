@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -27,6 +28,7 @@ class TrackService extends ChangeNotifier {
   final List<Track> _tracks = [];
   final Set<String> _deletedTrackIds = <String>{};
   Track? _activeTrack;
+  List<TrackPoint>? _activePoints;
   int _selectedColorValue = _defaultColorValue;
   Future<void>? _loadFuture;
   Future<void> _writeQueue = Future<void>.value();
@@ -157,6 +159,15 @@ class TrackService extends ChangeNotifier {
     _tracks
       ..clear()
       ..addAll(loadedTracks);
+    if (activeTrack != null) {
+      final activePoints = activeTrack.points.toList(growable: true);
+      _activePoints = activePoints;
+      activeTrack = activeTrack.copyWith(
+        points: UnmodifiableListView<TrackPoint>(activePoints),
+      );
+    } else {
+      _activePoints = null;
+    }
     _activeTrack = activeTrack;
     _selectedColorValue = selectedColor;
     _notify();
@@ -172,19 +183,21 @@ class TrackService extends ChangeNotifier {
     _validateCoordinates(latitude, longitude);
 
     final startedAt = recordedAt.toUtc();
+    final activePoints = <TrackPoint>[
+      TrackPoint(
+        latitude: latitude,
+        longitude: longitude,
+        recordedAt: startedAt,
+      ),
+    ];
+    _activePoints = activePoints;
     final active = Track(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       name: '',
       startedAt: startedAt,
       endedAt: null,
       colorValue: _selectedColorValue,
-      points: [
-        TrackPoint(
-          latitude: latitude,
-          longitude: longitude,
-          recordedAt: startedAt,
-        ),
-      ],
+      points: UnmodifiableListView<TrackPoint>(activePoints),
     );
 
     _activeTrack = active;
@@ -193,6 +206,7 @@ class TrackService extends ChangeNotifier {
       await _rewriteActiveFile(active);
     } catch (_) {
       _activeTrack = null;
+      _activePoints = null;
       _notify();
       rethrow;
     }
@@ -241,13 +255,18 @@ class TrackService extends ChangeNotifier {
       longitude: longitude,
       recordedAt: timestamp,
     );
-    final updatedPoints = List<TrackPoint>.of(active.points)..add(point);
-    _activeTrack = active.copyWith(points: updatedPoints);
+    final activePoints = _activePoints;
+    if (activePoints == null) return;
+    activePoints.add(point);
+    // Keep the same read-only points view and replace only the Track wrapper.
+    // This makes each accepted sample O(1) instead of copying the full history.
+    _activeTrack = active.copyWith(points: active.points);
     _notify();
 
     try {
       await _appendActivePoint(point);
     } catch (_) {
+      activePoints.remove(point);
       _activeTrack = active;
       _notify();
       rethrow;
@@ -273,8 +292,10 @@ class TrackService extends ChangeNotifier {
       name: trimmedName,
       endedAt: (endedAt ?? DateTime.now()).toUtc(),
     );
+    final activePoints = _activePoints;
     _tracks.insert(0, saved);
     _activeTrack = null;
+    _activePoints = null;
     _notify();
 
     try {
@@ -282,6 +303,7 @@ class TrackService extends ChangeNotifier {
     } catch (_) {
       _tracks.removeWhere((track) => track.id == saved.id);
       _activeTrack = active;
+      _activePoints = activePoints;
       _notify();
       rethrow;
     }
@@ -380,6 +402,7 @@ class TrackService extends ChangeNotifier {
     _tracks.clear();
     _deletedTrackIds.clear();
     _activeTrack = null;
+    _activePoints = null;
     _selectedColorValue = _defaultColorValue;
     await load();
   }
