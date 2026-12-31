@@ -32,7 +32,7 @@ The repository is deliberately small at this stage:
 | `lib/pages/general_page.dart` | General dashboard opened directly from MENU; routes to app sections or back to the live compass/map. |
 | `lib/pages/locations_page.dart` | Saved-waypoint list with search, nearest/name/recent sorting, live GPS distance and bearing, GOTO selection, and waypoint deletion. |
 | `lib/pages/compass_page.dart`, `lib/pages/map_page.dart` | Existing live compass and map screens; long-press on the map invokes the waypoint save dialog. |
-| `lib/models/waypoint.dart`, `lib/services/points_service.dart` | Validated named waypoint model and local JSON persistence in the app documents directory. |
+| `lib/models/waypoint.dart`, `lib/services/points_service.dart` | Validated named waypoint model and canonical local JSON persistence in the app documents directory. |\n| `lib/services/downloads_backup_service.dart` | Optional, consent-based copies of saved waypoints and completed tracks to `Downloads/GPS Bahar`; Android uses MediaStore on API 29+ and legacy runtime storage permission only through API 28. |
 | `lib/models/track.dart`, `lib/services/track_service.dart` | Timestamped GPS track points, active draft and saved-track JSON persistence, color choice, and deletion. |
 | `lib/pages/tracks_page.dart` | Saved track log opened from General > Data Management, with show-on-map and delete actions. |
 | `lib/models/app_settings.dart`, `lib/services/app_settings_service.dart` | Persisted display preferences, compass style, four compass fields, and app-window brightness control; separate from waypoint data. |
@@ -97,7 +97,7 @@ The main state includes:
 - `_trackService`: shared recording state, selected track color, saved tracks, and the active draft.
 - `_displayedTrack`: the saved track currently selected for drawing on the map.
 
-GPS readings and live display state remain in `HomePage`. The waypoint list and selected destination ID are loaded from and saved to `gps_bahar_points.json` in the app's documents directory through `PointsService`; they are intended to survive app restarts. Completed track data is stored in `gps_bahar_tracks.json`, while the active recording uses the append-only companion file `gps_bahar_tracks.json.active`. The app does not yet offer GPX/CSV import/export or cloud synchronization.
+GPS readings and live display state remain in `HomePage`. The canonical waypoint list and selected destination ID are loaded from and saved to `gps_bahar_points.json` in the app's private documents directory through `PointsService`. Completed track data is stored in the private `gps_bahar_tracks.json`, while the active recording uses the append-only private companion file `gps_bahar_tracks.json.active`. After the user accepts the in-app Downloads consent, `DownloadsBackupService` mirrors the saved waypoint JSON and completed-track JSON into `Download/GPS Bahar`; the active `.active` journal is deliberately kept private and is not copied on every GPS sample. The app does not yet offer GPX/CSV import/export. Optional cloud synchronization exists in source but requires the owner's Firebase/OAuth setup and rules before end-to-end use.
 
 ### GPS data flow
 
@@ -163,8 +163,8 @@ The compass retains four independently configurable fields. The selected saved G
 - GOTO opens the saved-locations page. The page supports searching names/notes and sorting by nearest, alphabetical name (ascending/descending), or newest saved date.
 - Each saved location displays its real distance and initial bearing from the latest GPS position; values remain unavailable (—) until a valid current position is available. These are straight-line measurements, not a safe marine route.
 - Selecting a point sets the single GOTO destination and updates the compass/map navigation state; deleting the selected waypoint clears that destination.
-- Waypoints and the selected destination ID are persisted in the app documents directory. This has not yet been verified on a physical device after an app restart.
-- Completed tracks and their selected color are persisted in `gps_bahar_tracks.json`; the active track's metadata and accepted GPS points are stored in the append-only companion file `gps_bahar_tracks.json.active`. Each appended point is flushed, avoiding a full rewrite of the saved track history on every GPS fix; current service tests exercise restoration through a new service instance.
+- Waypoints and the selected destination ID remain in app-private documents storage. When Downloads backup is enabled, the saved JSON snapshot is mirrored to `Download/GPS Bahar` after each completed waypoint save.
+- Completed tracks and their selected color are persisted in app-private `gps_bahar_tracks.json`; the active track metadata and points remain in `gps_bahar_tracks.json.active`. Each accepted point is flushed for crash recovery. After a track is stopped and saved, the completed JSON is mirrored to `Download/GPS Bahar` when the user has enabled the Downloads backup.
 - GPS recording remains owned by HomePage, so switching Compass/Map or opening General/Data Management does not cancel the recording. The current lifecycle deliberately cancels the GPS stream when the app is paused or detached. A saved active draft is restored and can continue receiving positions after the app returns to the foreground; there is no Android background-location service or continuous recording while the app is closed.
 
 ## 5. Current versus approved target
@@ -174,7 +174,7 @@ The compass retains four independently configurable fields. The selected saved G
 | Main pages | Compass and Map page bodies | Satellites, Map, Compass |
 | Menus | Basic bottom-sheet menu and simple actions | Waypoints, Tracks, Setup |
 | Compass fields | Four independently configurable field labels, saved in app settings | Keep exactly four boxes; each box is independently configurable from the available-field list |
-| Direction | Phone orientation sensor corrected to true north with WMM2025; magnetic north before GPS fix | If the sensor is unavailable, the dial cannot rotate; GPS COG remains separate and is not used as phone heading |
+| Direction | GPS Course Over Ground (COG), with the last valid moving course retained during stops/dropouts | COG is movement direction, not vessel bow heading (HDG); do not infer a stationary heading |
 | Destination pointer | Triangle points toward the selected saved GOTO waypoint using true bearing | Straight bearing only; no hazard avoidance or safe route |
 | Tracks | GPS track recording, stop-and-name saving, active-draft restore, local saved log, show-on-map, colored lines, detail dialogs, and deletion from Data Management | No background GPS collection while the app is paused/closed; no GPX export/import yet |
 | Setup | Interactive persisted language (Arabic/English), distance-unit, coordinate-format, brightness, compass-style, and four compass-field controls on `main`; Arabic is the default and Western digits are retained | Complete translation coverage and active sound controls still require review/implementation |
@@ -414,3 +414,14 @@ This section describes work on the feature branch; it is not a claim that these 
 - The active line is split into bounded chunks. Only the current chunk is replaced as new points arrive; completed chunks remain unchanged. A time gap of at least two minutes starts a new segment, matching the previous map segmentation rule.
 - Saved/displayed tracks keep their separate one-time geometry cache. Active track cache resets on track identity, points-view identity, point-count rollback, or color change.
 - Automated tests cover incremental append, chunk reuse, time-gap segmentation, invalidation, and clearing. CI for this follow-up is pending; no Android profile or field measurement is claimed.
+
+
+## 2026-12-31 — Shared Downloads backup
+
+- `DownloadsBackupService` records whether the user has accepted the optional public-folder backup. The app shows an in-app consent prompt on first use; choosing later/declining leaves the private local storage unchanged.
+- On Android 10 (API 29) and later, navigation JSON snapshots are written through `MediaStore.Downloads` to `Download/GPS Bahar`. No broad external-storage permission is requested on these versions.
+- On Android 6–9 (API 23–28), the build manifest includes legacy READ/WRITE storage permissions capped at API 28, and the first activation requests those runtime permissions.
+- The public folder receives `gps_bahar_points.json` after waypoint saves and `gps_bahar_tracks.json` after completed-track saves. Repeated exports replace the existing named file instead of intentionally creating versioned copies.
+- The active `gps_bahar_tracks.json.active` journal remains app-private and continues to be flushed on accepted points. It is not copied into Downloads during a live recording; this avoids additional public-storage work in the high-frequency GPS path and preserves the current crash-recovery journal.
+- Private JSON files remain the canonical working copy. Downloads contains user-visible backup copies; deleting or editing a Downloads copy does not mutate the live app data. Automatic import from Downloads is not implemented.
+- No GPS accuracy, update interval, COG rule, track-sample acceptance, or visual design was changed for this feature. GitHub Actions and real-device verification are pending.
