@@ -64,6 +64,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   );
   late final HomeController _homeController =
       HomeController(trackService: _trackService);
+  final ValueNotifier<int> _pageRevision = ValueNotifier<int>(0);
+  late final Listenable _pageUpdates = Listenable.merge([
+    _homeController.liveRevision,
+    _pageRevision,
+  ]);
   int _lastAccountRestoreRevision = 0;
   Track? _displayedTrack;
   late Future<void> _tracksReady;
@@ -161,7 +166,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         !_trackService.tracks.any((track) => track.id == displayed.id)) {
       _displayedTrack = null;
     }
-    setState(() {});
+    if (!_showCompass) _pageRevision.value++;
   }
 
   @override
@@ -181,6 +186,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     widget.accountController.removeListener(_onAccountSyncChanged);
     _trackService.removeListener(_onTrackServiceChanged);
     _homeController.dispose();
+    _pageRevision.dispose();
     unawaited(_trackService.flush());
     _trackService.dispose();
     mapController.dispose();
@@ -1627,9 +1633,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Widget _buildPageBody() {
-    return ValueListenableBuilder<int>(
-      valueListenable: _homeController.liveRevision,
-      builder: (context, revision, child) {
+    return AnimatedBuilder(
+      animation: _pageUpdates,
+      builder: (context, child) {
         if (_showCompass) {
           return GestureDetector(
             onHorizontalDragEnd: _handlePageSwipe,
