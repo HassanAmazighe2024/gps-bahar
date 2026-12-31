@@ -144,7 +144,6 @@ lib/
   services/
     gps_service.dart         # واجهة Geolocator
     satellite_service.dart  # GNSS على Android
-    compass_service.dart    # خدمة الحساس عند اعتماد مصدرها
     cloud_sync_service.dart # المزامنة الخارجية فقط
   pages/
     compass_page.dart        # عرض البوصلة
@@ -173,6 +172,7 @@ lib/
 | ORG-04 | تقسيم `compass_page.dart` إلى عناصر حقيقية مثل قرص البوصلة وخانة البيانات | تسهيل الصيانة والاختبار دون تغيير التصميم |
 | ORG-05 | إنشاء طبقة Repositories للتخزين المحلي | منع تكرار منطق ملفات JSON بين خدمات التخزين والمزامنة |
 | ORG-06 | إزالة الملفات الهيكلية الفارغة أو تنفيذها عندما يحين وقت استخدامها | تجنب وجود ملفات توحي بوظائف غير موجودة |
+| ORG-07 | إضافة نسخ اختيارية من النقاط والمسارات المكتملة إلى `Downloads/GPS Bahar` بموافقة المستخدم | توفير ملفات مرئية للمستخدم مع إبقاء سجل المسار النشط محمياً داخل التطبيق | قيد التنفيذ |
 
 ### قواعد التنظيم
 
@@ -300,3 +300,27 @@ lib/
 - لم تكن هذه الملفات تعرّف أصنافاً أو دوالاً أو واجهات مستوردة؛ لذلك لم تتطلب إزالة أي استدعاءات أو تغييراً في سلوك التطبيق.
 - لم تُحذف خدمات النقاط أو المسارات الفعلية، ولم يتغير GPS أو التخزين أو الواجهة.
 - الحالة: نُفّذ؛ تحقق CI قيد الانتظار. لا حاجة إلى اختبار هاتف منفصل لأن التغيير حذف ملفات تعليق فارغة فقط.
+
+
+### 2026-12-31 — ORG-06 follow-up: إزالة خدمة حساس بوصلة غير مستخدمة
+- حُذفت `lib/services/compass_service.dart` وأزيل اعتماد `true_compass` من `pubspec.yaml` بعد التأكد من عدم وجود أي import أو استدعاء لهما في مسار التطبيق الحالي.
+- السبب: شاشة البوصلة تعتمد حالياً على GPS COG فقط، ولا تستخدم حساس الهاتف أو WMM2025. إبقاء الحزمة كان يضيف اعتماداً غير مستخدم دون فائدة تشغيلية.
+- حُدّث `ARCHITECTURE.md` ليصف مصدر اتجاه البوصلة الحالي (GPS COG) بدلاً من وصف قديم لحساس الهاتف.
+- التغيير لا يمس GPS stream أو قيم COG أو رسم البوصلة أو وجهة GOTO.
+- الحالة: نُفّذ؛ تحقق CI قيد الانتظار.
+
+
+### 2026-12-31 — ORG-07: نسخة احتياطية اختيارية في Downloads
+- أُضيفت `DownloadsBackupService` لتصدير `gps_bahar_points.json` و`gps_bahar_tracks.json` إلى `Download/GPS Bahar` بعد موافقة المستخدم.
+- تُعرض موافقة داخل التطبيق عند أول حفظ فعلي لنقطة/مسار مكتمل، أو عند اختيار «تصدير» يدوياً. هذا يتجنب تداخلها مع نافذة إذن GPS عند بدء التطبيق. على Android 10+ تُستخدم MediaStore دون صلاحية تخزين عامة؛ وعلى Android 6–9 فقط تُطلب READ/WRITE runtime permissions (مقيدة في Manifest إلى API 28).
+- يتم تحديث ملف النقاط بعد حفظها، وملف المسارات بعد إكمال التسجيل/تعديل سجل المسارات. لا تُنسخ عينة التسجيل النشط إلى Downloads؛ تبقى في JSONL الخاص بالتطبيق مع `flush: true`.
+- أضيف ربط خيار «تصدير» الموجود في إدارة البيانات لتفعيل النسخة أو تحديثها يدوياً. أضيفت اختبارات موافقة/رفض/عدم التصدير قبل التفعيل وتصدير الملفين.
+- الملفات: `lib/services/downloads_backup_service.dart`, `lib/app/home_page.dart`, `lib/pages/general_page.dart`, `lib/pages/data_page.dart`, `lib/utils/app_text.dart`, `.github/workflows/build.yml`, `test/services/downloads_backup_service_test.dart`.
+- الحالة: نُفّذ؛ GitHub Actions والتحقق الفعلي على Android قيد الانتظار. لم تتغير دقة GPS أو COG أو قبول عينات المسار أو التصميم.
+
+
+### ORG-07 implementation follow-up
+- The Downloads directory now receives a visible `GPS Bahar backup.txt` marker at activation, so the folder is visible even before data files exist.
+- Android folder initialization and snapshot copying run on a single background executor; callbacks return to the UI thread. The Flutter export service serializes file snapshots and does not hold up local persistence or active GPS samples.
+- The in-app consent dialog is deferred until first saved data or explicit Export, and duplicate consent dialogs are blocked.
+- Device validation remains outstanding; CI success alone does not verify MediaStore visibility or permissions on a physical Android device.

@@ -1,3 +1,19 @@
+## 2026-12-31 — Downloads backup responsiveness and visibility
+- Add a visible folder marker so `Downloads/GPS Bahar` appears immediately after activation, even when the user has no saved data yet.
+- Move Android folder creation and JSON snapshot copying to a dedicated single-thread executor, keeping large completed-track copies off the UI thread.
+- Prevent repeated consent dialogs when multiple save callbacks arrive close together.
+
+## 2026-12-31 — نسخة احتياطية اختيارية في Downloads
+- إضافة موافقة داخل التطبيق لإنشاء مجلد `Download/GPS Bahar` وحفظ نسخ JSON من النقاط والمسارات المكتملة.
+- استعمال MediaStore على Android 10+، وصلاحية التخزين القديمة فقط على Android 6–9.
+- إبقاء سجل المسار الجاري في التخزين الخاص للتطبيق مع `flush: true`؛ لا تُضاف كتابة إلى Downloads لكل عينة GPS.
+- ربط النسخ التلقائي عند حفظ waypoint أو إكمال track بخيار «تصدير» اليدوي في إدارة البيانات.
+- أضيفت اختبارات وحدة لخدمة النسخ الاحتياطي. CI واختبار الهاتف الفعلي قيد الانتظار.
+
+## 2026-12-31 — إزالة اعتماد حساس بوصلة غير مستخدم
+- حذف `CompassService` غير المستخدم وإزالة حزمة `true_compass`؛ مصدر اتجاه البوصلة الفعلي هو GPS COG.
+- تحديث توثيق البنية ليطابق تدفق التطبيق الحالي.
+
 ## 2026-12-31 — تنظيف الملفات الهيكلية غير المستخدمة
 - حذف ستة ملفات Dart كانت تحتوي على تعليقات فقط ولا تقدم أي كود قابل للاستخدام.
 - لم تتغير واجهة التطبيق أو وظائف GPS أو حفظ النقاط والمسارات أو المزامنة.

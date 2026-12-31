@@ -14,6 +14,7 @@ import '../pages/map_page.dart';
 import '../pages/tracks_page.dart';
 import '../services/account_sync_controller.dart';
 import '../services/app_settings_service.dart';
+import '../services/downloads_backup_service.dart';
 import '../services/points_service.dart';
 import '../services/track_service.dart';
 import '../utils/app_text.dart';
@@ -56,11 +57,13 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   final MapController mapController = MapController();
   AppSettingsController get _settingsController => widget.settingsController;
+  final DownloadsBackupService _downloadsBackupService =
+      DownloadsBackupService();
   late final PointsService _pointsService = PointsService(
-    onLocalChanged: () => widget.accountController.markLocalDataChanged('waypoints'),
+    onLocalChanged: _onWaypointsChanged,
   );
   late final TrackService _trackService = TrackService(
-    onLocalChanged: () => widget.accountController.markLocalDataChanged('tracks'),
+    onLocalChanged: _onTracksChanged,
   );
   late final HomeController _homeController =
       HomeController(trackService: _trackService);
@@ -76,6 +79,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   String? _selectedWaypointId;
   late Future<void> _waypointsReady;
   bool _showCompass = true;
+  bool _downloadsPromptInProgress = false;
   Timer? _arrivalTimeRefreshTimer;
 
   ValueNotifier<LatLng?> get _currentPositionNotifier =>
@@ -115,6 +119,160 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _homeController.start();
   }
 
+  Future<void> _onWaypointsChanged() async {
+    await widget.accountController.markLocalDataChanged('waypoints');
+    // Ask only after a real saved-data action, not while the GPS permission
+    // dialog may still be open during first launch.
+    unawaited(_handleDownloadsBackupAfterSave('gps_bahar_points.json'));
+  }
+
+  Future<void> _onTracksChanged() async {
+    await widget.accountController.markLocalDataChanged('tracks');
+    // Never put public-storage I/O on the active GPS sample/journal path.
+    unawaited(_handleDownloadsBackupAfterSave('gps_bahar_tracks.json'));
+  }
+
+  Future<void> _handleDownloadsBackupAfterSave(String fileName) async {
+    try {
+      if (!await _downloadsBackupService.isEnabled() &&
+          !await _downloadsBackupService.wasDeclined()) {
+        await _maybeOfferDownloadsBackup();
+        return; // Enabling the backup exports both existing snapshots.
+      }
+      await _tryExportDownloadsFile(fileName);
+    } catch (error, stackTrace) {
+      debugPrint('Unable to schedule Downloads backup: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+
+  Future<void> _tryExportDownloadsFile(String fileName) async {
+    try {
+      await _downloadsBackupService.exportFile(fileName);
+    } catch (error, stackTrace) {
+      debugPrint('Unable to update Downloads backup for $fileName: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+
+  Future<void> _tryExportAllDownloads() async {
+    try {
+      await _downloadsBackupService.exportAll();
+    } catch (error, stackTrace) {
+      debugPrint('Unable to update GPS Bahar Downloads backup: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+
+  Future<bool> _showDownloadsBackupPrompt() async {
+    if (!mounted) return false;
+    return await showDialog<bool>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: Text(AppText.of(
+                context,
+                'حفظ نسخة في التنزيلات',
+              )),
+              content: Text(AppText.of(
+                context,
+                'سينشئ التطبيق مجلداً باسم GPS Bahar داخل Downloads ويحفظ فيه نسخة من المواقع والمسارات المكتملة. يبقى تسجيل المسار الجاري داخل مساحة التطبيق حتى إيقافه لحماية التسجيل واستعادته بعد الانقطاع.',
+              )),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: Text(AppText.of(context, 'لاحقاً')),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                  child: Text(AppText.of(context, 'السماح')),
+                ),
+              ],
+            ),
+          ) ??
+          false;
+  }
+
+  Future<void> _enableDownloadsBackup() async {
+    try {
+      await _downloadsBackupService.enable();
+      await Future.wait([_waypointsReady, _tracksReady]);
+      await _downloadsBackupService.exportAll();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppText.of(
+            context,
+            'تم تفعيل النسخة الاحتياطية في Downloads/GPS Bahar',
+          )),
+        ),
+      );
+    } catch (error, stackTrace) {
+      debugPrint('Unable to enable Downloads backup: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      await _downloadsBackupService.markDeclined();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppText.of(
+            context,
+            'تعذر تفعيل الحفظ في التنزيلات؛ بيانات التطبيق الأصلية لم تتغير',
+          )),
+        ),
+      );
+    }
+  }
+
+  Future<void> _maybeOfferDownloadsBackup() async {
+    if (_downloadsPromptInProgress) return;
+    _downloadsPromptInProgress = true;
+    try {
+      if (await _downloadsBackupService.isEnabled() ||
+          await _downloadsBackupService.wasDeclined() ||
+          !mounted) {
+        return;
+      }
+      final accepted = await _showDownloadsBackupPrompt();
+      if (!mounted) return;
+      if (accepted) {
+        await _enableDownloadsBackup();
+      } else {
+        await _downloadsBackupService.markDeclined();
+      }
+    } catch (error, stackTrace) {
+      debugPrint('Unable to offer Downloads backup: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    } finally {
+      _downloadsPromptInProgress = false;
+    }
+  }
+
+  Future<void> _exportDataToDownloads() async {
+    if (_downloadsPromptInProgress) return;
+    _downloadsPromptInProgress = true;
+    try {
+      if (!await _downloadsBackupService.isEnabled()) {
+        final accepted = await _showDownloadsBackupPrompt();
+        if (!mounted || !accepted) return;
+        await _enableDownloadsBackup();
+        return;
+      }
+
+      await Future.wait([_waypointsReady, _tracksReady]);
+      await _tryExportAllDownloads();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppText.of(
+            context,
+            'تم تحديث نسخة GPS Bahar في مجلد التنزيلات',
+          )),
+        ),
+      );
+    } finally {
+      _downloadsPromptInProgress = false;
+    }
+  }
+
   void _onSettingsChanged() {
     if (mounted) setState(() {});
   }
@@ -137,6 +295,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       // Reload still attempts to read the cloud-merged local file.
     }
     await _trackService.reload();
+    await _tryExportAllDownloads();
     if (mounted) setState(() {});
   }
 
@@ -1507,6 +1666,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               settingsController: _settingsController,
               onOpenWaypoints: _openLocationsPage,
               onOpenTracks: _openTracksPage,
+              onExportData: _exportDataToDownloads,
               onOpenCompass: _openCompass,
               onOpenMap: _openMap,
             ),
