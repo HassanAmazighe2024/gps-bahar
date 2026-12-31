@@ -327,3 +327,7 @@ This file records meaningful repository changes in reverse chronological order. 
 - Kept saved-track rendering, time-gap segmentation, track colors, GPS sampling, JSONL persistence, and flush behavior unchanged.
 - Added unit tests for incremental updates, chunk reuse, time gaps, cache invalidation, and clearing.
 - This change is under review in PR #30. CI and real-device profiling are pending; no measured performance gain is claimed.
+
+
+## 2026-12-31 — Downloads backup status
+- إصلاح رسالة التصدير اليدوي: لا يعرض التطبيق نجاح تحديث النسخة الاحتياطية إذا فشل أحد ملفات التصدير؛ يعرض رسالة فشل واضحة بدلاً من ذلك.

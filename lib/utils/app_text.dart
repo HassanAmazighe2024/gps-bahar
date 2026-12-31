@@ -248,6 +248,7 @@ class AppText {
     'تم تفعيل النسخة الاحتياطية في Downloads/GPS Bahar': 'Downloads backup enabled in Downloads/GPS Bahar',
     'تعذر تفعيل الحفظ في التنزيلات؛ بيانات التطبيق الأصلية لم تتغير': 'Could not enable Downloads backup. Your original app data is unchanged.',
     'تم تحديث نسخة GPS Bahar في مجلد التنزيلات': 'GPS Bahar backup updated in Downloads.',
+    'تعذر تحديث النسخة الاحتياطية في Downloads': 'Could not update the Downloads backup.',
   };
 
   static String of(BuildContext context, String arabic) {

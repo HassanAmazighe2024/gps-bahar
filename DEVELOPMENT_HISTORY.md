@@ -1172,3 +1172,8 @@ build/app/outputs/flutter-apk/app-release.apk
 - Added a prompt-in-progress guard to avoid opening multiple permission/consent dialogs when waypoint/track save callbacks occur close together.
 - No writes to Downloads are performed for active GPS samples; app-private JSONL remains flushed on each accepted sample.
 - CI and real-device validation for this consolidated PR remain pending at the time of this entry.
+
+
+## 2026-12-31 — Downloads export result handling
+- أُصلح مسار التصدير اليدوي في `HomePage`: كانت دالة التصدير تلتقط الخطأ وتخفيه، ثم تعرض الواجهة رسالة نجاح رغم فشل النسخ. أصبحت الدالة تعيد نتيجة نجاح/فشل، وتعرض الواجهة الرسالة المطابقة. فشل النسخ لا يغيّر ملفات البيانات الأصلية.
+- بقيت عمليات النسخ خارج مسار عينات GPS، ولم تتغير آلية JSONL أو `flush: true`.
