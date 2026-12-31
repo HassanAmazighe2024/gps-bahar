@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 
 import 'package:gps_bahar/models/waypoint.dart';
 import 'package:gps_bahar/pages/map_page.dart';
+import 'package:gps_bahar/widgets/map/map_perspective.dart';
 import 'package:gps_bahar/utils/coordinate_formatter.dart';
 
 Widget _buildMapPage({
@@ -133,6 +134,7 @@ void main() {
       await tester.pump();
 
       final mapFinder = find.byType(FlutterMap);
+      final perspectiveFinder = find.byType(MapPerspectiveSurface);
       final tileFinder = find.byKey(const ValueKey('baseMapTileLayer'));
       final savedMarkersFinder =
           find.byKey(const ValueKey('savedWaypointMarkerLayer'));
@@ -140,11 +142,15 @@ void main() {
           find.byKey(const ValueKey('liveVesselMarkerLayer'));
 
       expect(mapFinder, findsOneWidget);
+      expect(perspectiveFinder, findsOneWidget);
+      expect(find.byType(TileLayer), findsOneWidget);
       expect(tileFinder, findsOneWidget);
       expect(savedMarkersFinder, findsOneWidget);
       expect(liveMarkersFinder, findsOneWidget);
 
       final mapBefore = tester.widget<FlutterMap>(mapFinder);
+      final perspectiveBefore =
+          tester.widget<MapPerspectiveSurface>(perspectiveFinder);
       final tileBefore = tester.widget<TileLayer>(tileFinder);
       final savedMarkersBefore =
           tester.widget<MarkerLayer>(savedMarkersFinder);
@@ -171,6 +177,14 @@ void main() {
       expect(liveMarkersAfter.markers.single.point, nextPosition);
 
       expect(identical(mapBefore, tester.widget<FlutterMap>(mapFinder)), isTrue);
+      expect(
+        identical(
+          perspectiveBefore,
+          tester.widget<MapPerspectiveSurface>(perspectiveFinder),
+        ),
+        isTrue,
+      );
+      expect(find.byType(TileLayer), findsOneWidget);
       expect(identical(tileBefore, tester.widget<TileLayer>(tileFinder)), isTrue);
       expect(
         identical(
