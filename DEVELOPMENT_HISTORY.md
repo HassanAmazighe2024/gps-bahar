@@ -1137,3 +1137,10 @@ build/app/outputs/flutter-apk/app-release.apk
 - GitHub Actions run `53001645582` (run #539) اكتمل بنجاح؛ job `build` شغّل Build release APK و`flutter analyze` واختبارات الوحدة ورفع artifact.
 - تم تحديث حالة PERF-05 من `نُفّذ — CI pending` إلى `تحقق CI` في `PERFORMANCE_ROADMAP.md`.
 - بقيت قياسات Profile واستعادة ملف مسار كبير على هاتف فعلي غير منفذة. لم يتم تغيير واجهة الخريطة أو GPS أو فلاتر العينات أو أسلوب كتابة JSONL.
+
+
+## 2026-12-31 — ORG-06: إزالة الملفات الهيكلية غير المستخدمة
+- حُذفت الملفات التعليقية الفارغة فقط: `lib/widgets/compass_widget.dart`, `lib/widgets/data_box.dart`, `lib/widgets/map_controls.dart`, `lib/widgets/map_info_panel.dart`, `lib/services/map_service.dart`, و`lib/pages/points_page.dart`.
+- راجعت محتوى الملفات، ولم تتضمن تعريفات Dart أو أي منطق مستخدم. لم تكن هناك حاجة لتعديل imports أو مسارات تنفيذ.
+- لم تُحذف `PointsService` أو `TrackService` أو أي خدمة فعلية. لم يتغير التصميم أو تدفق GPS أو التخزين.
+- التحقق عبر GitHub Actions قيد الانتظار؛ لا يتطلب حذف التعليقات الفارغة اختباراً ميدانياً خاصاً.
