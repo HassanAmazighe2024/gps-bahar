@@ -1111,3 +1111,11 @@ build/app/outputs/flutter-apk/app-release.apk
 - كل عينة مقبولة تُضاف إلى المخزن مباشرة، ويُحدّث غلاف `Track` دون إنشاء نسخة من قائمة النقاط السابقة.
 - تمت المحافظة على JSONL و`flush: true` وفلاتر قبول العينات؛ أضيف اختبار لثبات مرجع القائمة ومنع تعديلها من الخارج.
 - حالة CI واختبار Android الفعلي لم يُتحقق منهما بعد.
+
+
+## 2026-12-31 — PERF-02 active-track incremental geometry follow-up
+- Audited the merged PERF-01/02 and PERF-03 changes against the live recording path.
+- Found that active Track wrapper identity changes after each accepted sample, which invalidated the original map polyline cache and rebuilt the active track's full geometry.
+- Added a bounded-chunk TrackPolylineCache. It appends only new points, retains completed chunks, and preserves the existing two-minute gap segmentation and track color.
+- Added tests for incremental append, immutable completed chunks, gap segmentation, cache invalidation, and clear behavior.
+- Branch: perf/incremental-active-track-polylines. PR #30. Automated CI and Android field profiling remain pending.
