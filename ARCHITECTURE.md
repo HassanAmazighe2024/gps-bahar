@@ -460,3 +460,9 @@ This section describes work on the feature branch; it is not a claim that these 
 - The `FlutterMap` widget, base `TileLayer`, and saved-waypoint `MarkerLayer` are not rebuilt by these live notifications. Track state still refreshes its relevant overlay builders through the combined listenable.
 - The active TrackPolylineCache remains incremental. The route line is rebuilt from the latest position/destination, while saved track geometry continues to use its existing cache.
 - GPS source/configuration, COG acceptance, track sample filtering/order/timestamps, and JSONL `flush: true` behavior are unchanged. Widget identity coverage is added; CI and physical-device profiling are required before claiming a measured performance improvement.
+
+
+## 2026-12-31 — Perspective map edge fill
+- `MapPerspectiveSurface` now renders the single existing `FlutterMap` in a centered overscan viewport sized from the perspective depth and clipped by the existing rounded map frame.
+- This prevents perspective compression from exposing the container background at the map edges. The map controller, OSM tile layer, GPS source, marker sizes, and transformed geographic hit testing are retained.
+- Widget coverage verifies the viewport remains fixed while the underlying geographic map surface is larger. CI and physical-device touch/rendering checks are required before marking the visual issue fully verified.
