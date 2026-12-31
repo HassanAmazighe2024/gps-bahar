@@ -386,7 +386,7 @@ jobs:
                               throw IOException("Could not prepare the existing Downloads backup")
                           }
 
-                          val output = contentResolver.openOutputStream(uri, "w")
+                          val output = contentResolver.openOutputStream(uri, "wt")
                               ?: throw IOException("Could not open Downloads backup stream")
                           FileInputStream(source).use { input ->
                               output.use { destination -> input.copyTo(destination) }
