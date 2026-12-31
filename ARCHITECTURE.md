@@ -103,19 +103,19 @@ GPS readings and live display state remain in `HomePage`. The waypoint list and 
 
 ### GPS data flow
 
-1. `initState()` starts GPS and the compass sensor stream.
-2. The compass sensor is active only while Compass is the visible HomePage screen and the app is foregrounded; it is stopped on Map, dashboard, pause, and disposal.
-3. `_startGps()` checks whether the device location service is enabled.
-4. It checks/requests location permission and returns when permission is denied or permanently denied.
+1. `HomePage.initState()` starts GPS and loads the shared waypoint and track state.
+2. `CompassPage` uses a time-based ticker to smooth GPS COG and destination-pointer animation; it pauses the ticker when the app is inactive or the angles settle.
+3. `_startGps()` checks/requests location permission and returns when permission is denied or permanently denied.
+4. It checks whether the device location service is enabled.
 5. It starts `GpsSatelliteService`, which receives Android `GnssStatus.Callback` updates and counts satellites marked `usedInFix`; unsupported platforms or unavailable GNSS status remain unavailable.
 6. It asks `GpsService` for the Geolocator position stream with best accuracy and a zero-distance filter.
 7. Valid latitude/longitude readings update `currentPos`; the horizontal accuracy from `Position.accuracy` is passed to the shared top bar in metres.
-7. Speed is converted from metres per second to km/h for internal state; the compass display converts that value to knots.
-8. The GPS heading value updates `heading` when it is finite and non-negative; this remains GPS COG.
-9. The latest GPS coordinates are passed to `CompassService.setLocation()` so `true_compass` can calculate WMM2025 true north, and to `GpsService.bearingBetween()` to calculate the true bearing to the selected saved GOTO waypoint.
-10. If a destination exists, the code recalculates distance through `GpsService.distanceBetween()`.
-11. If a track recording is active, the latest GPS fix is passed to `TrackService.recordPosition()`; accepted samples are appended and persisted to `gps_bahar_tracks.json`.
-12. The UI rebuilds from the updated state.
+8. Speed is converted from metres per second to km/h for internal state; the compass display converts that value to knots.
+9. A valid moving GPS heading updates `heading` as course over ground (COG); the last valid COG is retained during stops or brief heading dropouts.
+10. `_calculateTargetBearing()` uses `GpsService.bearingBetween()` to calculate the initial bearing to the selected saved GOTO waypoint.
+11. If a destination exists, the code recalculates distance through `GpsService.distanceBetween()`.
+12. If a track recording is active, the latest GPS fix is passed to `TrackService.recordPosition()`; accepted samples are appended and persisted to `gps_bahar_tracks.json`.
+13. The UI rebuilds from the updated state.
 
 Observed limitations in the current implementation:
 - The GPS stream subscription is retained by the home-page State and cancelled in `dispose()`.
