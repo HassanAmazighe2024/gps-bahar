@@ -194,3 +194,22 @@ This section records the owner's approved target behavior. It is a requirement, 
 - Verify every package version against the repository's Flutter 3.27.4 / Dart toolchain before adding or upgrading dependencies. Do not upgrade Flutter, Gradle, or the build workflow as an unapproved side effect.
 - Add tests for account cancellation, explicit add-account availability, local-first writes, first-sync merging, UID switching/isolation, conflict/deletion handling, offline retry, and ensuring live GPS/active-track samples are not uploaded.
 - Do not describe this feature as implemented until real Firebase configuration, Android account selection, Firestore Security Rules, CI build, automated tests, and on-device sign-in/sync/offline/account-switch checks have all been verified.
+
+## 13. Performance, resource use, and maintainability
+
+- Read `PERFORMANCE_ROADMAP.md` before performance, battery, memory, rendering, storage, or broad code-organization work.
+- Treat that roadmap as the live backlog. Whenever an item is implemented, update its status in the same change with the date, exact files changed, tests/CI evidence, and measured device results when available. Never leave a completed item marked as pending, and never mark an item fully verified based on code inspection or CI alone.
+- Distinguish **implemented**, **CI-verified**, and **real-device-verified**. State explicitly which level has been reached.
+- Prioritize navigation correctness, GPS accuracy, track-point integrity, crash recovery, offline local operation, and battery safety over raw speed.
+- Do not lower GPS accuracy, increase the movement filter, reduce track sampling, or delay durable writes merely to improve benchmark numbers. Any adaptive GPS policy requires a separately tested operating-state design and real-device measurements.
+- Keep high-frequency GPS updates from rebuilding unrelated screen sections. Split rebuild boundaries only after tracing the current stream/state ownership; maintain one authoritative GPS stream and one source of truth for navigation values.
+- Cache expensive derived map geometry (especially saved-track polylines) and recompute it only when its source track changes, not on every live position update.
+- Avoid copying the complete active-track point list for every accepted GPS sample. Preserve safe immutable snapshots at UI boundaries and verify long-track behavior.
+- Any batching of active-track writes must have a bounded loss window, periodic durable flush, and explicit flush on pause, stop, and disposal. Crash recovery and point integrity must pass tests before such batching is accepted.
+- Avoid loading large active-track logs into multiple full-size intermediate lists when a streaming parser can be used safely.
+- Keep cloud synchronization out of the live GPS/rendering path. Sync only approved saved data, do not upload live GPS or an active recording, and avoid reprocessing unchanged historical records.
+- Profile in Flutter Profile mode on representative Android hardware before and after performance changes. Record frame timing, CPU, memory, battery observations, and track size; do not invent improvements or quote unmeasured percentages.
+- Do not add performance/state-management packages or reorganize the repository broadly without a demonstrated bottleneck and an owner-approved, incremental plan.
+- Preserve the existing visual identity and all approved navigation behavior during performance work. Do not mix optimization with UI redesign.
+- See `PERFORMANCE_ROADMAP.md` for the current audit baseline, ordered backlog, proposed gradual structure, and completion record.
+
