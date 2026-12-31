@@ -137,6 +137,7 @@ class LocationsPage extends StatefulWidget {
     required this.distanceUnit,
     required this.onSelect,
     required this.onDelete,
+    required this.onChangeMark,
   });
 
   final List<Waypoint> waypoints;
@@ -145,6 +146,7 @@ class LocationsPage extends StatefulWidget {
   final DistanceUnit distanceUnit;
   final Future<void> Function(Waypoint waypoint) onSelect;
   final Future<void> Function(Waypoint waypoint) onDelete;
+  final Future<Waypoint?> Function(Waypoint waypoint) onChangeMark;
 
   @override
   State<LocationsPage> createState() => _LocationsPageState();
@@ -281,6 +283,19 @@ class _LocationsPageState extends State<LocationsPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppText.of(context, 'تعذّر تعيين هذه النقطة كوجهة'))),
       );
+    }
+  }
+
+  Future<void> _changeMark(Waypoint waypoint) async {
+    try {
+      final updated = await widget.onChangeMark(waypoint);
+      if (!mounted || updated == null) return;
+      setState(() {
+        final index = _waypoints.indexWhere((item) => item.id == updated.id);
+        if (index != -1) _waypoints[index] = updated;
+      });
+    } catch (error) {
+      debugPrint('Unable to change waypoint marker: $error');
     }
   }
 
@@ -473,23 +488,26 @@ class _LocationsPageState extends State<LocationsPage> {
         child: Row(
         key: ValueKey('waypointControlsRow-${waypoint.id}'),
         children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: const BoxDecoration(
-              color: Color(0xFFDDE3E8),
-              shape: BoxShape.circle,
+          GestureDetector(
+            onTap: () => unawaited(_changeMark(waypoint)),
+            child: Container(
+              width: 46,
+              height: 46,
+              decoration: const BoxDecoration(
+                color: Color(0xFFDDE3E8),
+                shape: BoxShape.circle,
+              ),
+              child: waypoint.markType == null
+                  ? const Icon(
+                      Icons.location_on,
+                      size: 24,
+                      color: Color(0xFF2F3A44),
+                    )
+                  : MarkIcon(
+                      waypoint.markType!,
+                      size: 32,
+                    ),
             ),
-            child: waypoint.markType == null
-                ? const Icon(
-                    Icons.location_on,
-                    size: 24,
-                    color: Color(0xFF2F3A44),
-                  )
-                : MarkIcon(
-                    waypoint.markType!,
-                    size: 32,
-                  ),
           ),
           const SizedBox(width: 12),
           Expanded(
