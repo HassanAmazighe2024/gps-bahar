@@ -212,7 +212,7 @@ jobs:
           )
           settings, kotlin_count = re.subn(
               r"""(id\s+["']org\.jetbrains\.kotlin\.android["']\s+version\s+["'])[^"']+(["']\s+apply false)""",
-              r"\g<1>2.3.21\2",
+              r"\g<1>2.2.21\2",
               settings,
               count=1,
           )
