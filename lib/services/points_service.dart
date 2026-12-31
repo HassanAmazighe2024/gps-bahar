@@ -17,7 +17,9 @@ class PointsSnapshot {
 
 /// Stores named waypoints and the selected GOTO destination in app documents.
 class PointsService {
-  const PointsService();
+  const PointsService({this.onLocalChanged});
+
+  final Future<void> Function()? onLocalChanged;
 
   static const String _fileName = 'gps_bahar_points.json';
 
@@ -73,10 +75,36 @@ class PointsService {
     required String? selectedDestinationId,
   }) async {
     final file = await _dataFile();
+    final deletedIds = <String>{};
+    if (await file.exists()) {
+      final previousText = await file.readAsString();
+      if (previousText.trim().isNotEmpty) {
+        final previousJson = jsonDecode(previousText);
+        if (previousJson is Map) {
+          final previousIds = previousJson['waypoints'];
+          if (previousIds is List) {
+            for (final item in previousIds) {
+              if (item is Map && item['id'] is String) {
+                deletedIds.add(item['id'] as String);
+              }
+            }
+          }
+          final oldTombstones = previousJson['deletedWaypointIds'];
+          if (oldTombstones is List) {
+            deletedIds.addAll(oldTombstones.whereType<String>());
+          }
+        }
+      }
+    }
+    final currentIds = waypoints.map((waypoint) => waypoint.id).toSet();
+    deletedIds.removeAll(currentIds);
+
     final content = jsonEncode({
       'waypoints': waypoints.map((waypoint) => waypoint.toJson()).toList(),
       'selectedDestinationId': selectedDestinationId,
+      'deletedWaypointIds': deletedIds.toList()..sort(),
     });
     await file.writeAsString(content, flush: true);
+    await onLocalChanged?.call();
   }
 }

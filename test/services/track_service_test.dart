@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -57,7 +58,14 @@ void main() {
 
     await restoredService.deleteTrack(saved.id);
     expect(restoredService.tracks, isEmpty);
+    final persisted = jsonDecode(await trackFile.readAsString()) as Map;
+    expect(persisted['deletedTrackIds'], contains(saved.id));
 
+    final afterDeleteService = createService();
+    await afterDeleteService.load();
+    expect(afterDeleteService.deletedTrackIds, contains(saved.id));
+
+    afterDeleteService.dispose();
     service.dispose();
     restoredService.dispose();
   });
@@ -79,6 +87,33 @@ void main() {
 
     service.dispose();
     restoredService.dispose();
+  });
+
+  test('only notifies sync after a completed track is saved', () async {
+    var syncNotifications = 0;
+    final service = TrackService(
+      fileProvider: () async => trackFile,
+      onLocalChanged: () async { syncNotifications++; },
+    );
+
+    await service.startRecording(
+      latitude: 23.7000,
+      longitude: -15.9000,
+      recordedAt: DateTime.utc(2026, 12, 30, 8),
+    );
+    expect(syncNotifications, 0);
+
+    await service.recordPosition(
+      latitude: 23.7010,
+      longitude: -15.9000,
+      recordedAt: DateTime.utc(2026, 12, 30, 8, 0, 10),
+      accuracyMeters: 5,
+    );
+    expect(syncNotifications, 0);
+
+    await service.stopRecording(name: 'Completed');
+    expect(syncNotifications, 1);
+    service.dispose();
   });
 
   test('does not add inaccurate GPS samples', () async {

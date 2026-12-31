@@ -15,6 +15,7 @@ import 'pages/general_page.dart';
 import 'pages/locations_page.dart';
 import 'pages/map_page.dart';
 import 'pages/tracks_page.dart';
+import 'services/account_sync_controller.dart';
 import 'services/app_settings_service.dart';
 import 'services/gps_service.dart';
 import 'services/satellite_service.dart';
@@ -25,6 +26,7 @@ import 'utils/coordinate_formatter.dart';
 import 'utils/distance_formatter.dart';
 import 'utils/navigation_utils.dart';
 import 'widgets/map_markers/mark_icon.dart';
+import 'widgets/account_sheet.dart';
 import 'widgets/map_markers/mark_picker.dart';
 
 void main() {
@@ -49,13 +51,17 @@ class GpsBaharApp extends StatefulWidget {
 }
 
 class _GpsBaharAppState extends State<GpsBaharApp> {
-  late final AppSettingsController _settingsController = AppSettingsController();
+  late final AccountSyncController _accountController = AccountSyncController();
+  late final AppSettingsController _settingsController = AppSettingsController(
+    onLocalChanged: () => _accountController.markLocalDataChanged('settings'),
+  );
 
   @override
   void initState() {
     super.initState();
     _settingsController.addListener(_onSettingsChanged);
     unawaited(_settingsController.load());
+    unawaited(_accountController.initialize());
   }
 
   void _onSettingsChanged() => setState(() {});
@@ -64,6 +70,7 @@ class _GpsBaharAppState extends State<GpsBaharApp> {
   void dispose() {
     _settingsController.removeListener(_onSettingsChanged);
     _settingsController.dispose();
+    _accountController.dispose();
     super.dispose();
   }
 
@@ -82,7 +89,10 @@ class _GpsBaharAppState extends State<GpsBaharApp> {
       ],
       title: 'GPS Bahar',
       theme: ThemeData(primarySwatch: Colors.teal, useMaterial3: true),
-      home: HomePage(settingsController: _settingsController),
+      home: HomePage(
+        settingsController: _settingsController,
+        accountController: _accountController,
+      ),
     ),
     );
   }
@@ -103,9 +113,14 @@ class _WaypointSaveDetails {
 }
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, required this.settingsController});
+  const HomePage({
+    super.key,
+    required this.settingsController,
+    required this.accountController,
+  });
 
   final AppSettingsController settingsController;
+  final AccountSyncController accountController;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -117,14 +132,19 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       ValueNotifier<LatLng?>(null);
   AppSettingsController get _settingsController => widget.settingsController;
   final GpsService _gpsService = const GpsService();
-  final PointsService _pointsService = const PointsService();
-  final TrackService _trackService = TrackService();
+  late final PointsService _pointsService = PointsService(
+    onLocalChanged: () => widget.accountController.markLocalDataChanged('waypoints'),
+  );
+  late final TrackService _trackService = TrackService(
+    onLocalChanged: () => widget.accountController.markLocalDataChanged('tracks'),
+  );
   final GpsSatelliteService _satelliteService = GpsSatelliteService();
   StreamSubscription<Position>? _positionSubscription;
   double? _targetBearing;
   bool _gpsStarting = false;
   bool _appIsActive = true;
   int _gpsLifecycleGeneration = 0;
+  int _lastAccountRestoreRevision = 0;
   String _gpsStatus = 'جارٍ طلب إذن الموقع';
   LatLng? currentPos;
   DateTime? currentPosTimestamp;
@@ -148,6 +168,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _settingsController.addListener(_onSettingsChanged);
+    widget.accountController.addListener(_onAccountSyncChanged);
+    _lastAccountRestoreRevision = widget.accountController.restoreRevision;
     _trackService.addListener(_onTrackServiceChanged);
     _satelliteService.satelliteCount.addListener(_onSatelliteCountChanged);
     _tracksReady = _loadTracks();
@@ -172,6 +194,32 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   void _onSettingsChanged() {
     if (mounted) setState(() {});
+  }
+
+  void _onAccountSyncChanged() {
+    if (!mounted) return;
+    final revision = widget.accountController.restoreRevision;
+    if (revision != _lastAccountRestoreRevision) {
+      _lastAccountRestoreRevision = revision;
+      unawaited(_reloadDataAfterCloudSync());
+    }
+  }
+
+  Future<void> _reloadDataAfterCloudSync() async {
+    await _settingsController.reload();
+    await _loadWaypoints();
+    try {
+      await _tracksReady;
+    } catch (_) {
+      // Reload still attempts to read the cloud-merged local file.
+    }
+    await _trackService.reload();
+    if (mounted) setState(() {});
+  }
+
+  void _openAccountSheet() {
+    if (!mounted) return;
+    unawaited(showAccountSheet(context, widget.accountController));
   }
 
   Future<void> _loadTracks() async {
@@ -217,6 +265,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       _appIsActive = true;
       unawaited(_settingsController.applyBrightness());
+      unawaited(widget.accountController.syncIfEnabled());
       if (_positionSubscription == null) {
         unawaited(_startGps());
       }
@@ -418,6 +467,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _arrivalTimeRefreshTimer?.cancel();
     _gpsRetryTimer?.cancel();
     _settingsController.removeListener(_onSettingsChanged);
+    widget.accountController.removeListener(_onAccountSyncChanged);
     _trackService.removeListener(_onTrackServiceChanged);
     _satelliteService.satelliteCount.removeListener(_onSatelliteCountChanged);
     _satelliteService.dispose();
@@ -1877,6 +1927,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       onMenu: _openGeneralPage,
       onGoto: _openLocationsPage,
       onMark: _addPoint,
+      onUserTap: _openAccountSheet,
     );
   }
 
@@ -1912,6 +1963,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           _onGpsStatusTap();
         }
       },
+      onUserTap: _openAccountSheet,
     );
   }
 

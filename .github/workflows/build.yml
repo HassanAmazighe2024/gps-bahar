@@ -42,7 +42,10 @@ jobs:
           package com.bahar.gps.gps_bahar
           
           import android.Manifest
+          import android.content.ActivityNotFoundException
+          import android.content.Intent
           import android.content.pm.PackageManager
+          import android.provider.Settings
           import android.location.GnssStatus
           import android.location.LocationManager
           import android.os.Build
@@ -80,6 +83,30 @@ jobs:
                           "stop" -> {
                               stopSatelliteUpdates()
                               result.success(null)
+                          }
+                          else -> result.notImplemented()
+                      }
+                  }
+          
+                  MethodChannel(
+                      flutterEngine.dartExecutor.binaryMessenger,
+                      "gps_bahar/accounts",
+                  ).setMethodCallHandler { call, result ->
+                      when (call.method) {
+                          "addGoogleAccount" -> {
+                              val intent = Intent(Settings.ACTION_ADD_ACCOUNT).apply {
+                                  putExtra(Settings.EXTRA_ACCOUNT_TYPES, arrayOf("com.google"))
+                              }
+                              try {
+                                  startActivity(intent)
+                                  result.success(true)
+                              } catch (error: ActivityNotFoundException) {
+                                  result.error(
+                                      "add_account_unavailable",
+                                      "Android account settings are unavailable",
+                                      null,
+                                  )
+                              }
                           }
                           else -> result.notImplemented()
                       }
@@ -226,6 +253,27 @@ jobs:
           if sdk_count != 1:
               raise SystemExit("Could not set generated app compileSdk to 36")
 
+          # Firebase Cloud Firestore 6.x declares Android minSdk 23.
+          # Keep the generated app's minimum aligned with this requirement.
+          app_gradle, min_sdk_count = re.subn(
+              r"minSdk\s*=\s*flutter\.minSdkVersion",
+              "minSdk = 23",
+              app_gradle,
+              count=1,
+          )
+          if min_sdk_count == 0:
+              app_gradle, min_sdk_count = re.subn(
+                  r"minSdkVersion\s+flutter\.minSdkVersion",
+                  "minSdkVersion 23",
+                  app_gradle,
+                  count=1,
+              )
+          if min_sdk_count != 1:
+              raise SystemExit(
+                  "Could not set generated app minSdk to 23; "
+                  "the Flutter Android Gradle template may have changed"
+              )
+
           app_gradle, ndk_count = re.subn(
               r"ndkVersion\s*=\s*flutter\.ndkVersion",
               'ndkVersion = "27.0.12077973"',
@@ -242,6 +290,105 @@ jobs:
           if ndk_count != 1:
               raise SystemExit("Could not pin generated app NDK to 27.0.12077973")
           app_gradle_path.write_text(app_gradle)
+
+          # Flutter plugins are separate Android Gradle projects. Some of them
+          # keep their own compileSdkVersion instead of inheriting the app value.
+          # Align every Android module so AAR metadata checks use API 36 too.
+          root_gradle_path = Path("android/build.gradle")
+          if not root_gradle_path.is_file():
+              raise SystemExit("Generated android/build.gradle was not found")
+          root_gradle = root_gradle_path.read_text()
+          root_gradle += """
+
+          // GPS_BAHAR_ALL_ANDROID_MODULES_COMPILE_SDK
+          // Override plugin-level defaults after their build scripts configure Android,
+          // but before AGP creates variants and AAR metadata tasks.
+          subprojects { subproject ->
+              subproject.plugins.withId("com.android.library") {
+                  def androidComponents = subproject.extensions.findByName("androidComponents")
+                  if (androidComponents == null) {
+                      throw new GradleException(
+                          "Android Components extension not found in " + subproject.path
+                      )
+                  }
+                  androidComponents.finalizeDsl { androidExtension ->
+                      androidExtension.compileSdk = 36
+                  }
+              }
+          }
+          """
+          root_gradle_path.write_text(root_gradle)
+          PY
+
+      # Optional stable release signing. Never store the private keystore in the repository.
+      - name: Configure stable Android release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "No upload keystore configured; using the generated debug signing config."
+            exit 0
+          fi
+          if [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "All Android signing secrets must be configured together."
+            exit 1
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/gps-bahar-release.jks
+          cat > android/key.properties <<EOF
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=gps-bahar-release.jks
+          EOF
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("android/app/build.gradle")
+          content = path.read_text()
+
+          import_block = (
+              "import java.io.FileInputStream\n"
+              "import java.util.Properties\n\n"
+          )
+          if "import java.io.FileInputStream" not in content:
+              content = import_block + content
+
+          properties_block = (
+              "def keystoreProperties = new Properties()\n"
+              "def keystorePropertiesFile = rootProject.file('key.properties')\n"
+              "keystoreProperties.load(new FileInputStream(keystorePropertiesFile))\n\n"
+          )
+          plugin_end = "}\n\nandroid {"
+          if "def keystorePropertiesFile" not in content:
+              if plugin_end not in content:
+                  raise SystemExit("Generated plugins/android block boundary not found")
+              content = content.replace(
+                  plugin_end,
+                  "}\n\n" + properties_block + "android {",
+                  1,
+              )
+
+          signing_block = """    signingConfigs {
+                  release {
+                      storeFile file(keystoreProperties['storeFile'])
+                      storePassword keystoreProperties['storePassword']
+                      keyAlias keystoreProperties['keyAlias']
+                      keyPassword keystoreProperties['keyPassword']
+                  }
+              }
+
+          """
+          if "signingConfigs {" not in content:
+              content = content.replace("android {", "android {\n" + signing_block, 1)
+
+          old = "signingConfig = signingConfigs.debug"
+          if old not in content:
+              raise SystemExit("Generated release debug-signing entry not found")
+          content = content.replace(old, "signingConfig = signingConfigs.release", 1)
+          path.write_text(content)
           PY
 
       - name: Install Android SDK 36
@@ -270,11 +417,26 @@ jobs:
           permissions = (
               '    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n'
               '    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n'
+              '    <uses-permission android:name="android.permission.INTERNET" />\n'
+              '    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n'
           )
-          if "android.permission.ACCESS_FINE_LOCATION" not in content:
+          missing_permissions = [
+              permission for permission in (
+                  "android.permission.ACCESS_COARSE_LOCATION",
+                  "android.permission.ACCESS_FINE_LOCATION",
+                  "android.permission.INTERNET",
+                  "android.permission.ACCESS_NETWORK_STATE",
+              )
+              if permission not in content
+          ]
+          if missing_permissions:
               if marker not in content:
                   raise SystemExit("AndroidManifest.xml application tag not found")
-              content = content.replace(marker, permissions + marker, 1)
+              additions = "".join(
+                  line for line in permissions.splitlines(keepends=True)
+                  if any(permission in line for permission in missing_permissions)
+              )
+              content = content.replace(marker, additions + marker, 1)
 
           impeller_meta = (
               '        <meta-data\n'
@@ -289,7 +451,24 @@ jobs:
           PY
 
       - run: flutter pub get
-      - run: flutter build apk --release
+      # Supply real Firebase app values as GitHub Actions repository variables.
+      # Missing values keep account/cloud features disabled while the local app builds.
+      - name: Build release APK
+        env:
+          FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
+          FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
+          FIREBASE_MESSAGING_SENDER_ID: ${{ vars.FIREBASE_MESSAGING_SENDER_ID }}
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          FIREBASE_STORAGE_BUCKET: ${{ vars.FIREBASE_STORAGE_BUCKET }}
+          GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID }}
+        run: |
+          flutter build apk --release \
+            --dart-define=FIREBASE_API_KEY="$FIREBASE_API_KEY" \
+            --dart-define=FIREBASE_APP_ID="$FIREBASE_APP_ID" \
+            --dart-define=FIREBASE_MESSAGING_SENDER_ID="$FIREBASE_MESSAGING_SENDER_ID" \
+            --dart-define=FIREBASE_PROJECT_ID="$FIREBASE_PROJECT_ID" \
+            --dart-define=FIREBASE_STORAGE_BUCKET="$FIREBASE_STORAGE_BUCKET" \
+            --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID"
       - run: flutter analyze
       - name: Run unit tests
         run: flutter test

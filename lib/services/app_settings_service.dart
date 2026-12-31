@@ -11,6 +11,10 @@ import '../utils/distance_formatter.dart';
 
 /// Loads and saves the user's display preferences independently from GPS data.
 class AppSettingsController extends ChangeNotifier {
+  AppSettingsController({this.onLocalChanged});
+
+  final Future<void> Function()? onLocalChanged;
+
   AppSettings _settings = const AppSettings();
   Future<void> _saveQueue = Future<void>.value();
   bool _loaded = false;
@@ -24,6 +28,8 @@ class AppSettingsController extends ChangeNotifier {
     final directory = await getApplicationDocumentsDirectory();
     return File('${directory.path}/$_fileName');
   }
+
+  Future<void> reload() => load();
 
   Future<void> load() async {
     try {
@@ -91,6 +97,7 @@ class AppSettingsController extends ChangeNotifier {
       try {
         final file = await _settingsFile();
         await file.writeAsString(jsonEncode(snapshot.toJson()), flush: true);
+        await onLocalChanged?.call();
       } catch (error, stackTrace) {
         debugPrint('Unable to save GPS Bahar settings: $error');
         debugPrintStack(stackTrace: stackTrace);

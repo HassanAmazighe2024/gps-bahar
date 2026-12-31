@@ -334,3 +334,45 @@ This section describes work on the feature branch; it is not a claim that these 
 - A COG update is accepted only when GPS speed is at least 0.5 m/s and the heading is finite and within 0–359 degrees. The last accepted COG remains displayed during stops or short invalid-heading intervals; no stationary course is invented.
 - GpsService.getPositionStream() requests zero-distance-filter updates. Android additionally requests a one-second interval; actual updates depend on the operating system, location provider, satellite reception, and device power policy.
 - The compass rose rotates from GPS COG; the screen's fixed top is the movement-direction reference. The existing large triangle continues to represent the selected destination. No horizontal heading tape is displayed.
+
+## 10. Approved future: optional Google account and cloud synchronization
+
+**Status: implementation code is present on `feature/google-account-sync`; end-to-end cloud operation is not yet configured or verified.** Firebase Authentication, Google Sign-In, Firestore sync, the account sheet, and the Android add-account bridge are implemented in source. The build remains local-only until the owner's Firebase/OAuth values and Firestore rules are configured.
+
+### Current local persistence (keep as the local-first foundation)
+- `PointsService` stores waypoints and the selected GOTO destination in `gps_bahar_points.json`.
+- `TrackService` stores completed tracks in `gps_bahar_tracks.json` and the active recording in the append-only `gps_bahar_tracks.json.active` log so it can be restored locally.
+- `AppSettingsController` stores language, units, coordinate format, brightness, compass style, and the four selected compass fields in `gps_bahar_settings.json`.
+- These existing files and services must continue to provide immediate read/write behavior. Cloud services must not replace local storage or block GPS/navigation when offline.
+
+### Approved account experience
+- The only account entry point is the existing avatar in the shared GPS bar. Account UI appears only after the user taps it; there is no login gate or account picker at app launch.
+- Google sign-in is optional. The signed-out account sheet must show both Google sign-in and a distinct **Add another Google account** action.
+- The add-account action remains visible even when one or more Google accounts are already present on the device or listed by the system chooser. It opens an explicit interactive account-selection/addition flow; it must never silently select, add, or replace an account.
+- For an already linked user, show the current account and a visible switch/add-account action, sync status, manual sync, and sign-out when available.
+- Request only basic Google identity. Gmail and Google Drive access are outside the approved scope.
+
+### Approved synchronization boundary
+- Synchronize saved waypoints and selected GOTO destination, completed/saved tracks, and persisted app preferences.
+- Keep the active track log and its incoming GPS samples local until recording is stopped and the track is saved.
+- Never sync live vessel position, speed, COG/heading, GPS accuracy, satellite counts, or transient sensor values.
+- Use Firebase Authentication with Google and Cloud Firestore, with records isolated by Firebase UID and enforced Security Rules.
+- Preserve local-first writes and queue remote updates for reconnection. Handle conflicts, per-record deletion, and schema evolution without replacing whole collections blindly.
+- First account linking must safely merge local-only and cloud data. A switch to a different UID must not silently transfer records known to belong to another account. Ask before importing device-only records into a different account.
+- Sign-out leaves local files and cloud records intact.
+
+### External setup and verification still required
+- A real Firebase project, enabled Google provider, Android app registration, SHA fingerprints, and Firebase configuration are required before end-to-end sign-in can be verified.
+- Since CI generates the Android project with `flutter create`, Google Services/Firebase configuration must be added to that generated build path or another explicitly approved configuration path.
+- Verify dependency compatibility with the actual Flutter 3.27.4 / Dart toolchain before adding packages or changing the build environment.
+- Do not report the feature as implemented until CI, tests, Firestore rules, and on-device sign-in, account-add/switch, offline, merge, and sign-out behavior have been verified.
+
+### Implementation status — 2026-12-31
+- Android compatibility floor: `minSdk 23` (Android 6.0), required by the resolved `cloud_firestore` Android library; CI sets this explicitly in the generated app Gradle file.
+
+- Added compile-time Firebase configuration through Dart defines; missing values disable account sign-in without blocking the application.
+- Added the Google identity flow, an account sheet opened only from the GPS-bar avatar, a persistent Android **Add another Google account** action, switch/sign-out actions, and a manual first sync.
+- Added local-first Firestore synchronization for saved waypoints, selected GOTO, completed tracks, and persisted settings. Completed track points are stored in numbered chunks; active recording and live GPS readings remain local.
+- Added local change markers for waypoint/track deletion and local edits, per-UID ownership checks, a confirmation before moving device data to another UID, and Firestore UID-isolation rules.
+- Added optional stable Android APK signing through GitHub Actions secrets. This lets the owner register the SHA-1 fingerprint of the actual distribution certificate in Firebase.
+- End-to-end operation still requires the owner's Firebase project, enabled Google provider, Android SHA-1 registration, GitHub Actions variables, and deployment of `firestore.rules`. A successful build alone does not prove that OAuth or Firestore is configured or that multi-device sync works.

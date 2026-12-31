@@ -174,3 +174,26 @@ Keep old history. Append a dated entry rather than rewriting the past. A success
 - [ ] No unsupported locale, untranslated key, or mixed-language screen remains.
 
 A localization task is not complete merely because locale files exist or the app compiles. Verify actual rendered screens and language switching.
+
+## 12. Optional Google account and sync acceptance checklist
+
+- [ ] The user can run all existing GPS Bahar features without an account and without internet access.
+- [ ] Account management opens only when the user taps the existing GPS-bar avatar; there is no startup login prompt or account-required gate.
+- [ ] The signed-out account sheet presents Google sign-in and a separate **Add another Google account** action.
+- [ ] **Add another Google account** remains visible even when Google accounts already exist on the phone or are returned by the account chooser.
+- [ ] The add/switch action is interactive: the user chooses the account or explicitly adds one through Android. No account is silently selected, added, or replaced. Cancelling leaves the active account and local data unchanged.
+- [ ] When connected, the UI identifies the linked account and offers an add/switch account action, sync status, manual sync (when implemented), and sign-out.
+- [ ] The shared GPS-bar avatar keeps its existing visual dimensions, spacing, color, and position.
+- [ ] Local files and current services remain authoritative for immediate app behavior: points, completed tracks, active-track recovery, and app settings are not replaced by a remote-only store.
+- [ ] Only saved waypoints/GOTO selection, completed tracks, and persisted preferences are synchronized. Live GPS readings and samples from an active recording remain local.
+- [ ] First sync merges local-only and cloud records safely. Switching UID never silently transfers another account's records; device-only records require an explicit import decision.
+- [ ] Cloud records are isolated by Firebase UID with deployed/tested Firestore Security Rules. Stable IDs, per-record conflict handling, schema versioning, and deletion propagation are tested.
+- [ ] Local writes and navigation continue during offline operation. Pending changes retry after reconnection; authentication/network failures do not interrupt GPS or track recording.
+- [ ] Sign-out preserves both local files and cloud records.
+- [ ] Every new visible string is translated in Arabic and English and follows existing RTL text/LTR control-order rules.
+- [ ] Firebase configuration and Android CI generation are handled without committing secrets or relying on untracked generated files.
+- [ ] Package/toolchain compatibility is verified against the repository's actual Flutter/Dart versions before changing dependencies.
+- [ ] Tests cover cancellation, add-account availability, merging, account switching, isolation, deletion/conflicts, offline retry, and exclusion of live GPS data.
+- [ ] CI build/analyze/tests and real-device sign-in, account-add/switch, sync, offline, and sign-out checks pass before the feature is called complete.
+
+A Firebase package compiling successfully is not evidence that OAuth, account selection, Firestore rules, cross-device synchronization, or offline recovery works.

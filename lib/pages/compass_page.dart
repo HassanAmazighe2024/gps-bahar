@@ -28,6 +28,7 @@ class CompassPage extends StatefulWidget {
     required this.onMenu,
     required this.onGoto,
     required this.onMark,
+    this.onUserTap,
   });
 
   final double heading;
@@ -48,6 +49,7 @@ class CompassPage extends StatefulWidget {
   final VoidCallback onMenu;
   final VoidCallback onGoto;
   final VoidCallback onMark;
+  final VoidCallback? onUserTap;
 
   @override
   State<CompassPage> createState() => _CompassPageState();
@@ -519,6 +521,7 @@ class _CompassPageState extends State<CompassPage>
           GpsBar(
             satellitesInUse: widget.satellitesInUse,
             accuracyMeters: widget.gpsAccuracyMeters,
+            onUserTap: widget.onUserTap,
           ),
           Expanded(
             child: Padding(

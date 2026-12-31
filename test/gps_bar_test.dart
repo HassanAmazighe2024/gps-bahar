@@ -76,6 +76,25 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   });
+  testWidgets('opens the optional account action when the avatar is tapped',
+      (tester) async {
+    var tapCount = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: GpsBar(
+            satellitesInUse: null,
+            accuracyMeters: null,
+            onUserTap: () => tapCount++,
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byIcon(Icons.person));
+    expect(tapCount, 1);
+  });
+
   testWidgets('keeps the GPS header in left-to-right order in Arabic',
       (tester) async {
     await tester.pumpWidget(

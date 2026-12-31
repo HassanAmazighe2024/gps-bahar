@@ -41,6 +41,7 @@ class MapPage extends StatefulWidget {
     required this.onGoto,
     required this.onMark,
     required this.onMyLocation,
+    this.onUserTap,
   });
 
   final MapController mapController;
@@ -67,6 +68,7 @@ class MapPage extends StatefulWidget {
   final VoidCallback onGoto;
   final VoidCallback onMark;
   final VoidCallback onMyLocation;
+  final VoidCallback? onUserTap;
 
   @override
   State<MapPage> createState() => _MapPageState();
@@ -590,6 +592,7 @@ class _MapPageState extends State<MapPage> {
             GpsBar(
               satellitesInUse: widget.satellitesInUse,
               accuracyMeters: widget.gpsAccuracyMeters,
+              onUserTap: widget.onUserTap,
             ),
             Expanded(
               child: Padding(
