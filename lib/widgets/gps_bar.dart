@@ -8,10 +8,12 @@ class GpsBar extends StatelessWidget {
     super.key,
     required this.satellitesInUse,
     required this.accuracyMeters,
+    this.onUserTap,
   });
 
   final int? satellitesInUse;
   final double? accuracyMeters;
+  final VoidCallback? onUserTap;
 
   @override
   Widget build(BuildContext context) {
@@ -36,10 +38,14 @@ class GpsBar extends StatelessWidget {
           const _GpsBarDivider(),
           AccuracyRings(accuracy: accuracyMeters),
           const _GpsBarDivider(),
-          const CircleAvatar(
-            radius: 16,
-            backgroundColor: _gpsDarkColor,
-            child: Icon(Icons.person, color: Colors.white, size: 20),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onUserTap,
+            child: const CircleAvatar(
+              radius: 16,
+              backgroundColor: _gpsDarkColor,
+              child: Icon(Icons.person, color: Colors.white, size: 20),
+            ),
           ),
           ],
         ),
