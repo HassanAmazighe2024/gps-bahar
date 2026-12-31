@@ -28,6 +28,7 @@ class MapPage extends StatefulWidget {
     required this.onTrackColorChanged,
     required this.onTrackTap,
     required this.onWaypointTap,
+    required this.onWaypointMarkTap,
     required this.heading,
     required this.valueForField,
     required this.coordinateFormat,
@@ -51,6 +52,7 @@ class MapPage extends StatefulWidget {
   final ValueChanged<int> onTrackColorChanged;
   final ValueChanged<Track> onTrackTap;
   final ValueChanged<Waypoint> onWaypointTap;
+  final ValueChanged<Waypoint> onWaypointMarkTap;
   final double heading;
   final String Function(String field) valueForField;
   final CoordinateFormat coordinateFormat;
@@ -672,6 +674,8 @@ class _MapPageState extends State<MapPage> {
                                           height: 60,
                                           child: GestureDetector(
                                             onTap: () =>
+                                                widget.onWaypointMarkTap(waypoint),
+                                            onLongPress: () =>
                                                 widget.onWaypointTap(waypoint),
                                             child: Tooltip(
                                               message: waypoint.name,
@@ -696,6 +700,14 @@ class _MapPageState extends State<MapPage> {
                                           height: 52,
                                           child: GestureDetector(
                                             onTap: () {
+                                              final waypoint = _waypointAt(
+                                                widget.destinationPos!,
+                                              );
+                                              if (waypoint != null) {
+                                                widget.onWaypointMarkTap(waypoint);
+                                              }
+                                            },
+                                            onLongPress: () {
                                               final waypoint = _waypointAt(
                                                 widget.destinationPos!,
                                               );
