@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gps_bahar/widgets/map/map_perspective.dart';
 
 void main() {
-  testWidgets('map surface uses a fixed perspective and transformed hit tests',
+  testWidgets('map surface overscans its clipped viewport and keeps hit tests',
       (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
@@ -24,7 +24,7 @@ void main() {
       ),
     );
 
-    final surface = tester.widget<Transform>(find.byType(Transform));
+    final surface = tester.widget<Transform>(find.byType(Transform).first);
     expect(surface.alignment, Alignment.center);
     expect(surface.transformHitTests, isTrue);
     final expectedPerspectiveDepth =
@@ -38,10 +38,15 @@ void main() {
       surface.transform.entry(1, 2).abs(),
       greaterThan(0.1),
     );
+
     expect(
-      tester.getSize(find.byKey(const ValueKey('geographic-map-surface'))),
+      tester.getSize(find.byType(MapPerspectiveSurface)),
       const Size(180, 240),
     );
+    final expandedMap =
+        tester.getSize(find.byKey(const ValueKey('geographic-map-surface')));
+    expect(expandedMap.width, greaterThan(180));
+    expect(expandedMap.height, greaterThan(240));
   });
 
   testWidgets('marker compensation cancels map tilt but retains perspective',
