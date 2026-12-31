@@ -1,0 +1,139 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
+
+import 'package:gps_bahar/models/waypoint.dart';
+import 'package:gps_bahar/pages/map_page.dart';
+import 'package:gps_bahar/utils/coordinate_formatter.dart';
+
+Widget _buildMapPage({
+  required MapController mapController,
+  required ValueListenable<int> liveUpdates,
+  required MapPageLiveState Function() liveState,
+}) {
+  return MaterialApp(
+    locale: const Locale('en'),
+    supportedLocales: const [Locale('ar'), Locale('en')],
+    localizationsDelegates: const [
+      GlobalMaterialLocalizations.delegate,
+      GlobalWidgetsLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
+    ],
+    home: Scaffold(
+      body: MapPage(
+        mapController: mapController,
+        liveUpdates: liveUpdates,
+        liveState: liveState,
+        waypoints: const [
+          Waypoint(
+            id: 'saved-1',
+            name: 'Saved waypoint',
+            latitude: 23.71,
+            longitude: -15.93,
+          ),
+        ],
+        onToggleTrack: () {},
+        onTrackColorChanged: (_) {},
+        onTrackTap: (_) {},
+        onWaypointTap: (_) {},
+        onWaypointMarkTap: (_) {},
+        valueForField: (field) => field == 'الاتجاه' ? '90°' : '—',
+        coordinateFormat: CoordinateFormat.degreesDecimalMinutes,
+        onMapLongPress: (_) {},
+        onPage: () {},
+        onMenu: () {},
+        onGoto: () {},
+        onMark: () {},
+        onMyLocation: () {},
+      ),
+    ),
+  );
+}
+
+void main() {
+  testWidgets(
+    'live GPS updates refresh only live layers and keep base map and saved markers stable',
+    (tester) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final mapController = MapController();
+      final liveUpdates = ValueNotifier<int>(0);
+      addTearDown(mapController.dispose);
+      addTearDown(liveUpdates.dispose);
+
+      var live = const MapPageLiveState(
+        currentPos: LatLng(23.70, -15.90),
+        destinationPos: null,
+        heading: 45,
+        satellitesInUse: 8,
+        gpsAccuracyMeters: 6,
+        activeTrack: null,
+        displayedTrack: null,
+        isTracking: false,
+        trackColorValue: 0xFFFF0000,
+      );
+
+      await tester.pumpWidget(
+        _buildMapPage(
+          mapController: mapController,
+          liveUpdates: liveUpdates,
+          liveState: () => live,
+        ),
+      );
+      await tester.pump();
+
+      final mapFinder = find.byType(FlutterMap);
+      final tileFinder = find.byKey(const ValueKey('baseMapTileLayer'));
+      final savedMarkersFinder =
+          find.byKey(const ValueKey('savedWaypointMarkerLayer'));
+      final liveMarkersFinder =
+          find.byKey(const ValueKey('liveVesselMarkerLayer'));
+
+      expect(mapFinder, findsOneWidget);
+      expect(tileFinder, findsOneWidget);
+      expect(savedMarkersFinder, findsOneWidget);
+      expect(liveMarkersFinder, findsOneWidget);
+
+      final mapBefore = tester.widget<FlutterMap>(mapFinder);
+      final tileBefore = tester.widget<TileLayer>(tileFinder);
+      final savedMarkersBefore =
+          tester.widget<MarkerLayer>(savedMarkersFinder);
+      expect(savedMarkersBefore.markers, hasLength(1));
+
+      const nextPosition = LatLng(23.705, -15.905);
+      live = const MapPageLiveState(
+        currentPos: nextPosition,
+        destinationPos: null,
+        heading: 92,
+        satellitesInUse: 10,
+        gpsAccuracyMeters: 4,
+        activeTrack: null,
+        displayedTrack: null,
+        isTracking: false,
+        trackColorValue: 0xFFFF0000,
+      );
+      liveUpdates.value++;
+      await tester.pump();
+
+      final liveMarkersAfter =
+          tester.widget<MarkerLayer>(liveMarkersFinder);
+      expect(liveMarkersAfter.markers, hasLength(1));
+      expect(liveMarkersAfter.markers.single.point, nextPosition);
+
+      expect(identical(mapBefore, tester.widget<FlutterMap>(mapFinder)), isTrue);
+      expect(identical(tileBefore, tester.widget<TileLayer>(tileFinder)), isTrue);
+      expect(
+        identical(
+          savedMarkersBefore,
+          tester.widget<MarkerLayer>(savedMarkersFinder),
+        ),
+        isTrue,
+      );
+    },
+  );
+}
