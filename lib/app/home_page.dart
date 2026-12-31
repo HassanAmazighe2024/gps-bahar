@@ -155,12 +155,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _tryExportAllDownloads() async {
+  Future<bool> _tryExportAllDownloads() async {
     try {
       await _downloadsBackupService.exportAll();
+      return true;
     } catch (error, stackTrace) {
       debugPrint('Unable to update GPS Bahar Downloads backup: $error');
       debugPrintStack(stackTrace: stackTrace);
+      return false;
     }
   }
 
@@ -258,13 +260,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       }
 
       await Future.wait([_waypointsReady, _tracksReady]);
-      await _tryExportAllDownloads();
+      final exported = await _tryExportAllDownloads();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(AppText.of(
             context,
-            'تم تحديث نسخة GPS Bahar في مجلد التنزيلات',
+            exported
+                ? 'تم تحديث نسخة GPS Bahar في مجلد التنزيلات'
+                : 'تعذر تحديث النسخة الاحتياطية في Downloads',
           )),
         ),
       );
