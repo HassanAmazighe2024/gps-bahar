@@ -51,7 +51,6 @@ class MapPage extends StatefulWidget {
     required this.onTrackColorChanged,
     required this.onTrackTap,
     required this.onWaypointTap,
-    required this.onWaypointMarkTap,
     required this.valueForField,
     required this.coordinateFormat,
     required this.onMapLongPress,
@@ -71,7 +70,6 @@ class MapPage extends StatefulWidget {
   final ValueChanged<int> onTrackColorChanged;
   final ValueChanged<Track> onTrackTap;
   final ValueChanged<Waypoint> onWaypointTap;
-  final ValueChanged<Waypoint> onWaypointMarkTap;
   final String Function(String field) valueForField;
   final CoordinateFormat coordinateFormat;
   final void Function(LatLng position) onMapLongPress;
@@ -310,7 +308,7 @@ class _MapPageState extends State<MapPage> {
           child: GestureDetector(
             onTap: () {
               final waypoint = _waypointAt(destination);
-              if (waypoint != null) widget.onWaypointMarkTap(waypoint);
+              if (waypoint != null) widget.onWaypointTap(waypoint);
             },
             onLongPress: () {
               final waypoint = _waypointAt(destination);
@@ -395,7 +393,8 @@ class _MapPageState extends State<MapPage> {
           width: 60,
           height: 60,
           child: GestureDetector(
-            onTap: () => widget.onWaypointMarkTap(waypoint),
+            key: ValueKey('savedWaypointMarker-${waypoint.id}'),
+            onTap: () => widget.onWaypointTap(waypoint),
             onLongPress: () => widget.onWaypointTap(waypoint),
             child: Tooltip(
               message: waypoint.name,

@@ -13,6 +13,7 @@ Widget _buildMapPage({
   required MapController mapController,
   required ValueListenable<int> liveUpdates,
   required MapPageLiveState Function() liveState,
+  required ValueChanged<Waypoint> onWaypointTap,
 }) {
   return MaterialApp(
     locale: const Locale('en'),
@@ -38,8 +39,7 @@ Widget _buildMapPage({
         onToggleTrack: () {},
         onTrackColorChanged: (_) {},
         onTrackTap: (_) {},
-        onWaypointTap: (_) {},
-        onWaypointMarkTap: (_) {},
+        onWaypointTap: onWaypointTap,
         valueForField: (field) => field == 'الاتجاه' ? '90°' : '—',
         coordinateFormat: CoordinateFormat.degreesDecimalMinutes,
         onMapLongPress: (_) {},
@@ -54,6 +54,49 @@ Widget _buildMapPage({
 }
 
 void main() {
+  testWidgets(
+    'tapping a saved waypoint opens its details callback',
+    (tester) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final mapController = MapController();
+      final liveUpdates = ValueNotifier<int>(0);
+      addTearDown(mapController.dispose);
+      addTearDown(liveUpdates.dispose);
+
+      Waypoint? openedWaypoint;
+      const live = MapPageLiveState(
+        currentPos: null,
+        destinationPos: null,
+        heading: 0,
+        satellitesInUse: 0,
+        gpsAccuracyMeters: null,
+        activeTrack: null,
+        displayedTrack: null,
+        isTracking: false,
+        trackColorValue: 0xFFFF0000,
+      );
+
+      await tester.pumpWidget(
+        _buildMapPage(
+          mapController: mapController,
+          liveUpdates: liveUpdates,
+          liveState: () => live,
+          onWaypointTap: (waypoint) => openedWaypoint = waypoint,
+        ),
+      );
+      await tester.pump();
+
+      await tester.tap(find.byKey(const ValueKey('savedWaypointMarker-saved-1')));
+      await tester.pump();
+
+      expect(openedWaypoint?.id, 'saved-1');
+    },
+  );
+
   testWidgets(
     'live GPS updates refresh only live layers and keep base map and saved markers stable',
     (tester) async {
@@ -84,6 +127,7 @@ void main() {
           mapController: mapController,
           liveUpdates: liveUpdates,
           liveState: () => live,
+          onWaypointTap: (_) {},
         ),
       );
       await tester.pump();

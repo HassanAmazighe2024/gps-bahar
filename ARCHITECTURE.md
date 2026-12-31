@@ -152,11 +152,11 @@ The compass retains four independently configurable fields. The selected saved G
 - When both current position and a selected destination exist, a straight red polyline is drawn between them. It does not calculate a safe route.
 - The active recorded GPS track and one selected saved track can be drawn as colored polylines. Long GPS gaps of two minutes or more are split to avoid drawing a misleading connecting segment.
 - The map's single track control toggles recording; its adjacent color circle opens the supplied eight-color picker. The selected color is persisted and assigned to the current track.
-- Tapping near a displayed track line opens its information dialog. Tapping a waypoint marker opens the saved-point details dialog, including its name, coordinates, date/time and note.
+- Tapping near a displayed track line opens its information dialog. Tapping a saved waypoint marker opens the saved-point details dialog, including its name, coordinates, date/time and note; tapping the symbol in that dialog opens the mark picker.
 
 ### Current point and destination actions
 
-- MARK opens the designed save dialog for the latest GPS position. The dialog shows coordinates and the local capture date/time, and accepts a name and optional note.
+- MARK opens the designed save dialog for the latest GPS position. The dialog shows coordinates and the local capture date/time, accepts a name and optional note, and lets the user tap its symbol to choose a marine mark saved with the waypoint.
 - Long-pressing any map location opens the same dialog and saves the coordinate at the pressed map location.
 - The waypoint JSON stores the note and capture timestamp; older entries without these optional fields continue to load.
 - A normal map tap no longer changes the destination.

@@ -4,6 +4,46 @@ import '../../models/mark_type.dart';
 import '../../utils/app_text.dart';
 import 'mark_icon.dart';
 
+/// Interactive marker control used by the MARK save dialog.
+class MarkPickerButton extends StatelessWidget {
+  const MarkPickerButton({
+    super.key,
+    required this.markType,
+    required this.onSelected,
+  });
+
+  final MarkType? markType;
+  final ValueChanged<MarkType> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      key: const ValueKey('markPickerButton'),
+      onTap: () async {
+        final selected = await showMarkPicker(context);
+        if (selected != null && context.mounted) {
+          onSelected(selected);
+        }
+      },
+      child: Container(
+        width: 62,
+        height: 62,
+        decoration: const BoxDecoration(
+          color: Color(0xFFDDE3E8),
+          shape: BoxShape.circle,
+        ),
+        child: markType == null
+            ? const Icon(
+                Icons.flag,
+                size: 32,
+                color: Color(0xFF2F3A44),
+              )
+            : MarkIcon(markType!, size: 42),
+      ),
+    );
+  }
+}
+
 /// Displays the DartPad marker set and returns the selected type.
 Future<MarkType?> showMarkPicker(BuildContext context) {
   return showModalBottomSheet<MarkType>(

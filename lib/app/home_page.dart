@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 
+import '../models/mark_type.dart';
 import '../models/track.dart';
 import '../models/waypoint.dart';
 import '../pages/compass_page.dart';
@@ -32,12 +33,14 @@ class _WaypointSaveDetails {
     required this.note,
     required this.createdAt,
     required this.setAsDestination,
+    this.markType,
   });
 
   final String name;
   final String note;
   final DateTime createdAt;
   final bool setAsDestination;
+  final MarkType? markType;
 }
 
 class HomePage extends StatefulWidget {
@@ -419,6 +422,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
     final noteController = TextEditingController();
     final capturedAt = DateTime.now();
+    MarkType? selectedMarkType;
 
     String twoDigits(int value) => value.toString().padLeft(2, '0');
     final dateText =
@@ -454,18 +458,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Container(
-                              width: 62,
-                              height: 62,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFFDDE3E8),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.flag,
-                                size: 32,
-                                color: Color(0xFF2F3A44),
-                              ),
+                            MarkPickerButton(
+                              markType: selectedMarkType,
+                              onSelected: (markType) {
+                                setDialogState(() {
+                                  selectedMarkType = markType;
+                                });
+                              },
                             ),
                             const SizedBox(height: 12),
                             TextField(
@@ -643,6 +642,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                             note: noteController.text.trim(),
                                             createdAt: capturedAt,
                                             setAsDestination: true,
+                                            markType: selectedMarkType,
                                           ),
                                         );
                                       },
@@ -687,6 +687,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                             note: noteController.text.trim(),
                                             createdAt: capturedAt,
                                             setAsDestination: false,
+                                            markType: selectedMarkType,
                                           ),
                                         );
                                       },
@@ -1443,6 +1444,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       longitude: position.longitude,
       note: details.note,
       createdAt: details.createdAt,
+      markType: details.markType,
     );
     final updatedWaypoints = List<Waypoint>.of(waypoints)..add(waypoint);
     final updatedDestinationId =
@@ -1765,7 +1767,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       onTrackColorChanged: (value) => unawaited(_setTrackColor(value)),
       onTrackTap: (track) => unawaited(_showTrackDetails(track)),
       onWaypointTap: (waypoint) => unawaited(_showWaypointDetails(waypoint)),
-      onWaypointMarkTap: (waypoint) => unawaited(_chooseWaypointMark(waypoint)),
       coordinateFormat: _settingsController.settings.coordinateFormat,
       valueForField: _mapFieldValue,
       onMapLongPress: (position) => unawaited(_saveWaypoint(position)),
