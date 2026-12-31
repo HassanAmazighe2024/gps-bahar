@@ -35,7 +35,10 @@ class CloudSyncResult {
 /// records only. The active track log and live GPS readings are never uploaded.
 class CloudSyncService {
   CloudSyncService({FirebaseFirestore? firestore})
-      : _firestore = firestore ?? FirebaseFirestore.instance;
+      : _firestoreOverride = firestore;
+
+  // Resolve the default Firestore instance only when a signed-in user starts
+  // a sync. This keeps local-only app startup independent of Firebase setup.
 
   static const String _pointsFileName = 'gps_bahar_points.json';
   static const String _tracksFileName = 'gps_bahar_tracks.json';
@@ -45,7 +48,10 @@ class CloudSyncService {
   static const int _batchLimit = 450;
   static const int _defaultTrackColor = 0xFFFF0000;
 
-  final FirebaseFirestore _firestore;
+  final FirebaseFirestore? _firestoreOverride;
+
+  FirebaseFirestore get _firestore =>
+      _firestoreOverride ?? FirebaseFirestore.instance;
 
   Future<Directory> get _documentsDirectory =>
       getApplicationDocumentsDirectory();
