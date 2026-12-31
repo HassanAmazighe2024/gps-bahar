@@ -28,7 +28,9 @@ class _AccountSheet extends StatelessWidget {
         chooseAnotherAccount: chooseAnother,
       );
     } on FirebaseConfigurationMissingException {
-      _showMessage(context, 'خدمة الحساب غير مهيأة بعد');
+      if (context.mounted) {
+        _showMessage(context, 'خدمة الحساب غير مهيأة بعد');
+      }
     } catch (_) {
       if (context.mounted) {
         _showMessage(context, controller.statusKey ?? 'تعذّر تسجيل الدخول بحساب Google');
@@ -83,7 +85,9 @@ class _AccountSheet extends StatelessWidget {
         }
       }
     } on FirebaseConfigurationMissingException {
-      _showMessage(context, 'خدمة الحساب غير مهيأة بعد');
+      if (context.mounted) {
+        _showMessage(context, 'خدمة الحساب غير مهيأة بعد');
+      }
     } catch (_) {
       if (context.mounted) {
         _showMessage(context, controller.statusKey ?? 'تعذّرت المزامنة؛ ستبقى البيانات محفوظة في الهاتف');
