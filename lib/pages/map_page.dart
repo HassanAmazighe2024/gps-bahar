@@ -140,7 +140,9 @@ class _MapPageState extends State<MapPage>
 
   void _animateMapToHeading(double heading, {bool immediate = false}) {
     if (!heading.isFinite) return;
-    final target = _normalizeDegrees(heading);
+    // FlutterMap rotates map content by the camera angle. Use the
+    // inverse of course-over-ground so the vessel's course is screen-up.
+    final target = _normalizeDegrees(-heading);
     final current = _mapRotationController.isAnimating &&
             _mapRotationAnimation != null
         ? _mapRotationAnimation!.value
