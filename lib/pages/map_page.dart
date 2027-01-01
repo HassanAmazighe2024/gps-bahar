@@ -985,8 +985,8 @@ class _MapPageState extends State<MapPage>
                               // Keep the required OSM credit directly below
                               // the live coordinates in the lower-left corner.
                               Positioned(
-                                bottom: 3,
-                                left: 6,
+                                bottom: 2,
+                                left: 1,
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -994,7 +994,7 @@ class _MapPageState extends State<MapPage>
                                     _liveBuilder(
                                       (context, live) => _coordinateCard(live),
                                     ),
-                                    const SizedBox(height: 2),
+                                    const SizedBox(height: 1),
                                     GestureDetector(
                                       onTap: () => launchUrl(
                                         Uri.parse(
@@ -1016,7 +1016,7 @@ class _MapPageState extends State<MapPage>
                                         child: const Text(
                                           '© OpenStreetMap contributors',
                                           style: TextStyle(
-                                            fontSize: 8,
+                                            fontSize: 4,
                                             color: Color(0xFF2F3A44),
                                             fontWeight: FontWeight.w500,
                                           ),
