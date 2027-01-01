@@ -80,7 +80,7 @@ double? parseCoordinate(
       .toUpperCase();
   if (text.isEmpty) return null;
 
-  String? degreesText;
+  late String degreesText;
   String? hemisphere;
   var minutes = 0.0;
   var seconds = 0.0;
