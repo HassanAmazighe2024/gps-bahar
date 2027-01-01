@@ -879,8 +879,7 @@ class _MapPageState extends State<MapPage> {
                               ),
                               Positioned(
                                 top: 10,
-                                left: 42,
-                                right: 42,
+                                left: 10,
                                 child: Center(
                                   child: GestureDetector(
                                     onTap: () => launchUrl(
