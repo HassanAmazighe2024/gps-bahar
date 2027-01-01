@@ -118,17 +118,9 @@ class _OfflineMapsPageState extends State<OfflineMapsPage> {
   String _newRegionName() {
     final now = DateTime.now();
     String two(int value) => value.toString().padLeft(2, '0');
-    return AppText.of(context, 'منطقة الخريطة') +
-        ' ' +
-        now.year.toString() +
-        '-' +
-        two(now.month) +
-        '-' +
-        two(now.day) +
-        ' ' +
-        two(now.hour) +
-        ':' +
-        two(now.minute);
+    return '${AppText.of(context, 'منطقة الخريطة')} '
+        '${now.year}-${two(now.month)}-${two(now.day)} '
+        '${two(now.hour)}:${two(now.minute)}';
   }
 
   Future<void> _downloadVisibleArea() async {
@@ -281,11 +273,11 @@ class _OfflineMapsPageState extends State<OfflineMapsPage> {
   }
 
   String _size(int bytes) {
-    if (bytes < 1024) return bytes.toString() + ' B';
+    if (bytes < 1024) return '${bytes} B';
     if (bytes < 1024 * 1024) {
-      return (bytes / 1024).toStringAsFixed(1) + ' KB';
+      return '${(bytes / 1024).toStringAsFixed(1)} KB';
     }
-    return (bytes / (1024 * 1024)).toStringAsFixed(1) + ' MB';
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
   }
 
   String _expiryText(int regionId) {
@@ -295,15 +287,13 @@ class _OfflineMapsPageState extends State<OfflineMapsPage> {
       return AppText.of(context, 'صلاحية دون اتصال غير محددة');
     }
     final local = usableUntil.toLocal();
-    final date = local.year.toString() +
-        '-' +
-        local.month.toString().padLeft(2, '0') +
-        '-' +
-        local.day.toString().padLeft(2, '0');
+    final date = '${local.year}-'
+        '${local.month.toString().padLeft(2, '0')}-'
+        '${local.day.toString().padLeft(2, '0')}';
     if (!usableUntil.isAfter(DateTime.now())) {
       return AppText.of(context, 'قد تحتاج المنطقة إلى تحديث قبل استعمالها دون اتصال');
     }
-    return AppText.of(context, 'صالحة دون اتصال حتى') + ' ' + date;
+    return '${AppText.of(context, 'صالحة دون اتصال حتى')} $date';
   }
 
   Widget _regionCard(ml.OfflineRegion region) {
@@ -312,7 +302,7 @@ class _OfflineMapsPageState extends State<OfflineMapsPage> {
     final name = region.metadata['name'];
     final title = name is String && name.isNotEmpty
         ? name
-        : AppText.of(context, 'منطقة محفوظة') + ' #' + region.id.toString();
+        : '${AppText.of(context, 'منطقة محفوظة')} #${region.id}';
     final progress = status?.progress;
 
     return Card(
@@ -342,13 +332,10 @@ class _OfflineMapsPageState extends State<OfflineMapsPage> {
               ],
             ),
             Text(
-              AppText.of(context, 'مستويات التكبير') +
-                  ': ' +
-                  region.definition.minZoom.toStringAsFixed(0) +
-                  '–' +
-                  region.definition.maxZoom.toStringAsFixed(0) +
-                  '   •   ' +
-                  _size(status?.completedResourceSize ?? 0),
+              '${AppText.of(context, 'مستويات التكبير')}: '
+                  '${region.definition.minZoom.toStringAsFixed(0)}–'
+                  '${region.definition.maxZoom.toStringAsFixed(0)}   •   '
+                  '${_size(status?.completedResourceSize ?? 0)}',
               textDirection: TextDirection.ltr,
               style: const TextStyle(fontSize: 12, color: Colors.black54),
             ),
@@ -400,7 +387,7 @@ class _OfflineMapsPageState extends State<OfflineMapsPage> {
                   Text(
                     progress == null
                         ? AppText.of(context, 'جارٍ التنزيل')
-                        : (progress * 100).toStringAsFixed(0) + '%',
+                        : '${(progress * 100).toStringAsFixed(0)}%',
                     textDirection: TextDirection.ltr,
                     style: const TextStyle(fontSize: 12),
                   ),
@@ -478,8 +465,7 @@ class _OfflineMapsPageState extends State<OfflineMapsPage> {
                             child: Text(
                               _progress == null
                                   ? AppText.of(context, 'جارٍ التنزيل')
-                                  : (_progress! * 100).toStringAsFixed(0) +
-                                      '%',
+                                  : '${(_progress! * 100).toStringAsFixed(0)}%',
                               textDirection: TextDirection.ltr,
                               textAlign: TextAlign.end,
                             ),
