@@ -1789,7 +1789,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   void _onVisibleMapBoundsChanged(ml.GeoBox? bounds) {
-    if (bounds != null) _visibleMapBounds = bounds;
+    _visibleMapBounds = bounds;
   }
 
   void _onMapControllerChanged(ml.MapController? controller) {
