@@ -615,7 +615,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                               ),
                             ],
                             const SizedBox(height: 10),
-             width: double.infinity,
+                            Container(
+                              width: double.infinity,
                               padding:
                                   const EdgeInsets.symmetric(vertical: 12),
                               decoration: BoxDecoration(
