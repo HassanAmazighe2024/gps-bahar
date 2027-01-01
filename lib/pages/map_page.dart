@@ -920,6 +920,7 @@ class _MapPageState extends State<MapPage> {
                                     widget.onMapCameraChanged?.call(event.camera);
                                     _scheduleVisibleBoundsUpdate();
                                   },
+                                  onResize: (_) => _scheduleVisibleBoundsUpdate(),
                                   onClick: (event) {
                                     _handleMapTap(
                                       LatLng(event.point.lat, event.point.lon),
