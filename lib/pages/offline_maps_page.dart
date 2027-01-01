@@ -39,9 +39,16 @@ class _OfflineMapsPageState extends State<OfflineMapsPage> {
 
   @override
   void dispose() {
-    _downloadSubscription?.cancel();
-    unawaited(_service.dispose());
+    unawaited(_disposeResources());
     super.dispose();
+  }
+
+  Future<void> _disposeResources() async {
+    try {
+      await _downloadSubscription?.cancel();
+    } finally {
+      await _service.dispose();
+    }
   }
 
   Future<void> _loadRegions() async {
