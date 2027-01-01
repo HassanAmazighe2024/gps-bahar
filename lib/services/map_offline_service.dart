@@ -10,7 +10,6 @@ class MapOfflineService {
 
   static const String seamapStyleUrl =
       'https://tiles.openwaters.io/seamap/style.json';
-  static const int ambientCacheLimitBytes = 256 * 1024 * 1024;
   static const double minimumZoom = 8;
   static const double maximumZoom = 14;
 
@@ -21,11 +20,9 @@ class MapOfflineService {
     if (!ml.OfflineManager.isSupported) {
       throw UnsupportedError('MapLibre offline downloads are not supported.');
     }
-    final manager = await ml.OfflineManager.createInstance();
-    await manager.setMaximumAmbientCacheSize(
-      bytes: ambientCacheLimitBytes,
-    );
-    return manager;
+    // Leave MapLibre's ambient cache at its native default. Offline regions
+    // are stored separately and are not constrained by the ambient cache size.
+    return ml.OfflineManager.createInstance();
   }
 
   Future<List<ml.OfflineRegion>> listRegions() async =>
