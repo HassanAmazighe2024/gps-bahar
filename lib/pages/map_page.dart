@@ -877,6 +877,7 @@ class _MapPageState extends State<MapPage> {
                                   ),
                                 ),
                               ),
+                              Positioned(
                                bottom: 1,
                                left: 1,
                                 child: Center(
