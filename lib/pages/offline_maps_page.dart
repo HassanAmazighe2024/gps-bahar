@@ -314,9 +314,9 @@ class _OfflineMapsPageState extends State<OfflineMapsPage> {
             Text(
               AppText.of(context, 'مستويات التكبير') +
                   ': ' +
-                  region.minZoom.toStringAsFixed(0) +
+                  region.definition.minZoom.toStringAsFixed(0) +
                   '–' +
-                  region.maxZoom.toStringAsFixed(0) +
+                  region.definition.maxZoom.toStringAsFixed(0) +
                   '   •   ' +
                   _size(status?.completedResourceSize ?? 0),
               textDirection: TextDirection.ltr,
