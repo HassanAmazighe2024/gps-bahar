@@ -92,12 +92,18 @@ class MapPerspectiveMarker extends StatelessWidget {
     ..scale(1.0, 1.0 / MapPerspectiveSurface.verticalFillScale, 1.0);
 
   final Widget child;
+  final double rotation;
 
   @override
   Widget build(BuildContext context) {
+    // Apply counter-tilt first, then rotate the marker in screen space.
+    // Keeping both operations in one matrix avoids nested-transform pivot
+    // offsets that can make the vessel appear bent at some headings.
+    final transform = Matrix4.rotationZ(rotation)
+      ..multiply(_counterTransform);
     return Transform(
       alignment: Alignment.center,
-      transform: _counterTransform,
+      transform: transform,
       transformHitTests: true,
       child: child,
     );
