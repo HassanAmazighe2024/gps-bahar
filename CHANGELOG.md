@@ -378,3 +378,9 @@ This file records meaningful repository changes in reverse chronological order. 
 - Added always-visible OpenStreetMap contributor attribution with a link to the copyright/licence page.
 - Kept the existing FlutterMap, TileLayer, HTTPS tile URL, MapController, GPS source, and map overlays. Cache initialization is shared; storage failure falls back to the normal network provider.
 - Added service and widget coverage. CI and real-device testing remain pending.
+
+## 2027-01-01 — Documentation only: MapLibre / Open Waters plan
+
+- Added `MAPLIBRE_MIGRATION_PLAN.md` with the phased, map-layer-only migration strategy, preserved-function checklist, toolchain gate, marine-data review, licensing/attribution requirements, offline strategy, and acceptance tests.
+- Linked the plan from contributor/agent instructions and architecture/history documentation.
+- No application source, dependency, map engine, cache, or runtime behavior changed. `flutter_map` remains the active map engine.

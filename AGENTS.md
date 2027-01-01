@@ -213,3 +213,20 @@ This section records the owner's approved target behavior. It is a requirement, 
 - Preserve the existing visual identity and all approved navigation behavior during performance work. Do not mix optimization with UI redesign.
 - See `PERFORMANCE_ROADMAP.md` for the current audit baseline, ordered backlog, proposed gradual structure, and completion record.
 
+## 14. MapLibre and Open Waters marine map migration
+
+Before changing the map engine, map tiles/styles, marine overlays, or offline map storage, read **[MAPLIBRE_MIGRATION_PLAN.md](MAPLIBRE_MIGRATION_PLAN.md)** in full.
+
+The plan is an approved migration direction, not proof of implementation. Until the owner approves and the acceptance checks pass:
+- Keep the current `flutter_map` screen and dependencies working. Do not replace or remove them as part of an unrelated change.
+- Change only the map-rendering/integration layer. Preserve the existing GPS stream, COG semantics, waypoint/GOTO state, track recording and JSON/JSONL formats, settings, synchronization, UI layout, Arabic/English behavior, and all map interactions.
+- Do not create a second GPS stream inside MapLibre. `HomeController` and `GpsService` remain the single source of live GPS and navigation values.
+- Preserve boat/destination markers, waypoint details, long-press MARK, the rule that an ordinary map tap does not set GOTO, straight-line GOTO overlay, active/saved track lines, track colors, gaps, endpoint markers, and tap callbacks.
+- Verify the chosen MapLibre package against the repository's actual Flutter/Dart/Java/Gradle/Android toolchain and CI. Do not upgrade the toolchain or alter CI as an incidental side effect; propose a separate change when required.
+- Do not assume `flutter_map_cache` can serve MapLibre. Keep current cache behavior until a MapLibre-compatible cache/PMTiles/MBTiles strategy is implemented and tested.
+- Treat Open Waters Seamap/Seascape as auxiliary map data, not official navigation charts. Do not invent bathymetry, depth labels, coverage, datum, buoy locations, or offline availability.
+- Keep all required upstream attribution visible. Review CC BY 4.0, ODbL, OpenStreetMap and individual source terms; do not claim that every source is CC BY 4.0 exclusively.
+- Do not claim that numeric contour labels, high-resolution Morocco coverage, safe routing, or full offline maps work until demonstrated on the actual target area/device and documented.
+- Run the focused tests, `flutter analyze`, `flutter test`, Android Release CI build, and real-device regression checks described in the plan before making MapLibre the default or deleting the old engine.
+
+The detailed phases, source/license cautions, current baseline, and acceptance checklist in `MAPLIBRE_MIGRATION_PLAN.md` are the source of truth for this migration.
