@@ -948,7 +948,7 @@ class _MapPageState extends State<MapPage>
                                       builder: (context, _) => Transform.rotate(
                                         // Counter-rotate the pointer with the
                                         // live camera so it always marks north.
-                                        angle: -_mapRotation * math.pi / 180,
+                                        angle: _mapRotation * math.pi / 180,
                                         child: const CustomPaint(
                                           size: Size(18, 24),
                                           painter: NorthTrianglePainter(),
