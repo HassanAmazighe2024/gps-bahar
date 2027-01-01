@@ -18,11 +18,11 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      # geolocator_android 4.6.2 uses Flutter's plugin-level Gradle
-      # extension, which is not available in Flutter 3.24.x.
+      # Flutter 3.50.4 / Dart 3.14.4 stable. Keep the Android build JDK
+      # at 17, the supported baseline for Flutter 3.50 and AGP 9.5.
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.27.4'
+          flutter-version: '3.50.4'
           channel: 'stable'
           cache: true
 
@@ -714,8 +714,10 @@ jobs:
           }
           KOTLIN
 
-      # screen_brightness_android 2.1.7 uses Kotlin compilerOptions and
-      # Android API 36. Match the Android toolchain required by that plugin.
+      # Pin the generated Android project to the approved Flutter 3.50.4
+      # toolchain: AGP 9.5.3, Gradle 9.9.4 and Kotlin Gradle Plugin 2.4.20.
+      # Keep builtInKotlin/newDsl in compatibility mode until every Android
+      # dependency is verified against those AGP 9 migration switches.
       - name: Configure Android Gradle toolchain for screen brightness
         run: |
           python3 - <<'PY'
@@ -727,13 +729,13 @@ jobs:
 
           settings, agp_count = re.subn(
               r"""(id\s+["']com\.android\.application["']\s+version\s+["'])[^"']+(["']\s+apply false)""",
-              r"\g<1>8.13.2\2",
+              r"\g<1>9.5.3\2",
               settings,
               count=1,
           )
           settings, kotlin_count = re.subn(
               r"""(id\s+["']org\.jetbrains\.kotlin\.android["']\s+version\s+["'])[^"']+(["']\s+apply false)""",
-              r"\g<1>2.2.21\2",
+              r"\g<1>2.4.20\2",
               settings,
               count=1,
           )
@@ -744,16 +746,34 @@ jobs:
               )
           settings_path.write_text(settings)
 
+          # Preserve the compatibility mode used by Flutter's migration guide.
+          # This keeps the existing Kotlin plugin integration while moving to AGP 9.
+          gradle_properties_path = Path("android/gradle.properties")
+          gradle_properties = gradle_properties_path.read_text()
+          for key, value in (
+              ("android.builtInKotlin", "false"),
+              ("android.newDsl", "false"),
+          ):
+              gradle_properties, count = re.subn(
+                  rf"(?m)^{re.escape(key)}=.*$",
+                  f"{key}={value}",
+                  gradle_properties,
+                  count=1,
+              )
+              if count == 0:
+                  gradle_properties += f"\\n{key}={value}"
+          gradle_properties_path.write_text(gradle_properties)
+
           wrapper_path = Path("android/gradle/wrapper/gradle-wrapper.properties")
           wrapper = wrapper_path.read_text()
           wrapper, wrapper_count = re.subn(
               r"(distributionUrl=.*gradle-)[0-9.]+(-all\.zip|-bin\.zip)",
-              r"\g<1>8.14.4\2",
+              r"\g<1>9.9.4\2",
               wrapper,
               count=1,
           )
           if wrapper_count != 1:
-              raise SystemExit("Could not update generated Gradle wrapper to 8.14.4")
+              raise SystemExit("Could not update generated Gradle wrapper to 9.9.4")
           wrapper_path.write_text(wrapper)
 
           app_gradle_path = Path("android/app/build.gradle")
