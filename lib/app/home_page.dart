@@ -1797,6 +1797,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       final lastCamera = _mapController?.camera;
       if (lastCamera != null) _savedMapCamera = lastCamera;
       _mapController = null;
+      _visibleMapBounds = null;
       return;
     }
 
