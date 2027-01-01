@@ -262,7 +262,12 @@ void main() {
       // The track crosses the initial map center. The adapter renders its
       // polyline through MapLibre; FlutterMap must still receive the tap and
       // run GPS Bahar's distance-to-track callback.
-      await tester.tapAt(tester.getCenter(find.byType(FlutterMap)));
+      final mapRenderBox =
+          tester.renderObject<RenderBox>(find.byType(FlutterMap));
+      final mapCenter = mapRenderBox.localToGlobal(
+        mapRenderBox.size.center(Offset.zero),
+      );
+      await tester.tapAt(mapCenter);
       await tester.pump();
 
       expect(openedTrack?.id, track.id);
