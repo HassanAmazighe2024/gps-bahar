@@ -16,6 +16,7 @@ class GeneralPage extends StatelessWidget {
     super.key,
     required this.onOpenCompass,
     required this.onOpenMap,
+    required this.onOpenOfflineMaps,
     required this.onOpenWaypoints,
     required this.onOpenTracks,
     required this.onExportData,
@@ -24,6 +25,7 @@ class GeneralPage extends StatelessWidget {
 
   final VoidCallback onOpenCompass;
   final VoidCallback onOpenMap;
+  final VoidCallback onOpenOfflineMaps;
   final VoidCallback onOpenWaypoints;
   final VoidCallback onOpenTracks;
   final VoidCallback onExportData;
@@ -85,6 +87,12 @@ class GeneralPage extends StatelessWidget {
         'MAP & DEVICE',
         Icons.map,
         onTap: onOpenMap,
+      ),
+      _DashboardItem(
+        AppText.of(context, 'خرائط دون اتصال'),
+        'OFFLINE MAPS',
+        Icons.download_for_offline,
+        onTap: onOpenOfflineMaps,
       ),
       _DashboardItem(
         AppText.of(context, 'معلومات النظام'),
