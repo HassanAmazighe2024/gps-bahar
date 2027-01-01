@@ -335,12 +335,12 @@ class _MapPageState extends State<MapPage> {
           width: 36,
           height: 50,
           child: MapPerspectiveMarker(
-            child: Transform.rotate(
-              angle: live.heading * math.pi / 180,
-              child: const CustomPaint(
-                size: Size(36, 50),
-                painter: ShipPainter(),
-              ),
+            // Combine inverse map-tilt correction and heading rotation into
+            // one centered matrix to prevent nested transforms skewing the hull.
+            rotation: live.heading * math.pi / 180,
+            child: const CustomPaint(
+              size: Size(36, 50),
+              painter: ShipPainter(),
             ),
           ),
         ),
@@ -877,42 +877,35 @@ class _MapPageState extends State<MapPage> {
                                   ),
                                 ),
                               ),
+                              // OSM attribution is legally required, but keep
+                              // it compact and out of the map's visual center.
                               Positioned(
-                                top: 10,
-                                left: 42,
-                                right: 42,
-                                child: Center(
-                                  child: GestureDetector(
-                                    onTap: () => launchUrl(
-                                      Uri.parse(
-                                        'https://www.openstreetmap.org/copyright',
-                                      ),
-                                      mode: LaunchMode.externalApplication,
+                                top: 58,
+                                right: 10,
+                                child: GestureDetector(
+                                  onTap: () => launchUrl(
+                                    Uri.parse(
+                                      'https://www.openstreetmap.org/copyright',
                                     ),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                        vertical: 3,
+                                    mode: LaunchMode.externalApplication,
+                                  ),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.82,
                                       ),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white.withValues(
-                                          alpha: 0.92,
-                                        ),
-                                        borderRadius: BorderRadius.circular(5),
-                                        border: Border.all(
-                                          color: Colors.grey.shade300,
-                                        ),
-                                      ),
-                                      child: const FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Text(
-                                          '© OpenStreetMap contributors',
-                                          style: TextStyle(
-                                            fontSize: 9,
-                                            color: Color(0xFF2F3A44),
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                        ),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: const Text(
+                                      '© OpenStreetMap',
+                                      style: TextStyle(
+                                        fontSize: 8,
+                                        color: Color(0xFF2F3A44),
+                                        fontWeight: FontWeight.w500,
                                       ),
                                     ),
                                   ),
