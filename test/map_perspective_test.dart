@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gps_bahar/widgets/map/map_perspective.dart';
 
 void main() {
-  testWidgets('map surface uses a fixed perspective and transformed hit tests',
+  testWidgets('map surface overscans its clipped viewport and keeps hit tests',
       (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
@@ -24,7 +24,7 @@ void main() {
       ),
     );
 
-    final surface = tester.widget<Transform>(find.byType(Transform));
+    final surface = tester.widget<Transform>(find.byType(Transform).first);
     expect(surface.alignment, Alignment.center);
     expect(surface.transformHitTests, isTrue);
     final expectedPerspectiveDepth =
@@ -38,10 +38,57 @@ void main() {
       surface.transform.entry(1, 2).abs(),
       greaterThan(0.1),
     );
+
     expect(
-      tester.getSize(find.byKey(const ValueKey('geographic-map-surface'))),
+      tester.getSize(find.byType(MapPerspectiveSurface)),
       const Size(180, 240),
     );
+    final expandedMap =
+        tester.getSize(find.byKey(const ValueKey('geographic-map-surface')));
+    expect(expandedMap.width, greaterThan(180));
+    expect(expandedMap.height, greaterThan(240));
+  });
+
+  testWidgets('map overscan adapts to compact, tall, tablet, and landscape viewports',
+      (tester) async {
+    const viewportSizes = <Size>[
+      Size(160, 220),
+      Size(360, 520),
+      Size(800, 600),
+      Size(640, 300),
+    ];
+
+    for (final viewportSize in viewportSizes) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: SizedBox.fromSize(
+              size: viewportSize,
+              child: const MapPerspectiveSurface(
+                child: SizedBox.expand(
+                  key: ValueKey('responsive-geographic-map-surface'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final frameSize = tester.getSize(find.byType(MapPerspectiveSurface));
+      final mapSize = tester.getSize(
+        find.byKey(const ValueKey('responsive-geographic-map-surface')),
+      );
+      final edgeDepth = MapPerspectiveSurface.perspectiveDepth *
+          (viewportSize.height / 2) *
+          math.sin(MapPerspectiveSurface.tiltDegrees * math.pi / 180);
+      final expectedScale = 1 / (1 - edgeDepth);
+
+      expect(frameSize, viewportSize);
+      expect(mapSize.width, closeTo(viewportSize.width * expectedScale, 0.01));
+      expect(mapSize.height, closeTo(viewportSize.height * expectedScale, 0.01));
+      expect(mapSize.width, greaterThan(viewportSize.width));
+      expect(mapSize.height, greaterThan(viewportSize.height));
+    }
   });
 
   testWidgets('marker compensation cancels map tilt but retains perspective',

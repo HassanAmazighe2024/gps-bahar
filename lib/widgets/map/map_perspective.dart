@@ -4,8 +4,9 @@ import 'package:flutter/material.dart';
 
 /// Adds a fixed perspective to the one real, georeferenced map surface.
 ///
-/// The map camera and tile provider remain untouched. Transform hit testing is
-/// enabled so taps and long-presses still resolve to their real map coordinates.
+/// The map is rendered slightly larger than its clipped viewport so the
+/// perspective projection cannot expose the white background at its edges.
+/// The camera, tile provider, and geographic hit testing remain unchanged.
 class MapPerspectiveSurface extends StatelessWidget {
   const MapPerspectiveSurface({
     super.key,
@@ -16,6 +17,13 @@ class MapPerspectiveSurface extends StatelessWidget {
   static const double perspectiveDepth = 0.0012;
   static const double _tiltRadians = tiltDegrees * math.pi / 180;
   static final double verticalFillScale = 1 / math.cos(_tiltRadians);
+
+  static double _overscanScaleForHeight(double height) {
+    final depthAtViewportEdge =
+        perspectiveDepth * (height / 2) * math.sin(_tiltRadians);
+    final denominator = 1 - depthAtViewportEdge;
+    return denominator > 0 ? 1 / denominator : 1;
+  }
 
   static Matrix4 _transformForHeight(double height) {
     final halfHeight = height / 2;
@@ -39,13 +47,33 @@ class MapPerspectiveSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        final width =
+            constraints.maxWidth.isFinite ? constraints.maxWidth : 0.0;
         final height =
             constraints.maxHeight.isFinite ? constraints.maxHeight : 0.0;
-        return Transform(
+
+        if (width <= 0 || height <= 0) return child;
+
+        final overscanScale = _overscanScaleForHeight(height);
+        final expandedWidth = width * overscanScale;
+        final expandedHeight = height * overscanScale;
+
+        return OverflowBox(
           alignment: Alignment.center,
-          transform: _transformForHeight(height),
-          transformHitTests: true,
-          child: child,
+          minWidth: expandedWidth,
+          maxWidth: expandedWidth,
+          minHeight: expandedHeight,
+          maxHeight: expandedHeight,
+          child: SizedBox(
+            width: expandedWidth,
+            height: expandedHeight,
+            child: Transform(
+              alignment: Alignment.center,
+              transform: _transformForHeight(expandedHeight),
+              transformHitTests: true,
+              child: child,
+            ),
+          ),
         );
       },
     );
