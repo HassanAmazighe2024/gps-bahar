@@ -66,7 +66,7 @@ The current `pubspec.yaml` declares:
 | `screen_brightness: ^2.1.12` | App-window brightness modes; does not change the Android system brightness slider. |
 | `cloud_firestore`, `firebase_auth`, `firebase_core`, `google_sign_in`, `connectivity_plus` | Optional account authentication and local-first synchronization. |
 
-The Dart SDK constraint is `>=3.0.0 <4.0.0`. The current GitHub Actions workflow uses Flutter 3.27.4 stable and Java 17. Verify the actual workflow and lockfile state before changing dependencies or tool versions.
+The Dart SDK constraint is `>=3.0.0 <4.0.0`. The toolchain-upgrade workflow targets Flutter 3.50.4 / Dart 3.14.4, Java 17, AGP 9.5.3, Gradle 9.9.4, and KGP 2.4.20. The workflow run must succeed before this target is considered CI-verified.
 
 ## 4. Current runtime structure
 
@@ -198,8 +198,8 @@ Explicitly excluded by the owner: Routes, Meter, Highway, and Track Back.
 
 The current `.github/workflows/build.yml` runs for pushes to `main`, pull requests targeting `main`, and manual dispatch:
 1. Checks out the repository.
-2. Sets up Java 17.
-3. Installs Flutter 3.27.4 stable.
+2. Sets up Java 17 (the AGP 9.5 / Flutter 3.50 supported baseline).
+3. Installs Flutter 3.50.4 stable (Dart 3.14.4).
 4. Temporarily saves `lib/main.dart` and `pubspec.yaml`.
 5. Runs `flutter create --platforms=android --org=com.bahar.gps --project-name=gps_bahar --overwrite .`.
 6. Restores the saved Dart entry file and package manifest.
@@ -360,7 +360,7 @@ This section describes work on the feature branch; it is not a claim that these 
 ### External setup and verification still required
 - A real Firebase project, enabled Google provider, Android app registration, SHA fingerprints, and Firebase configuration are required before end-to-end sign-in can be verified.
 - Since CI generates the Android project with `flutter create`, Google Services/Firebase configuration must be added to that generated build path or another explicitly approved configuration path.
-- Verify dependency compatibility with the actual Flutter 3.27.4 / Dart toolchain before adding packages or changing the build environment.
+- Verify dependency compatibility with Flutter 3.50.4 / Dart 3.14.4, Java 17, AGP 9.5.3, Gradle 9.9.4, and KGP 2.4.20 before adding packages or changing the build environment.
 - Do not report the feature as implemented until CI, tests, Firestore rules, and on-device sign-in, account-add/switch, offline, merge, and sign-out behavior have been verified.
 
 ### Implementation status — 2026-12-31
@@ -480,7 +480,7 @@ The approved direction and implementation checklist are recorded in [`MAPLIBRE_M
 - `HomeController` remains the single owner of live GPS and derived navigation values. `GpsService` uses `geolocator` and is independent of the map renderer.
 - The map layer renders current boat position, GOTO destination and straight-line bearing, saved waypoints, active/saved tracks, track endpoints, and existing map gestures/callbacks.
 - `MapTileCacheService` caches requested visible OpenStreetMap tiles in app-private storage. It does not download areas in advance or provide a complete offline chart.
-- CI currently uses Flutter 3.27.4 stable and Java 17 and regenerates the Android project before applying workflow configuration.
+- The upgraded CI configuration targets Flutter 3.50.4 / Dart 3.14.4 and Java 17, then pins AGP 9.5.3, Gradle 9.9.4, and KGP 2.4.20 after regenerating the Android project. CI verification of this toolchain is required before treating it as the known-good baseline.
 
 ### Intended boundary
 MapLibre should replace only the renderer/provider inside the map screen. A small project-owned map adapter may translate camera commands, style readiness, layer updates, hit testing, map taps, and long presses to the selected MapLibre API. Shared GPS, waypoint, destination, track, and settings models remain owned by the existing application/services.
