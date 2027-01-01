@@ -13,8 +13,26 @@ class MapOfflineService {
   static const double minimumZoom = 8;
   static const double maximumZoom = 14;
 
-  Future<ml.OfflineManager> get _manager =>
-      _managerFuture ??= _createManager();
+  Future<ml.OfflineManager> get _manager async {
+    final existing = _managerFuture;
+    if (existing != null) {
+      try {
+        return await existing;
+      } catch (_) {
+        if (identical(_managerFuture, existing)) _managerFuture = null;
+        rethrow;
+      }
+    }
+
+    final pending = _createManager();
+    _managerFuture = pending;
+    try {
+      return await pending;
+    } catch (_) {
+      if (identical(_managerFuture, pending)) _managerFuture = null;
+      rethrow;
+    }
+  }
 
   Future<ml.OfflineManager> _createManager() async {
     if (!ml.OfflineManager.isSupported) {
