@@ -39,7 +39,6 @@ class Waypoint {
     final createdAtValue = json['createdAt'];
     // Missing and unknown marker types remain untyped for backward compatibility.
     // The map UI may choose a visual fallback without mutating saved waypoint data.
-    final markType = markTypeFromJson(json['markType']);
 
     if (id is! String || id.isEmpty) {
       throw const FormatException('Invalid waypoint id');
@@ -83,7 +82,7 @@ class Waypoint {
       longitude: longitude,
       note: (noteValue as String?) ?? '',
       createdAt: createdAt,
-      markType: markType,
+      markType: markTypeFromJson(json['markType']),
     );
   }
 }
