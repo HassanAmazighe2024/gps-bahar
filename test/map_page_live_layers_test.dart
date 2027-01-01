@@ -303,7 +303,8 @@ void main() {
 
       final mapFinder = find.byType(ml.MapLibreMap);
       final perspectiveFinder = find.byType(MapPerspectiveSurface);
-      final tileFinder = find.byKey(const ValueKey('baseMapTileLayer'));
+      // MapLibreMap is now the root renderer and also owns the camera.
+      final tileFinder = mapFinder;
       final savedMarkersFinder =
           find.byKey(const ValueKey('savedWaypointMarkerLayer'));
       final liveMarkersFinder =
