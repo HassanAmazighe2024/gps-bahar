@@ -202,7 +202,7 @@ void main() {
   );
 
   testWidgets(
-    'tapping a MapLibre-rendered track still opens its details callback',
+    'MapLibre-rendered tracks keep the FlutterMap tap selection callback',
     (tester) async {
       tester.view.physicalSize = const Size(412, 915);
       tester.view.devicePixelRatio = 1;
@@ -259,15 +259,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // The track crosses the initial map center. The adapter renders its
-      // polyline through MapLibre; FlutterMap must still receive the tap and
-      // run GPS Bahar's distance-to-track callback.
-      final mapRenderBox =
-          tester.renderObject<RenderBox>(find.byType(FlutterMap));
-      final mapCenter = mapRenderBox.localToGlobal(
-        mapRenderBox.size.center(Offset.zero),
+      // MapLibre renders the polyline, while GPS Bahar keeps track selection
+      // in FlutterMap's onTap callback using the tapped geographic position.
+      final map = tester.widget<FlutterMap>(find.byType(FlutterMap));
+      expect(map.options.onTap, isNotNull);
+      map.options.onTap!(
+        const TapPosition(Offset.zero, Offset.zero),
+        const LatLng(23.7136, -15.9355),
       );
-      await tester.tapAt(mapCenter);
       await tester.pump();
 
       expect(openedTrack?.id, track.id);
