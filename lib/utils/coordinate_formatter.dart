@@ -100,16 +100,16 @@ double? parseCoordinate(
       : null;
 
   if (dmsMatch != null) {
-    degreesText = dmsMatch.group(1);
+    degreesText = dmsMatch.group(1)!;
     minutes = double.tryParse(dmsMatch.group(2)!) ?? double.nan;
     seconds = double.tryParse(dmsMatch.group(3)!) ?? double.nan;
     hemisphere = dmsMatch.group(4);
   } else if (dmMatch != null) {
-    degreesText = dmMatch.group(1);
+    degreesText = dmMatch.group(1)!;
     minutes = double.tryParse(dmMatch.group(2)!) ?? double.nan;
     hemisphere = dmMatch.group(3);
   } else if (decimalMatch != null) {
-    degreesText = decimalMatch.group(1);
+    degreesText = decimalMatch.group(1)!;
     hemisphere = decimalMatch.group(2);
   } else {
     return null;
