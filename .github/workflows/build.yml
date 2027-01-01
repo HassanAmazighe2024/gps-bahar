@@ -1040,6 +1040,16 @@ jobs:
           PY
 
       - run: flutter pub get
+
+      # Temporary hand-off so the resolved application lockfile can be
+      # committed to source control; remove this snapshot step afterwards.
+      - name: Upload resolved dependency lock snapshot
+        uses: actions/upload-artifact@v7
+        with:
+          name: gps-bahar-pubspec-lock-snapshot
+          path: pubspec.lock
+          if-no-files-found: error
+          retention-days: 3
       # Supply real Firebase app values as GitHub Actions repository variables.
       # Missing values keep account/cloud features disabled while the local app builds.
       - name: Build release APK
