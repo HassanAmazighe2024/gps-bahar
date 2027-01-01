@@ -53,7 +53,7 @@ void main() {
       (tester) async {
     const viewportSizes = <Size>[
       Size(160, 220),
-      Size(360, 720),
+      Size(360, 520),
       Size(800, 600),
       Size(640, 300),
     ];
