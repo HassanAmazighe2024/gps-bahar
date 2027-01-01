@@ -63,9 +63,15 @@ class MapPage extends StatefulWidget {
     required this.onMark,
     required this.onMyLocation,
     this.onUserTap,
+    this.initialCamera,
+    this.onMapCameraChanged,
+    this.onVisibleMapBoundsChanged,
   });
 
   final ValueChanged<ml.MapController?> onMapControllerChanged;
+  final ml.CameraPosition? initialCamera;
+  final ValueChanged<ml.CameraPosition>? onMapCameraChanged;
+  final ValueChanged<ml.GeoBox?>? onVisibleMapBoundsChanged;
   final Listenable liveUpdates;
   final MapPageLiveState Function() liveState;
   final List<Waypoint> waypoints;
@@ -88,6 +94,9 @@ class MapPage extends StatefulWidget {
 }
 
 class _MapPageState extends State<MapPage> {
+  final GlobalKey _mapViewportKey = GlobalKey();
+  final GlobalKey _mapLibreMapKey = GlobalKey();
+  ml.MapController? _mapController;
   Track? _cachedDisplayedTrack;
   List<Polyline> _cachedDisplayedTrackPolylines = const [];
   final TrackPolylineCache _activeTrackPolylineCache = TrackPolylineCache();
@@ -176,6 +185,111 @@ class _MapPageState extends State<MapPage> {
       animation: widget.liveUpdates,
       builder: (context, _) => builder(context, widget.liveState()),
     );
+  }
+
+  void _handleMapControllerChanged(ml.MapController? controller) {
+    _mapController = controller;
+    widget.onMapControllerChanged(controller);
+    if (controller != null) _scheduleVisibleBoundsUpdate();
+  }
+
+  void _scheduleVisibleBoundsUpdate() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _updateVisibleMapBounds();
+    });
+  }
+
+  double _normalizeLongitude(double longitude) {
+    final wrapped = ((longitude + 180) % 360 + 360) % 360;
+    return wrapped - 180;
+  }
+
+  ml.GeoBox? _visibleMapBoundsFromViewport() {
+    final controller = _mapController;
+    final viewportContext = _mapViewportKey.currentContext;
+    final mapContext = _mapLibreMapKey.currentContext;
+    if (controller == null || viewportContext == null || mapContext == null) {
+      return null;
+    }
+
+    final viewport = viewportContext.findRenderObject();
+    final mapBox = mapContext.findRenderObject();
+    if (viewport is! RenderBox ||
+        mapBox is! RenderBox ||
+        !viewport.hasSize ||
+        !mapBox.hasSize) {
+      return null;
+    }
+
+    // MapPerspectiveSurface scales and tilts the MapLibre widget. Convert the
+    // four visible clip corners back into MapLibre's local screen coordinates
+    // before asking its camera for geographic coordinates. This avoids
+    // downloading the oversized off-screen part of the perspective surface.
+    final width = viewport.size.width;
+    final height = viewport.size.height;
+    final globalCorners = <Offset>[
+      viewport.localToGlobal(Offset.zero),
+      viewport.localToGlobal(Offset(width, 0)),
+      viewport.localToGlobal(Offset(width, height)),
+      viewport.localToGlobal(Offset(0, height)),
+    ];
+    final mapCorners = globalCorners
+        .map(mapBox.globalToLocal)
+        .toList(growable: false);
+
+    final coordinates = controller.toLngLats(mapCorners);
+    if (coordinates.length != 4 ||
+        coordinates.any(
+          (point) =>
+              !point.lon.isFinite ||
+              !point.lat.isFinite ||
+              point.lat < -90 ||
+              point.lat > 90,
+        )) {
+      return null;
+    }
+
+    final latitudes = coordinates.map((point) => point.lat).toList();
+    final south = latitudes.reduce((a, b) => a < b ? a : b);
+    final north = latitudes.reduce((a, b) => a > b ? a : b);
+
+    // Use the smallest circular longitude interval. This also handles areas
+    // crossing the antimeridian (east < west), as GeoBox expects.
+    final longitudes = coordinates
+        .map((point) => ((point.lon + 180) % 360 + 360) % 360)
+        .toList()
+      ..sort();
+    var largestGap = -1.0;
+    var largestGapIndex = 0;
+    for (var i = 0; i < longitudes.length; i++) {
+      final next = i + 1 < longitudes.length
+          ? longitudes[i + 1]
+          : longitudes.first + 360;
+      final gap = next - longitudes[i];
+      if (gap > largestGap) {
+        largestGap = gap;
+        largestGapIndex = i;
+      }
+    }
+    final west = _normalizeLongitude(
+      longitudes[(largestGapIndex + 1) % longitudes.length] - 180,
+    );
+    final east = _normalizeLongitude(longitudes[largestGapIndex] - 180);
+
+    if (!west.isFinite || !east.isFinite || !south.isFinite || !north.isFinite) {
+      return null;
+    }
+    return ml.GeoBox(west: west, south: south, east: east, north: north);
+  }
+
+  void _updateVisibleMapBounds() {
+    try {
+      widget.onVisibleMapBoundsChanged?.call(_visibleMapBoundsFromViewport());
+    } catch (error) {
+      debugPrint('GPS Bahar: could not read visible map bounds: $error');
+      widget.onVisibleMapBoundsChanged?.call(null);
+    }
   }
 
   @override
@@ -774,35 +888,44 @@ class _MapPageState extends State<MapPage> {
                           border: Border.all(color: Colors.grey.shade300),
                         ),
                         child: ClipRRect(
+                          key: _mapViewportKey,
                           borderRadius: BorderRadius.circular(8),
                           child: Stack(
                             children: [
                               MapPerspectiveSurface(
                                 child: ml.MapLibreMap(
-                                  key: const ValueKey('baseMapTileLayer'),
+                                  key: _mapLibreMapKey,
                                   options: ml.MapOptions(
                                     style: ml.MapStyle.url(
                                       'https://tiles.openwaters.io/seamap/style.json',
                                     ),
-                                    initCamera: ml.CameraUpdate.position(
-                                      center: ml.Geographic(
-                                        lon: widget.liveState().currentPos?.longitude ??
-                                            -15.9355,
-                                        lat: widget.liveState().currentPos?.latitude ??
-                                            23.7136,
-                                      ),
-                                      zoom: 13,
-                                    ),
+                                    initCamera: widget.initialCamera?.toCameraUpdate() ??
+                                        ml.CameraUpdate.position(
+                                          center: ml.Geographic(
+                                            lon: widget.liveState().currentPos?.longitude ??
+                                                -15.9355,
+                                            lat: widget.liveState().currentPos?.latitude ??
+                                                23.7136,
+                                          ),
+                                          zoom: 13,
+                                        ),
                                     maxPitch: const ml.PitchLimit.fixed(0),
                                     movements: const ml.MapMovements(
                                       rotate: false,
                                       pitch: false,
                                     ),
                                   ),
-                                  onMapCreated: widget.onMapControllerChanged,
-                                  onClick: (event) => _handleMapTap(
-                                    LatLng(event.point.lat, event.point.lon),
-                                  ),
+                                  onMapCreated: _handleMapControllerChanged,
+                                  onCameraMoveEnd: (event) {
+                                    widget.onMapCameraChanged?.call(event.camera);
+                                    _scheduleVisibleBoundsUpdate();
+                                  },
+                                  onClick: (event) {
+                                    _handleMapTap(
+                                      LatLng(event.point.lat, event.point.lon),
+                                    );
+                                    _scheduleVisibleBoundsUpdate();
+                                  },
                                   onLongClick: (event) => widget.onMapLongPress(
                                     LatLng(event.point.lat, event.point.lon),
                                   ),
