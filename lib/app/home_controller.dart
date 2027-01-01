@@ -223,7 +223,9 @@ class HomeController extends ChangeNotifier {
           // GPS heading is Course Over Ground (COG), not vessel bow heading.
           // Keep the last valid moving course during stops or short dropouts.
           if (position.speed.isFinite &&
-              position.speed >= 0.5 &&
+              // A 0.3 m/s threshold supports slow vessel movement
+              // (~0.58 kn) while avoiding heading updates when nearly stopped.
+              position.speed >= 0.3 &&
               position.heading.isFinite &&
               position.heading >= 0 &&
               position.heading < 360) {
