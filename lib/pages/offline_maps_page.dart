@@ -193,7 +193,8 @@ class _OfflineMapsPageState extends State<OfflineMapsPage> {
     setState(() {
       _downloading = true;
       _activeRegionId = regionId;
-      _progress = _statuses[regionId]?.progress;
+      final status = _statuses[regionId];
+      _progress = status?.complete == true ? null : status?.progress;
       _error = null;
     });
     try {
@@ -373,9 +374,14 @@ class _OfflineMapsPageState extends State<OfflineMapsPage> {
               children: [
                 Expanded(
                   child: Text(
-                    complete
-                        ? AppText.of(context, 'مكتملة')
-                        : AppText.of(context, 'غير مكتملة'),
+                    _downloading && _activeRegionId == region.id
+                        ? AppText.of(
+                            context,
+                            complete ? 'جارٍ تحديث البيانات' : 'جارٍ الاستكمال',
+                          )
+                        : complete
+                            ? AppText.of(context, 'مكتملة')
+                            : AppText.of(context, 'غير مكتملة'),
                     style: const TextStyle(fontSize: 12),
                   ),
                 ),
