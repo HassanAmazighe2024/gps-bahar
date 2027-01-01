@@ -470,3 +470,26 @@ This section describes work on the feature branch; it is not a claim that these 
 - Only tiles requested by the visible interactive map are cached. There is no prefetch, background map scan, city/region download, MBTiles export, or dedicated offline-download feature. Areas/zooms never viewed still require a network connection.
 - Added visible `© OpenStreetMap contributors` attribution beside the map with a link to the OSM copyright/licence page. If app-private cache initialization fails, the map safely falls back to the normal network tile provider.
 - Widget coverage checks that all map screens share one provider initialization and that the attribution stays visible. CI and real-device offline/restart verification are required; no field verification is claimed.
+
+## MapLibre migration target — proposal, not implemented (2027-01-01)
+
+The approved direction and implementation checklist are recorded in [`MAPLIBRE_MIGRATION_PLAN.md`](MAPLIBRE_MIGRATION_PLAN.md). This section describes the intended boundary only; it does not mean MapLibre is already integrated.
+
+### Verified current map implementation
+- `MapPage` still uses `flutter_map` and `latlong2`; `HomePage` owns and passes its `MapController`.
+- `HomeController` remains the single owner of live GPS and derived navigation values. `GpsService` uses `geolocator` and is independent of the map renderer.
+- The map layer renders current boat position, GOTO destination and straight-line bearing, saved waypoints, active/saved tracks, track endpoints, and existing map gestures/callbacks.
+- `MapTileCacheService` caches requested visible OpenStreetMap tiles in app-private storage. It does not download areas in advance or provide a complete offline chart.
+- CI currently uses Flutter 3.27.4 stable and Java 17 and regenerates the Android project before applying workflow configuration.
+
+### Intended boundary
+MapLibre should replace only the renderer/provider inside the map screen. A small project-owned map adapter may translate camera commands, style readiness, layer updates, hit testing, map taps, and long presses to the selected MapLibre API. Shared GPS, waypoint, destination, track, and settings models remain owned by the existing application/services.
+
+The migration must retain all behavior listed in `MAPLIBRE_MIGRATION_PLAN.md`. The current FlutterMap tile-cache provider is engine-specific and must not be assumed compatible with MapLibre. Keep the existing engine until a new engine, cache/offline strategy, overlays, attribution, and interactions pass the documented checks.
+
+### Open Waters data boundary
+Open Waters Seamap/Seascape is a proposed external style/data source, not a bundled or verified chart database in the current app. The map must preserve source attribution and per-source license requirements. Bathymetry coverage, depth contour labels, local resolution, datum, buoy completeness, and offline availability have not yet been verified for Morocco or for device use.
+
+Open Waters labels its marine datasets as not for navigational use. This app must not describe their depth values as official charted depths or the GOTO straight line as a safe route. The target is an informative supplementary marine map, not replacement of official nautical charts.
+
+**Current implementation status:** FlutterMap remains the active engine. No MapLibre dependency, Seamap style, or offline marine-chart feature is declared implemented by this proposal.
