@@ -37,7 +37,7 @@ The repository is deliberately small at this stage:
 | `lib/models/track.dart`, `lib/services/track_service.dart` | Timestamped GPS track points, active draft and saved-track JSON persistence, color choice, and deletion. |
 | `lib/pages/tracks_page.dart` | Saved track log opened from General > Data Management, with show-on-map and delete actions. |
 | `lib/models/app_settings.dart`, `lib/services/app_settings_service.dart` | Persisted display preferences, compass style, four compass fields, and app-window brightness control; separate from waypoint data. |
-| `lib/utils/distance_formatter.dart`, `lib/utils/coordinate_formatter.dart` | Presentation-only conversion of metre distances and formatting of coordinate values. |
+| `lib/utils/distance_formatter.dart`, `lib/utils/coordinate_formatter.dart` | Conversion of metre distances; formatting and parsing coordinates in the three user-selectable settings formats. |
 | `lib/pages/settings_page.dart`, `data_page.dart`, `calendar_page.dart`, `system_info_page.dart` | Separate top-level dashboard sections. |
 | `lib/pages/menu_list_page.dart`, `menu_detail_page.dart` | Shared presentation for the secondary section lists and their current placeholder detail pages. |
 | `pubspec.yaml` | Flutter/Dart constraints and package dependencies. |

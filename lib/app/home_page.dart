@@ -439,11 +439,22 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       text: defaultWaypointName(nextNameIndex),
     );
     final noteController = TextEditingController();
+    final coordinateFormat = _settingsController.settings.coordinateFormat;
+    final initialLatitudeText = formatCoordinate(
+      position.latitude,
+      latitude: true,
+      format: coordinateFormat,
+    );
+    final initialLongitudeText = formatCoordinate(
+      position.longitude,
+      latitude: false,
+      format: coordinateFormat,
+    );
     final latitudeController = TextEditingController(
-      text: position.latitude.toStringAsFixed(6),
+      text: initialLatitudeText,
     );
     final longitudeController = TextEditingController(
-      text: position.longitude.toStringAsFixed(6),
+      text: initialLongitudeText,
     );
     final capturedAt = DateTime.now();
     MarkType? selectedMarkType = _settingsController.settings.lastMarkType;
@@ -463,12 +474,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         String? coordinateValidationError;
 
         LatLng? readEditedPosition(StateSetter setDialogState) {
-          final latitude = double.tryParse(
-            latitudeController.text.trim().replaceAll(',', '.'),
-          );
-          final longitude = double.tryParse(
-            longitudeController.text.trim().replaceAll(',', '.'),
-          );
+          final latitudeText = latitudeController.text.trim();
+          final longitudeText = longitudeController.text.trim();
+          final latitude = latitudeText == initialLatitudeText
+              ? position.latitude
+              : parseCoordinate(latitudeText, latitude: true);
+          final longitude = longitudeText == initialLongitudeText
+              ? position.longitude
+              : parseCoordinate(longitudeText, latitude: false);
           if (latitude == null ||
               longitude == null ||
               !latitude.isFinite ||
@@ -575,15 +588,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                 children: [
                                   TextField(
                                     controller: latitudeController,
-                                    keyboardType: const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                      signed: true,
-                                    ),
+                                    keyboardType: TextInputType.text,
                                     textAlign: TextAlign.center,
                                     textDirection: TextDirection.ltr,
                                     decoration: InputDecoration(
                                       labelText: AppText.of(context, 'خط العرض'),
-                                      hintText: '24.123456',
+                                      hintText: formatCoordinate(
+                                        24.123456,
+                                        latitude: true,
+                                        format: coordinateFormat,
+                                      ),
                                       isDense: true,
                                       border: InputBorder.none,
                                       contentPadding: const EdgeInsets.symmetric(
@@ -599,15 +613,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                   const Divider(height: 1),
                                   TextField(
                                     controller: longitudeController,
-                                    keyboardType: const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                      signed: true,
-                                    ),
+                                    keyboardType: TextInputType.text,
                                     textAlign: TextAlign.center,
                                     textDirection: TextDirection.ltr,
                                     decoration: InputDecoration(
                                       labelText: AppText.of(context, 'خط الطول'),
-                                      hintText: '-15.123456',
+                                      hintText: formatCoordinate(
+                                        -15.123456,
+                                        latitude: false,
+                                        format: coordinateFormat,
+                                      ),
                                       isDense: true,
                                       border: InputBorder.none,
                                       contentPadding: const EdgeInsets.symmetric(
