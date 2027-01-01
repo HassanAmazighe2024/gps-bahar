@@ -81,7 +81,7 @@ class Waypoint {
       longitude: longitude,
       note: (noteValue as String?) ?? '',
       createdAt: createdAt,
-      markType: markType,
+      markType: markType ?? MarkType.flagRed,
     );
   }
 }
