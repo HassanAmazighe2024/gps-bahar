@@ -170,6 +170,7 @@ class _OfflineMapsPageState extends State<OfflineMapsPage> {
         bounds: bounds,
         name: _newRegionName(),
       );
+      if (!mounted) return;
       _watch(stream);
     } catch (error) {
       if (!mounted) return;
@@ -190,7 +191,9 @@ class _OfflineMapsPageState extends State<OfflineMapsPage> {
       _error = null;
     });
     try {
-      _watch(await _service.resumeRegion(regionId));
+      final stream = await _service.resumeRegion(regionId);
+      if (!mounted) return;
+      _watch(stream);
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -283,8 +286,11 @@ class _OfflineMapsPageState extends State<OfflineMapsPage> {
   String _expiryText(int regionId) {
     final expiry = _expiries[regionId];
     final usableUntil = expiry?.usableOfflineUntil;
+    if (expiry == null) {
+      return AppText.of(context, 'تعذّر التحقق من صلاحية العمل دون اتصال');
+    }
     if (usableUntil == null) {
-      return AppText.of(context, 'صلاحية دون اتصال غير محددة');
+      return AppText.of(context, 'لا يوجد تاريخ انتهاء صلاحية لموارد المنطقة');
     }
     final local = usableUntil.toLocal();
     final date = '${local.year}-'
@@ -303,7 +309,8 @@ class _OfflineMapsPageState extends State<OfflineMapsPage> {
     final title = name is String && name.isNotEmpty
         ? name
         : '${AppText.of(context, 'منطقة محفوظة')} #${region.id}';
-    final progress = status?.progress;
+    final isActiveDownload = _downloading && _activeRegionId == region.id;
+    final progress = isActiveDownload ? _progress : status?.progress;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
@@ -386,7 +393,10 @@ class _OfflineMapsPageState extends State<OfflineMapsPage> {
                 if (_downloading && _activeRegionId == region.id)
                   Text(
                     progress == null
-                        ? AppText.of(context, 'جارٍ التنزيل')
+                        ? AppText.of(
+                            context,
+                            complete ? 'جارٍ تحديث البيانات' : 'جارٍ التنزيل',
+                          )
                         : '${(progress * 100).toStringAsFixed(0)}%',
                     textDirection: TextDirection.ltr,
                     style: const TextStyle(fontSize: 12),
