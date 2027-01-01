@@ -933,10 +933,7 @@ class _MapPageState extends State<MapPage> {
                                     LatLng(event.point.lat, event.point.lon),
                                   ),
                                   onError: (event) => debugPrint(
-                                    'GPS Bahar MapLibre: ' +
-                                        event.kind.toString() +
-                                        ': ' +
-                                        event.message,
+                                    'GPS Bahar MapLibre: ${event.kind}: ${event.message}',
                                   ),
                                   children: [
                                     FlutterMapAdapter(
