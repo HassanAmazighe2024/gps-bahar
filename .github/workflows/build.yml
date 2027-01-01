@@ -761,7 +761,7 @@ jobs:
                   count=1,
               )
               if count == 0:
-                  gradle_properties += f"\\n{key}={value}"
+                  gradle_properties += f"\n{key}={value}"
           gradle_properties_path.write_text(gradle_properties)
 
           wrapper_path = Path("android/gradle/wrapper/gradle-wrapper.properties")
