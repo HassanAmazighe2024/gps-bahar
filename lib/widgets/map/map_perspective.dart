@@ -85,6 +85,7 @@ class MapPerspectiveMarker extends StatelessWidget {
   const MapPerspectiveMarker({
     super.key,
     required this.child,
+    this.rotation = 0,
   });
 
   static final Matrix4 _counterTransform = Matrix4.identity()
