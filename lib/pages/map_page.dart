@@ -949,8 +949,8 @@ class _MapPageState extends State<MapPage>
                                         // Rotate the pointer by the camera's
                                         // angle so it continues to mark north.
                                         angle: _mapRotation * math.pi / 180,
-                                        child: const CustomPaint(
-                                          size: Size(18, 24),
+                                        child: CustomPaint(
+                                          size: const Size(18, 24),
                                           painter: NorthTrianglePainter(),
                                         ),
                                       ),
