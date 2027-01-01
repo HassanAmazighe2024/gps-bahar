@@ -59,10 +59,11 @@ The current `pubspec.yaml` declares:
 |---|---|
 | Flutter SDK | Application UI and runtime. |
 | `geolocator: ^11.0.0` | Location service checks, permission requests, and GPS position stream. |
-| `flutter_map: ^6.0.0` | Online tiled map, markers, and straight-line overlay. |
+| `flutter_map: ^8.4.0` | Temporary camera/gesture root and adapted marker/polyline overlays during the MapLibre transition. |
+| `flutter_map_maplibre: ^0.2.0`, `maplibre: ^0.5.0` | MapLibre Seamap renderer and FlutterMap camera/overlay compatibility bridge. |
 | `latlong2: ^0.9.0` | Latitude/longitude coordinate objects. |
 | `path_provider: ^2.1.5` | Resolves the app documents directory used by local waypoint and settings JSON files. |
-| `flutter_localizations` (Flutter SDK) | Arabic Material, Widgets, and Cupertino locale delegates. |
+| `material_ui: ^1.0.0` | Standalone Material/Widgets/Cupertino UI and localization delegates for the upgraded Flutter SDK. |
 | `screen_brightness: ^2.1.12` | App-window brightness modes; does not change the Android system brightness slider. |
 | `cloud_firestore`, `firebase_auth`, `firebase_core`, `google_sign_in`, `connectivity_plus` | Optional account authentication and local-first synchronization. |
 
@@ -145,8 +146,9 @@ The compass retains four independently configurable fields. The selected saved G
 
 ### Current map screen
 
-- `FlutterMap` displays OpenStreetMap tiles from `tile.openstreetmap.org`.
-- The tile layer requires network access to load uncached tiles; the current code does not implement an offline chart or tile-download system.
+- In the MapLibre migration branch, `FlutterMap` remains the root camera/gesture layer and its existing `MapController` remains owned by `HomePage`. A `MapLibreLayer` now renders the Open Waters Seamap style (`https://tiles.openwaters.io/seamap/style.json`) as the basemap.
+- The existing FlutterMap polyline and marker layers are nested in `FlutterMapAdapter` children of the MapLibre layer, so the current GPS/GOTO/waypoint/track overlays continue to use their existing data and callbacks while following the MapLibre frame.
+- The Seamap style requires network access for tiles not already held by MapLibre. The prior OSM `MapTileCacheService` is no longer attached to the live map; MapLibre offline-region support has not yet been configured.
 - The map shows the current position marker when a GPS reading is available.
 - Saved `waypoints` are rendered as markers; their names appear as marker tooltips.
 - When both current position and a selected destination exist, a straight red polyline is drawn between them. It does not calculate a safe route.
@@ -462,7 +464,11 @@ This section describes work on the feature branch; it is not a claim that these 
 - GPS source/configuration, COG acceptance, track sample filtering/order/timestamps, and JSONL `flush: true` behavior are unchanged. Widget identity coverage is added; CI and physical-device profiling are required before claiming a measured performance improvement.
 
 
-## 2026-12-31 — Persistent cache for user-viewed OSM tiles
+## 2026-12-31 — Persistent cache for user-viewed OSM tiles (legacy renderer)
+
+> This cache remains in the repository for rollback/reference. The MapLibre migration branch no longer connects it to the active map; it stores OSM raster requests only and does not cache the Open Waters Seamap style.
+
+
 
 - Added `MapTileCacheService`, a process-wide singleton that initializes one `CachedTileProvider` and one `FileCacheStore` under the app-private Application Support directory (`map_tiles`). The cache survives ordinary app restarts and does not require storage permissions.
 - The cache is attached to the existing `TileLayer`; its OSM HTTPS URL, stable app package identifier, map controller, GPS source, and single-map/single-tile-layer design remain unchanged.
@@ -471,19 +477,19 @@ This section describes work on the feature branch; it is not a claim that these 
 - Added visible `© OpenStreetMap contributors` attribution beside the map with a link to the OSM copyright/licence page. If app-private cache initialization fails, the map safely falls back to the normal network tile provider.
 - Widget coverage checks that all map screens share one provider initialization and that the attribution stays visible. CI and real-device offline/restart verification are required; no field verification is claimed.
 
-## MapLibre migration target — proposal, not implemented (2027-01-01)
+## MapLibre migration — initial hybrid integration (2027-01-01)
 
-The approved direction and implementation checklist are recorded in [`MAPLIBRE_MIGRATION_PLAN.md`](MAPLIBRE_MIGRATION_PLAN.md). This section describes the intended boundary only; it does not mean MapLibre is already integrated.
+The detailed stages and acceptance checks are recorded in [`MAPLIBRE_MIGRATION_PLAN.md`](MAPLIBRE_MIGRATION_PLAN.md). The first renderer bridge is implemented on the experimental branch `feature/maplibre-seamap-bridge`; it has not been merged or field-tested.
 
 ### Verified current map implementation
-- `MapPage` still uses `flutter_map` and `latlong2`; `HomePage` owns and passes its `MapController`.
+- `MapPage` uses `FlutterMap` as the root widget and `MapLibreLayer` for the Seamap basemap; `HomePage` still owns and passes the same `MapController`.
 - `HomeController` remains the single owner of live GPS and derived navigation values. `GpsService` uses `geolocator` and is independent of the map renderer.
 - The map layer renders current boat position, GOTO destination and straight-line bearing, saved waypoints, active/saved tracks, track endpoints, and existing map gestures/callbacks.
 - `MapTileCacheService` caches requested visible OpenStreetMap tiles in app-private storage. It does not download areas in advance or provide a complete offline chart.
-- The upgraded CI configuration targets Flutter 3.50.4 / Dart 3.14.4 and Java 17, then pins AGP 9.5.3, Gradle 9.9.4, and KGP 2.4.20 after regenerating the Android project. CI verification of this toolchain is required before treating it as the known-good baseline.
+- The MapLibre branch targets Flutter 3.50.4 / Dart 3.14.4 and Java 17, then pins AGP 9.5.3, Gradle 9.9.4, and KGP 2.4.20 after regenerating the Android project. Its workflow raises minSdk to 24 for MapLibre 0.5, so Android 6.0 devices are not supported by this branch. CI and real-device checks are required before merge.
 
 ### Intended boundary
-MapLibre should replace only the renderer/provider inside the map screen. A small project-owned map adapter may translate camera commands, style readiness, layer updates, hit testing, map taps, and long presses to the selected MapLibre API. Shared GPS, waypoint, destination, track, and settings models remain owned by the existing application/services.
+The first bridge replaces only the basemap renderer. The `flutter_map_maplibre` package keeps FlutterMap as root and synchronizes its camera to MapLibre; existing overlays are adapted through `FlutterMapAdapter`. The next migration step is to replace FlutterMap's camera/gesture root with MapLibre's own controller and native GeoJSON/style layers, after tests pass. Shared GPS, waypoint, destination, track, and settings models remain owned by the existing application/services.
 
 The migration must retain all behavior listed in `MAPLIBRE_MIGRATION_PLAN.md`. The current FlutterMap tile-cache provider is engine-specific and must not be assumed compatible with MapLibre. Keep the existing engine until a new engine, cache/offline strategy, overlays, attribution, and interactions pass the documented checks.
 
@@ -492,4 +498,4 @@ Open Waters Seamap/Seascape is a proposed external style/data source, not a bund
 
 Open Waters labels its marine datasets as not for navigational use. This app must not describe their depth values as official charted depths or the GOTO straight line as a safe route. The target is an informative supplementary marine map, not replacement of official nautical charts.
 
-**Current implementation status:** FlutterMap remains the active engine. No MapLibre dependency, Seamap style, or offline marine-chart feature is declared implemented by this proposal.
+**Current branch status:** MapLibre renders the Open Waters Seamap basemap through the hybrid bridge, while FlutterMap remains the camera/gesture root. The branch is a draft and has not been merged or field-tested. No offline marine-chart feature is implemented; Seamap coverage and depth information are supplementary and must not be treated as certified navigation data.

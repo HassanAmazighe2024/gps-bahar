@@ -1,3 +1,14 @@
+## 2027-01-01 — بدء الانتقال التجريبي إلى MapLibre / Open Waters Seamap
+
+- أنشئ الفرع `feature/maplibre-seamap-bridge` من `main` بعد نجاح ترقية Flutter/Android.
+- اختير مسار هجين باستخدام `flutter_map_maplibre 0.2.0`: يبقى `FlutterMap` جذر الشاشة ومالك الكاميرا والإيماءات، بينما تُرسم خلفية Seamap بواسطة `MapLibreLayer`.
+- رُقيت `flutter_map` إلى 8.4.0 وأضيفت `maplibre 0.5.0`؛ الحزمة الحديثة تتطلب Android 7 / API 24 وOpenGL ES 3.0، لذلك رُفع minSdk في workflow لهذا الفرع فقط. هذا القرار غير مدمج ويحتاج قبول صاحب المشروع لأنه يسقط دعم Android 6.
+- حُولت طبقات القارب وGOTO وWaypoints والمسارات إلى `FlutterMapAdapter` children مع إبقاء حسابات GPS وCOG وGOTO وTrackService وتخزين JSON/callbacks كما هي.
+- استُبدل OSM attribution الثابت بـ `SourceAttribution` المرتبط بمصادر style. أُبقي `MapTileCacheService` واعتمادياته في المستودع للتراجع فقط؛ لم تعد متصلة بالخريطة الحية.
+- لا تزال MapLibre هي خلفية العرض فقط في هذه المرحلة؛ FlutterMap ما زال يملك الكاميرا والإيماءات، ولم تُنقل overlays إلى GeoJSON/Style Layers أصلية.
+- نجح بناء Release APK الأول بحجم 106.9 MB ونجح `flutter pub get`؛ فشل `flutter analyze` بسبب import غير مستخدم في `map_page.dart)، ثم أزيل هذا import. إعادة التحقق من CI مطلوبة، والاختبارات لم تبدأ في التشغيل الفاشل.
+- يجب اختبار التحريك والتكبير والنقر على العلامات والمسارات وGOTO وMARK على هاتف Android 7+ فعلياً قبل الدمج. لا يوجد ادعاء بعمل Offline أو دقة/تغطية بحرية مؤكدة.
+
 # سجل التطوير والتاريخ التقني — GPS Bahar
 ## 2026-12-31 — إصلاح اختبار معامل منظور الخريطة
 

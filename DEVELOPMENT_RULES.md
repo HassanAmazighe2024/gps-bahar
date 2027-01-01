@@ -99,8 +99,9 @@ These are requirements for future implementation. They must not be described as 
 
 ## 6. Maps and marine safety
 
-- The current map layer uses online OpenStreetMap tiles. Do not call it offline.
-- Do not describe a normal OSM tile layer as an official marine chart.
+- The default `main` baseline used online OpenStreetMap tiles. The experimental MapLibre branch renders Open Waters Seamap through a hybrid `MapLibreLayer`; it is still online and is not a certified chart.
+- MapLibre 0.5 requires Android 7.0 / API 24 and OpenGL ES 3.0. Do not merge the API 23 to 24 minimum-SDK change without the owner's acceptance of dropping Android 6.0 support.
+- Do not describe OSM, Seamap, or any unverified style as an official marine chart.
 - Do not invent bathymetry, depths, buoys, harbours, restricted zones, or hazard layers.
 - A straight polyline is not a navigable route and does not avoid hazards.
 - Before adding any nautical data, record its source, licence/usage restrictions, geographic coverage, update date, and known gaps.
@@ -116,7 +117,7 @@ Before changing a dependency:
 5. Run analysis, relevant tests, and the Android release build.
 6. Inspect lockfile and dependency changes; avoid unrelated upgrades.
 
-The toolchain-upgrade branch configures Flutter 3.50.4 / Dart 3.14.4, Java 17, AGP 9.5.3, Gradle 9.9.4, and KGP 2.4.20. The current CI regenerates the Android project with `flutter create --overwrite` and restores only `lib/main.dart` and `pubspec.yaml`. Any Android-specific change must be made persistent in the workflow and validated by CI. Do not describe the new versions as verified until the workflow run succeeds.
+The toolchain-upgrade branch configures Flutter 3.50.4 / Dart 3.14.4, Java 17, AGP 9.5.3, Gradle 9.9.4, and KGP 2.4.20. The MapLibre migration branch adds `maplibre ^0.5.0` and `flutter_map_maplibre ^0.2.0`, upgrades `flutter_map` to ^8.4.0, and raises minSdk to 24 (Android 7.0) because that MapLibre release requires it. The current CI regenerates the Android project with `flutter create --overwrite` and restores only `lib/main.dart` and `pubspec.yaml`; any Android-specific change must be made persistent in the workflow and validated by CI. Do not merge the minSdk change without accepting the loss of Android 6.0 support, and do not claim the migration is complete until CI and real-device checks pass.
 
 ## 8. Verification checklist
 

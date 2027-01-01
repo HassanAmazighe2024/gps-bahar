@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_map_maplibre/flutter_map_maplibre.dart';
+import 'package:maplibre/maplibre.dart' as ml;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -138,8 +140,8 @@ void main() {
 
       expect(mapFinder, findsOneWidget);
       expect(perspectiveFinder, findsOneWidget);
-      expect(find.byType(TileLayer), findsOneWidget);
-      expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
+      expect(find.byType(MapLibreLayer), findsOneWidget);
+      expect(find.byType(ml.SourceAttribution), findsOneWidget);
       expect(tileFinder, findsOneWidget);
       expect(savedMarkersFinder, findsOneWidget);
       expect(liveMarkersFinder, findsOneWidget);
@@ -147,7 +149,7 @@ void main() {
       final mapBefore = tester.widget<FlutterMap>(mapFinder);
       final perspectiveBefore =
           tester.widget<MapPerspectiveSurface>(perspectiveFinder);
-      final tileBefore = tester.widget<TileLayer>(tileFinder);
+      final mapLibreLayerBefore = tester.widget<MapLibreLayer>(tileFinder);
       final savedMarkersBefore =
           tester.widget<MarkerLayer>(savedMarkersFinder);
       expect(savedMarkersBefore.markers, hasLength(1));
@@ -180,9 +182,12 @@ void main() {
         ),
         isTrue,
       );
-      expect(find.byType(TileLayer), findsOneWidget);
+      expect(find.byType(MapLibreLayer), findsOneWidget);
       expect(
-        identical(tileBefore, tester.widget<TileLayer>(tileFinder)),
+        identical(
+          mapLibreLayerBefore,
+          tester.widget<MapLibreLayer>(tileFinder),
+        ),
         isTrue,
       );
       expect(
