@@ -46,7 +46,7 @@ class MapPageLiveState {
 class MapPage extends StatefulWidget {
   const MapPage({
     super.key,
-    required this.mapController,
+    required this.onMapControllerChanged,
     required this.liveUpdates,
     required this.liveState,
     required this.waypoints,
@@ -65,7 +65,7 @@ class MapPage extends StatefulWidget {
     this.onUserTap,
   });
 
-  final MapController mapController;
+  final ValueChanged<ml.MapController?> onMapControllerChanged;
   final Listenable liveUpdates;
   final MapPageLiveState Function() liveState;
   final List<Waypoint> waypoints;
@@ -176,6 +176,12 @@ class _MapPageState extends State<MapPage> {
       animation: widget.liveUpdates,
       builder: (context, _) => builder(context, widget.liveState()),
     );
+  }
+
+  @override
+  void dispose() {
+    widget.onMapControllerChanged(null);
+    super.dispose();
   }
 
   String _value(String field, MapPageLiveState live) {
@@ -772,87 +778,86 @@ class _MapPageState extends State<MapPage> {
                           child: Stack(
                             children: [
                               MapPerspectiveSurface(
-                                child: FlutterMap(
-                                      mapController: widget.mapController,
-                                      options: MapOptions(
-                                        initialCenter:
-                                            widget.liveState().currentPos ??
-                                                const LatLng(23.7136, -15.9355),
-                                        initialZoom: 13,
-                                        // MapLibreLayer uses Web Mercator and
-                                        // cannot render an unbounded latitude.
-                                        // Restrict latitude only; keep longitude
-                                        // wrapping and east/west panning intact.
-                                        cameraConstraint:
-                                            CameraConstraint.containLatitude(
-                                          -85.05112878,
-                                          85.05112878,
-                                        ),
-                                        onLongPress: (tapPosition, point) =>
-                                            widget.onMapLongPress(point),
-                                        onTap: (tapPosition, point) =>
-                                            _handleMapTap(point),
-                                      ),
-                                      children: [
-                                        MapLibreLayer(
-                                          key: const ValueKey('baseMapTileLayer'),
-                                          style: ml.MapStyle.url(
-                                            'https://tiles.openwaters.io/seamap/style.json',
-                                          ),
-                                          children: [
-                                            _liveBuilder(
-                                              (context, live) =>
-                                                  FlutterMapAdapter(
-                                                child: PolylineLayer(
-                                                  key: const ValueKey(
-                                                    'livePolylineLayer',
-                                                  ),
-                                                  polylines: _mapPolylines(live),
-                                                ),
-                                              ),
-                                            ),
-                                            FlutterMapAdapter(
-                                              child: MarkerLayer(
-                                                key: const ValueKey(
-                                                  'savedWaypointMarkerLayer',
-                                                ),
-                                                markers: _waypointMarkers(),
-                                              ),
-                                            ),
-                                            _liveBuilder(
-                                              (context, live) =>
-                                                  FlutterMapAdapter(
-                                                child: MarkerLayer(
-                                                  key: const ValueKey(
-                                                    'trackEndpointMarkerLayer',
-                                                  ),
-                                                  markers:
-                                                      _trackEndpointMarkers(live),
-                                                ),
-                                              ),
-                                            ),
-                                            _liveBuilder(
-                                              (context, live) =>
-                                                  FlutterMapAdapter(
-                                                child: MarkerLayer(
-                                                  key: const ValueKey(
-                                                    'liveVesselMarkerLayer',
-                                                  ),
-                                                  markers: _liveMarkers(live),
-                                                ),
-                                              ),
-                                            ),
-                                            const ml.SourceAttribution(
-                                              alignment: Alignment.bottomRight,
-                                              padding: EdgeInsets.only(
-                                                right: 122,
-                                                bottom: 6,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
+                                child: ml.MapLibreMap(
+                                  key: const ValueKey('baseMapTileLayer'),
+                                  options: ml.MapOptions(
+                                    style: ml.MapStyle.url(
+                                      'https://tiles.openwaters.io/seamap/style.json',
                                     ),
+                                    initCamera: ml.CameraUpdate.position(
+                                      center: ml.Geographic(
+                                        lon: widget.liveState().currentPos?.longitude ??
+                                            -15.9355,
+                                        lat: widget.liveState().currentPos?.latitude ??
+                                            23.7136,
+                                      ),
+                                      zoom: 13,
+                                    ),
+                                    maxPitch: const ml.PitchLimit.fixed(0),
+                                    movements: const ml.MapMovements(
+                                      rotate: false,
+                                      pitch: false,
+                                    ),
+                                  ),
+                                  onMapCreated: widget.onMapControllerChanged,
+                                  onClick: (event) => _handleMapTap(
+                                    LatLng(event.point.lat, event.point.lon),
+                                  ),
+                                  onLongClick: (event) => widget.onMapLongPress(
+                                    LatLng(event.point.lat, event.point.lon),
+                                  ),
+                                  onError: (event) => debugPrint(
+                                    'GPS Bahar MapLibre: ' +
+                                        event.kind.toString() +
+                                        ': ' +
+                                        event.message,
+                                  ),
+                                  children: [
+                                    FlutterMapAdapter(
+                                      child: _liveBuilder(
+                                        (context, live) => PolylineLayer(
+                                          key: const ValueKey('livePolylineLayer'),
+                                          polylines: _mapPolylines(live),
+                                        ),
+                                      ),
+                                    ),
+                                    FlutterMapAdapter(
+                                      child: MarkerLayer(
+                                        key: const ValueKey(
+                                          'savedWaypointMarkerLayer',
+                                        ),
+                                        markers: _waypointMarkers(),
+                                      ),
+                                    ),
+                                    FlutterMapAdapter(
+                                      child: _liveBuilder(
+                                        (context, live) => MarkerLayer(
+                                          key: const ValueKey(
+                                            'trackEndpointMarkerLayer',
+                                          ),
+                                          markers: _trackEndpointMarkers(live),
+                                        ),
+                                      ),
+                                    ),
+                                    FlutterMapAdapter(
+                                      child: _liveBuilder(
+                                        (context, live) => MarkerLayer(
+                                          key: const ValueKey(
+                                            'liveVesselMarkerLayer',
+                                          ),
+                                          markers: _liveMarkers(live),
+                                        ),
+                                      ),
+                                    ),
+                                    const ml.SourceAttribution(
+                                      alignment: Alignment.bottomRight,
+                                      padding: EdgeInsets.only(
+                                        right: 122,
+                                        bottom: 6,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                               Positioned(
                                 top: 10,
