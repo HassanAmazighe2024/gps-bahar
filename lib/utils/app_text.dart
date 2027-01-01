@@ -135,6 +135,7 @@ class AppText {
     'اسم الموقع': 'Waypoint name',
     'ملاحظة...': 'Note...',
     'اكتب اسماً للموقع': 'Enter a waypoint name',
+    'إحداثيات غير صحيحة؛ خط العرض بين -90 و90 وخط الطول بين -180 و180': 'Invalid coordinates. Latitude must be between -90 and 90, and longitude between -180 and 180.',
     'الذهاب إلى': 'Go to',
     'تم الحفظ': 'Saved',
     'PAGE': 'PAGE',
