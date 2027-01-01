@@ -89,7 +89,7 @@ void main() {
           onWaypointTap: (waypoint) => openedWaypoint = waypoint,
         ),
       );
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const ValueKey('savedWaypointMarker-saved-1')));
       await tester.pump();
@@ -131,7 +131,7 @@ void main() {
           onWaypointTap: (_) {},
         ),
       );
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       final mapFinder = find.byType(FlutterMap);
       final perspectiveFinder = find.byType(MapPerspectiveSurface);
@@ -144,6 +144,7 @@ void main() {
       expect(mapFinder, findsOneWidget);
       expect(perspectiveFinder, findsOneWidget);
       expect(find.byType(TileLayer), findsOneWidget);
+      expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
       expect(tileFinder, findsOneWidget);
       expect(savedMarkersFinder, findsOneWidget);
       expect(liveMarkersFinder, findsOneWidget);

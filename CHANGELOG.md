@@ -369,3 +369,12 @@ This file records meaningful repository changes in reverse chronological order. 
 - بقيت FlutterMap وطبقة البلاطات وعلامات المواقع المحفوظة مستقرة أثناء التحديثات الحية.
 - أضفت اختبار Widget يتحقق من تحديث علامة القارب دون إعادة إنشاء عناصر الخريطة الثابتة.
 - لم تتغير إعدادات GPS أو COG أو تسجيل المسارات وحفظها؛ يلزم نجاح CI وقياس الجهاز الفعلي.
+
+
+## 2026-12-31 — Persistent cache for viewed map tiles
+
+- Added app-private persistent caching for tiles requested through the existing visible OpenStreetMap TileLayer. Viewed areas can be reopened from local cache after normal app restarts and can remain available on a network failure when cached.
+- The cache honours HTTP freshness and validator headers; no custom no-cache request or stale-retention override was introduced. No map-area prefetch, bulk download, or offline-region feature is included.
+- Added always-visible OpenStreetMap contributor attribution with a link to the copyright/licence page.
+- Kept the existing FlutterMap, TileLayer, HTTPS tile URL, MapController, GPS source, and map overlays. Cache initialization is shared; storage failure falls back to the normal network provider.
+- Added service and widget coverage. CI and real-device testing remain pending.

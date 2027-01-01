@@ -5,11 +5,13 @@ import 'package:flutter_map/flutter_map.dart';
 
 import '../utils/app_text.dart';
 import 'package:latlong2/latlong.dart' hide Path;
+import 'package:url_launcher/url_launcher.dart';
 
 import '../models/track.dart';
 import '../models/waypoint.dart';
 import '../utils/coordinate_formatter.dart';
 import '../utils/track_polyline_cache.dart';
+import '../services/map_tile_cache_service.dart';
 import '../widgets/map/map_perspective.dart';
 import '../widgets/map_markers/mark_icon.dart';
 import '../widgets/gps_bar.dart';
@@ -86,6 +88,9 @@ class MapPage extends StatefulWidget {
 }
 
 class _MapPageState extends State<MapPage> {
+  late final Future<TileProvider> _tileProviderFuture =
+      MapTileCacheService.tileProvider;
+
   Track? _cachedDisplayedTrack;
   List<Polyline> _cachedDisplayedTrackPolylines = const [];
   final TrackPolylineCache _activeTrackPolylineCache = TrackPolylineCache();
@@ -770,49 +775,62 @@ class _MapPageState extends State<MapPage> {
                           child: Stack(
                             children: [
                               MapPerspectiveSurface(
-                                child: FlutterMap(
-                                  mapController: widget.mapController,
-                                  options: MapOptions(
-                                    initialCenter:
-                                        widget.liveState().currentPos ??
-                                            const LatLng(23.7136, -15.9355),
-                                    initialZoom: 13,
-                                    onLongPress: (tapPosition, point) =>
-                                        widget.onMapLongPress(point),
-                                    onTap: (tapPosition, point) =>
-                                        _handleMapTap(point),
-                                  ),
-                                  children: [
-                                    TileLayer(
-                                      key: const ValueKey('baseMapTileLayer'),
-                                      urlTemplate:
-                                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                                      userAgentPackageName:
-                                          'com.bahar.gps.gps_bahar',
-                                    ),
-                                    _liveBuilder(
-                                      (context, live) => PolylineLayer(
-                                        key: const ValueKey('livePolylineLayer'),
-                                        polylines: _mapPolylines(live),
+                                child: FutureBuilder<TileProvider>(
+                                  future: _tileProviderFuture,
+                                  builder: (context, snapshot) {
+                                    // Render the live map immediately while
+                                    // the persistent cache directory initializes.
+                                    // The provider is replaced once, after the
+                                    // cache is ready, without delaying GPS/markers.
+                                    final tileProvider =
+                                        snapshot.data ?? NetworkTileProvider();
+
+                                    return FlutterMap(
+                                      mapController: widget.mapController,
+                                      options: MapOptions(
+                                        initialCenter:
+                                            widget.liveState().currentPos ??
+                                                const LatLng(23.7136, -15.9355),
+                                        initialZoom: 13,
+                                        onLongPress: (tapPosition, point) =>
+                                            widget.onMapLongPress(point),
+                                        onTap: (tapPosition, point) =>
+                                            _handleMapTap(point),
                                       ),
-                                    ),
-                                    MarkerLayer(
-                                      key: const ValueKey('savedWaypointMarkerLayer'),
-                                      markers: _waypointMarkers(),
-                                    ),
-                                    _liveBuilder(
-                                      (context, live) => MarkerLayer(
-                                        key: const ValueKey('trackEndpointMarkerLayer'),
-                                        markers: _trackEndpointMarkers(live),
-                                      ),
-                                    ),
-                                    _liveBuilder(
-                                      (context, live) => MarkerLayer(
-                                        key: const ValueKey('liveVesselMarkerLayer'),
-                                        markers: _liveMarkers(live),
-                                      ),
-                                    ),
-                                  ],
+                                      children: [
+                                        TileLayer(
+                                          key: const ValueKey('baseMapTileLayer'),
+                                          urlTemplate:
+                                              'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                                          tileProvider: tileProvider,
+                                          userAgentPackageName:
+                                              'com.bahar.gps.gps_bahar',
+                                        ),
+                                        _liveBuilder(
+                                          (context, live) => PolylineLayer(
+                                            key: const ValueKey('livePolylineLayer'),
+                                            polylines: _mapPolylines(live),
+                                          ),
+                                        ),
+                                        MarkerLayer(
+                                          key: const ValueKey('savedWaypointMarkerLayer'),
+                                          markers: _waypointMarkers(),
+                                        ),
+                                        _liveBuilder(
+                                          (context, live) => MarkerLayer(
+                                            key: const ValueKey('trackEndpointMarkerLayer'),
+                                            markers: _trackEndpointMarkers(live),
+                                          ),
+                                        ),
+                                        _liveBuilder(
+                                          (context, live) => MarkerLayer(
+                                            key: const ValueKey('liveVesselMarkerLayer'),
+                                            markers: _liveMarkers(live),
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                  },
                                 ),
                               ),
                               Positioned(
@@ -855,6 +873,47 @@ class _MapPageState extends State<MapPage> {
                                       Icons.my_location,
                                       size: 22,
                                       color: Color(0xFF2F3A44),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                top: 10,
+                                left: 42,
+                                right: 42,
+                                child: Center(
+                                  child: GestureDetector(
+                                    onTap: () => launchUrl(
+                                      Uri.parse(
+                                        'https://www.openstreetmap.org/copyright',
+                                      ),
+                                      mode: LaunchMode.externalApplication,
+                                    ),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withValues(
+                                          alpha: 0.92,
+                                        ),
+                                        borderRadius: BorderRadius.circular(5),
+                                        border: Border.all(
+                                          color: Colors.grey.shade300,
+                                        ),
+                                      ),
+                                      child: const FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          '© OpenStreetMap contributors',
+                                          style: TextStyle(
+                                            fontSize: 9,
+                                            color: Color(0xFF2F3A44),
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
