@@ -87,7 +87,85 @@ class MapPage extends StatefulWidget {
   State<MapPage> createState() => _MapPageState();
 }
 
-class _MapPageState extends State<MapPage> {
+class _MapPageState extends State<MapPage>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _mapRotationController;
+  Animation<double>? _mapRotationAnimation;
+  double _mapRotation = 0;
+  bool _mapReady = false;
+
+  static double _normalizeDegrees(double value) =>
+      (value % 360 + 360) % 360;
+
+  static double _shortestRotationDelta(double from, double to) =>
+      ((to - from + 540) % 360) - 180;
+
+  @override
+  void initState() {
+    super.initState();
+    _mapRotationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 350),
+    )..addListener(_applyMapRotation);
+    widget.liveUpdates.addListener(_onLiveUpdate);
+  }
+
+  @override
+  void didUpdateWidget(covariant MapPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.liveUpdates != widget.liveUpdates) {
+      oldWidget.liveUpdates.removeListener(_onLiveUpdate);
+      widget.liveUpdates.addListener(_onLiveUpdate);
+    }
+    if (oldWidget.mapController != widget.mapController) {
+      _mapReady = false;
+    }
+  }
+
+  void _onMapReady() {
+    _mapReady = true;
+    _animateMapToHeading(widget.liveState().heading, immediate: true);
+  }
+
+  void _onLiveUpdate() {
+    if (!_mapReady) return;
+    _animateMapToHeading(widget.liveState().heading);
+  }
+
+  void _animateMapToHeading(double heading, {bool immediate = false}) {
+    if (!heading.isFinite) return;
+    final target = _normalizeDegrees(heading);
+    final current = _mapRotationController.isAnimating &&
+            _mapRotationAnimation != null
+        ? _mapRotationAnimation!.value
+        : _mapRotation;
+    final delta = _shortestRotationDelta(_normalizeDegrees(current), target);
+    if (delta.abs() < 0.8) return;
+
+    _mapRotationController.stop();
+    if (immediate) {
+      _mapRotation = target;
+      widget.mapController.rotate(target);
+      return;
+    }
+
+    _mapRotationAnimation = Tween<double>(
+      begin: current,
+      end: current + delta,
+    ).animate(
+      CurvedAnimation(
+        parent: _mapRotationController,
+        curve: Curves.easeOutCubic,
+      ),
+    );
+    _mapRotationController.forward(from: 0);
+  }
+
+  void _applyMapRotation() {
+    if (!_mapReady || _mapRotationAnimation == null) return;
+    _mapRotation = _mapRotationAnimation!.value;
+    widget.mapController.rotate(_normalizeDegrees(_mapRotation));
+  }
   late final Future<TileProvider> _tileProviderFuture =
       MapTileCacheService.tileProvider;
 
@@ -337,7 +415,8 @@ class _MapPageState extends State<MapPage> {
           child: MapPerspectiveMarker(
             // Combine inverse map-tilt correction and heading rotation into
             // one centered matrix to prevent nested transforms skewing the hull.
-            rotation: live.heading * math.pi / 180,
+            // Course-up rotates the map, so the vessel itself stays pointed up.
+            rotation: 0,
             child: const CustomPaint(
               size: Size(36, 50),
               painter: ShipPainter(),
@@ -729,6 +808,15 @@ class _MapPageState extends State<MapPage> {
   }
 
   @override
+  void dispose() {
+    widget.liveUpdates.removeListener(_onLiveUpdate);
+    _mapRotationController
+      ..removeListener(_applyMapRotation)
+      ..dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Container(
       color: const Color(0xFFF2F2F2),
@@ -788,6 +876,7 @@ class _MapPageState extends State<MapPage> {
                                     return FlutterMap(
                                       mapController: widget.mapController,
                                       options: MapOptions(
+                                        onMapReady: _onMapReady,
                                         initialCenter:
                                             widget.liveState().currentPos ??
                                                 const LatLng(23.7136, -15.9355),
@@ -836,21 +925,28 @@ class _MapPageState extends State<MapPage> {
                               Positioned(
                                 top: 10,
                                 left: 10,
-                                child: Column(
-                                  children: [
-                                    const Text(
-                                      'N',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.bold,
-                                        color: Color(0xFF2F3A44),
-                                      ),
+                                child: _liveBuilder(
+                                  (context, live) => Transform.rotate(
+                                    // The map turns into course-up; the north
+                                    // pointer counter-rotates to keep true north.
+                                    angle: -live.heading * math.pi / 180,
+                                    child: Column(
+                                      children: [
+                                        const Text(
+                                          'N',
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.bold,
+                                            color: Color(0xFF2F3A44),
+                                          ),
+                                        ),
+                                        CustomPaint(
+                                          size: const Size(18, 24),
+                                          painter: NorthTrianglePainter(),
+                                        ),
+                                      ],
                                     ),
-                                    CustomPaint(
-                                      size: const Size(18, 24),
-                                      painter: NorthTrianglePainter(),
-                                    ),
-                                  ],
+                                  ),
                                 ),
                               ),
                               Positioned(
@@ -880,8 +976,8 @@ class _MapPageState extends State<MapPage> {
                               // Keep the required OSM credit directly below
                               // the live coordinates in the lower-left corner.
                               Positioned(
-                                bottom: 10,
-                                left: 10,
+                                bottom: 3,
+                                left: 6,
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -889,7 +985,7 @@ class _MapPageState extends State<MapPage> {
                                     _liveBuilder(
                                       (context, live) => _coordinateCard(live),
                                     ),
-                                    const SizedBox(height: 3),
+                                    const SizedBox(height: 2),
                                     GestureDetector(
                                       onTap: () => launchUrl(
                                         Uri.parse(
