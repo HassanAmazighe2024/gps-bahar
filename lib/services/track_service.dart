@@ -275,6 +275,13 @@ class TrackService extends ChangeNotifier {
         longitude,
       );
 
+      // Reject only physically impossible jumps; keep measured GPS fixes
+      // (including lower-accuracy marine fixes) and never snap to roads.
+      final elapsedSeconds = elapsed.inMilliseconds / 1000;
+      final maximumPlausibleJump =
+          math.max(100.0, elapsedSeconds * 40 + accuracyMeters * 2);
+      if (distance > maximumPlausibleJump) return;
+
       // Ignore rapid GPS jitter while keeping a useful sample interval.
       if (elapsed < const Duration(seconds: 5) && distance < 10) return;
       if (distance < 3 && elapsed < const Duration(seconds: 30)) return;
