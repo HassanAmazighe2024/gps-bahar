@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Adds a fixed perspective to the one real, georeferenced map surface.
 ///
@@ -35,9 +35,9 @@ class MapPerspectiveSurface extends StatelessWidget {
         : 0.0;
 
     return Matrix4.identity()
-      ..translate(0.0, verticalOffset)
+      ..translateByDouble(0.0, verticalOffset, 0.0, 1.0)
       ..setEntry(3, 2, perspectiveDepth)
-      ..scale(1.0, verticalFillScale, 1.0)
+      ..scaleByDouble(1.0, verticalFillScale, 1.0, 1.0)
       ..rotateX(-_tiltRadians);
   }
 
@@ -89,7 +89,7 @@ class MapPerspectiveMarker extends StatelessWidget {
 
   static final Matrix4 _counterTransform = Matrix4.identity()
     ..rotateX(MapPerspectiveSurface._tiltRadians)
-    ..scale(1.0, 1.0 / MapPerspectiveSurface.verticalFillScale, 1.0);
+    ..scaleByDouble(1.0, 1.0 / MapPerspectiveSurface.verticalFillScale, 1.0, 1.0);
 
   final Widget child;
 
