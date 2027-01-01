@@ -946,8 +946,8 @@ class _MapPageState extends State<MapPage>
                                     AnimatedBuilder(
                                       animation: _mapRotationController,
                                       builder: (context, _) => Transform.rotate(
-                                        // Counter-rotate the pointer with the
-                                        // live camera so it always marks north.
+                                        // Rotate the pointer by the camera's
+                                        // angle so it continues to mark north.
                                         angle: _mapRotation * math.pi / 180,
                                         child: const CustomPaint(
                                           size: Size(18, 24),
