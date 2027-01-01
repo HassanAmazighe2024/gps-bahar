@@ -779,6 +779,15 @@ class _MapPageState extends State<MapPage> {
                                             widget.liveState().currentPos ??
                                                 const LatLng(23.7136, -15.9355),
                                         initialZoom: 13,
+                                        // MapLibreLayer uses Web Mercator and
+                                        // cannot render an unbounded latitude.
+                                        // Restrict latitude only; keep longitude
+                                        // wrapping and east/west panning intact.
+                                        cameraConstraint:
+                                            CameraConstraint.containLatitude(
+                                          -85.05112878,
+                                          85.05112878,
+                                        ),
                                         onLongPress: (tapPosition, point) =>
                                             widget.onMapLongPress(point),
                                         onTap: (tapPosition, point) =>
