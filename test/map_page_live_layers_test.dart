@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_map_maplibre/flutter_map_maplibre.dart';
 import 'package:maplibre/maplibre.dart' as ml;
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart'
@@ -112,7 +111,6 @@ class _TestMapLibreMapState extends mlpi.MapLibreMapState {
 }
 
 Widget _buildMapPage({
-  required MapController mapController,
   required ValueListenable<int> liveUpdates,
   required MapPageLiveState Function() liveState,
   required ValueChanged<Waypoint> onWaypointTap,
@@ -124,7 +122,7 @@ Widget _buildMapPage({
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     home: Scaffold(
       body: MapPage(
-        mapController: mapController,
+        onMapControllerChanged: (_) {},
         liveUpdates: liveUpdates,
         liveState: liveState,
         waypoints: const [
@@ -165,9 +163,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      final mapController = MapController();
       final liveUpdates = ValueNotifier<int>(0);
-      addTearDown(mapController.dispose);
       addTearDown(liveUpdates.dispose);
 
       Waypoint? openedWaypoint;
@@ -185,7 +181,6 @@ void main() {
 
       await tester.pumpWidget(
         _buildMapPage(
-          mapController: mapController,
           liveUpdates: liveUpdates,
           liveState: () => live,
           onWaypointTap: (waypoint) => openedWaypoint = waypoint,
@@ -202,16 +197,14 @@ void main() {
   );
 
   testWidgets(
-    'MapLibre-rendered tracks keep the FlutterMap tap selection callback',
+    'MapLibre-rendered tracks keep the track selection callback',
     (tester) async {
       tester.view.physicalSize = const Size(412, 915);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      final mapController = MapController();
       final liveUpdates = ValueNotifier<int>(0);
-      addTearDown(mapController.dispose);
       addTearDown(liveUpdates.dispose);
 
       final start = DateTime.utc(2027, 1, 1, 12);
@@ -250,7 +243,6 @@ void main() {
 
       await tester.pumpWidget(
         _buildMapPage(
-          mapController: mapController,
           liveUpdates: liveUpdates,
           liveState: () => live,
           onWaypointTap: (_) {},
@@ -259,13 +251,17 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // MapLibre renders the polyline, while GPS Bahar keeps track selection
-      // in FlutterMap's onTap callback using the tapped geographic position.
-      final map = tester.widget<FlutterMap>(find.byType(FlutterMap));
-      expect(map.options.onTap, isNotNull);
-      map.options.onTap!(
-        const TapPosition(Offset.zero, Offset.zero),
-        const LatLng(23.7136, -15.9355),
+      // Native MapLibre reports the tapped coordinate; GPS Bahar keeps the
+      // existing track hit-test and details callback.
+      final map = tester.widget<ml.MapLibreMap>(
+        find.byType(ml.MapLibreMap),
+      );
+      expect(map.onClick, isNotNull);
+      map.onClick!(
+        const ml.MapEventClick(
+          point: ml.Geographic(lon: -15.9355, lat: 23.7136),
+          screenPoint: Offset.zero,
+        ),
       );
       await tester.pump();
 
@@ -281,9 +277,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      final mapController = MapController();
       final liveUpdates = ValueNotifier<int>(0);
-      addTearDown(mapController.dispose);
       addTearDown(liveUpdates.dispose);
 
       var live = const MapPageLiveState(
@@ -300,7 +294,6 @@ void main() {
 
       await tester.pumpWidget(
         _buildMapPage(
-          mapController: mapController,
           liveUpdates: liveUpdates,
           liveState: () => live,
           onWaypointTap: (_) {},
@@ -308,7 +301,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final mapFinder = find.byType(FlutterMap);
+      final mapFinder = find.byType(ml.MapLibreMap);
       final perspectiveFinder = find.byType(MapPerspectiveSurface);
       final tileFinder = find.byKey(const ValueKey('baseMapTileLayer'));
       final savedMarkersFinder =
@@ -318,20 +311,20 @@ void main() {
 
       expect(mapFinder, findsOneWidget);
       expect(
-        tester.widget<FlutterMap>(mapFinder).options.cameraConstraint,
-        isA<ContainCameraLatitude>(),
+        tester.widget<ml.MapLibreMap>(mapFinder).options.movements.rotate,
+        isFalse,
       );
       expect(perspectiveFinder, findsOneWidget);
-      expect(find.byType(MapLibreLayer), findsOneWidget);
+      expect(find.byType(ml.MapLibreMap), findsOneWidget);
       expect(find.byType(ml.SourceAttribution), findsOneWidget);
       expect(tileFinder, findsOneWidget);
       expect(savedMarkersFinder, findsOneWidget);
       expect(liveMarkersFinder, findsOneWidget);
 
-      final mapBefore = tester.widget<FlutterMap>(mapFinder);
+      final mapBefore = tester.widget<ml.MapLibreMap>(mapFinder);
       final perspectiveBefore =
           tester.widget<MapPerspectiveSurface>(perspectiveFinder);
-      final mapLibreLayerBefore = tester.widget<MapLibreLayer>(tileFinder);
+      final mapLibreLayerBefore = tester.widget<ml.MapLibreMap>(tileFinder);
       final savedMarkersBefore =
           tester.widget<ml.WidgetLayer>(savedMarkersFinder);
       expect(savedMarkersBefore.markers, hasLength(1));
@@ -363,7 +356,7 @@ void main() {
         const ml.Geographic(lon: -15.905, lat: 23.705),
       );
 
-      expect(identical(mapBefore, tester.widget<FlutterMap>(mapFinder)), isTrue);
+      expect(identical(mapBefore, tester.widget<ml.MapLibreMap>(mapFinder)), isTrue);
       expect(
         identical(
           perspectiveBefore,
@@ -371,11 +364,11 @@ void main() {
         ),
         isTrue,
       );
-      expect(find.byType(MapLibreLayer), findsOneWidget);
+      expect(find.byType(ml.MapLibreMap), findsOneWidget);
       expect(
         identical(
           mapLibreLayerBefore,
-          tester.widget<MapLibreLayer>(tileFinder),
+          tester.widget<ml.MapLibreMap>(tileFinder),
         ),
         isTrue,
       );
