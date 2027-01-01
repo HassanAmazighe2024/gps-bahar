@@ -334,9 +334,12 @@ class _MapPageState extends State<MapPage> {
           point: current,
           width: 36,
           height: 50,
-          child: MapPerspectiveMarker(
-            child: Transform.rotate(
-              angle: live.heading * math.pi / 180,
+          // Apply heading rotation in screen space, after cancelling the
+          // map's perspective transform. These transforms do not commute:
+          // nesting rotation inside MapPerspectiveMarker can skew the vessel.
+          child: Transform.rotate(
+            angle: live.heading * math.pi / 180,
+            child: MapPerspectiveMarker(
               child: const CustomPaint(
                 size: Size(36, 50),
                 painter: ShipPainter(),
