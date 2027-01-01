@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_map_maplibre/flutter_map_maplibre.dart';
 import 'package:maplibre/maplibre.dart' as ml;
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart'
@@ -305,18 +306,14 @@ void main() {
       final perspectiveFinder = find.byType(MapPerspectiveSurface);
       // MapLibreMap is now the root renderer and also owns the camera.
       final tileFinder = mapFinder;
-      final savedMarkerChildFinder =
+      // FlutterMapAdapter keeps each keyed FlutterMap layer as its child;
+      // the adapter's MapLibre WidgetLayer is not an ancestor of that child.
+      // Inspect the keyed MarkerLayer widgets directly so this test verifies
+      // the actual adapter input and its identity across live GPS updates.
+      final savedMarkersFinder =
           find.byKey(const ValueKey('savedWaypointMarkerLayer'));
-      final liveMarkerChildFinder =
+      final liveMarkersFinder =
           find.byKey(const ValueKey('liveVesselMarkerLayer'));
-      final savedMarkersFinder = find.ancestor(
-        of: savedMarkerChildFinder,
-        matching: find.byType(ml.WidgetLayer),
-      );
-      final liveMarkersFinder = find.ancestor(
-        of: liveMarkerChildFinder,
-        matching: find.byType(ml.WidgetLayer),
-      );
       expect(mapFinder, findsOneWidget);
       expect(
         tester.widget<ml.MapLibreMap>(mapFinder).options.movements.rotate,
@@ -333,7 +330,7 @@ void main() {
           tester.widget<MapPerspectiveSurface>(perspectiveFinder);
       final mapLibreLayerBefore = tester.widget<ml.MapLibreMap>(tileFinder);
       final savedMarkersBefore =
-          tester.widget<ml.WidgetLayer>(savedMarkersFinder);
+          tester.widget<MarkerLayer>(savedMarkersFinder);
       expect(savedMarkersBefore.markers, hasLength(1));
       expect(
         savedMarkersBefore.markers.single.point,
@@ -356,7 +353,7 @@ void main() {
       await tester.pump();
 
       final liveMarkersAfter =
-          tester.widget<ml.WidgetLayer>(liveMarkersFinder);
+          tester.widget<MarkerLayer>(liveMarkersFinder);
       expect(liveMarkersAfter.markers, hasLength(1));
       expect(
         liveMarkersAfter.markers.single.point,
