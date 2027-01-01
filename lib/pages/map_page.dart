@@ -877,9 +877,8 @@ class _MapPageState extends State<MapPage> {
                                   ),
                                 ),
                               ),
-                              Positioned(
-                                top: 10,
-                                left: 10,
+                               bottom: 1,
+                               left: 1,
                                 child: Center(
                                   child: GestureDetector(
                                     onTap: () => launchUrl(
@@ -890,8 +889,8 @@ class _MapPageState extends State<MapPage> {
                                     ),
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                        vertical: 3,
+                                        horizontal: 5.5,
+                                        vertical: 1,
                                       ),
                                       decoration: BoxDecoration(
                                         color: Colors.white.withValues(
@@ -907,7 +906,7 @@ class _MapPageState extends State<MapPage> {
                                         child: Text(
                                           '© OpenStreetMap contributors',
                                           style: TextStyle(
-                                            fontSize: 9,
+                                            fontSize: 6,
                                             color: Color(0xFF2F3A44),
                                             fontWeight: FontWeight.w500,
                                           ),
@@ -918,15 +917,15 @@ class _MapPageState extends State<MapPage> {
                                 ),
                               ),
                               Positioned(
-                                bottom: 10,
-                                left: 10,
+                                bottom: 12,
+                                left: 1,
                                 child: _liveBuilder(
                                   (context, live) => _coordinateCard(live),
                                 ),
                               ),
                               Positioned(
-                                bottom: 10,
-                                right: 10,
+                                bottom: 12,
+                                right: 5,
                                 child: _liveBuilder(
                                   (context, live) => _trackButton(live),
                                 ),
