@@ -33,6 +33,8 @@ class _WaypointSaveDetails {
     required this.name,
     required this.note,
     required this.createdAt,
+    required this.latitude,
+    required this.longitude,
     required this.setAsDestination,
     this.markType,
   });
@@ -40,6 +42,8 @@ class _WaypointSaveDetails {
   final String name;
   final String note;
   final DateTime createdAt;
+  final double latitude;
+  final double longitude;
   final bool setAsDestination;
   final MarkType? markType;
 }
@@ -436,6 +440,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final nameController = TextEditingController(
       text: defaultWaypointName(nextNameIndex),
     );
+    final latitudeController = TextEditingController(
+      text: position.latitude.toStringAsFixed(6),
+    );
+    final longitudeController = TextEditingController(
+      text: position.longitude.toStringAsFixed(6),
+    );
     final noteController = TextEditingController();
     final capturedAt = DateTime.now();
     MarkType? selectedMarkType = _settingsController.settings.lastMarkType;
@@ -452,6 +462,27 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       barrierColor: Colors.black.withValues(alpha: 0.35),
       builder: (dialogContext) {
         String? validationError;
+        String? coordinateValidationError;
+
+        LatLng? readEditedCoordinates() {
+          final latitude = double.tryParse(
+            latitudeController.text.trim().replaceAll(',', '.'),
+          );
+          final longitude = double.tryParse(
+            longitudeController.text.trim().replaceAll(',', '.'),
+          );
+          if (latitude == null ||
+              longitude == null ||
+              !latitude.isFinite ||
+              !longitude.isFinite ||
+              latitude < -90 ||
+              latitude > 90 ||
+              longitude < -180 ||
+              longitude > 180) {
+            return null;
+          }
+          return LatLng(latitude, longitude);
+        }
 
         return StatefulBuilder(
           builder: (dialogContext, setDialogState) => Directionality(
@@ -522,47 +553,70 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                               ),
                             ),
                             const SizedBox(height: 12),
-                            Container(
-                              width: double.infinity,
-                              padding:
-                                  const EdgeInsets.symmetric(vertical: 12),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF2F2F2),
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: Directionality(
-                                textDirection: TextDirection.ltr,
-                                child: Column(
-                                  children: [
-                                    Text(
-                                      formatCoordinate(
-                                        position.latitude,
-                                        latitude: true,
-                                        format: _settingsController.settings.coordinateFormat,
+                            Directionality(
+                              textDirection: TextDirection.ltr,
+                              child: Column(
+                                children: [
+                                  TextField(
+                                    controller: latitudeController,
+                                    keyboardType: const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                      signed: true,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                    decoration: InputDecoration(
+                                      labelText: AppText.of(
+                                        context,
+                                        'خط العرض (درجات عشرية)',
                                       ),
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w900,
-                                        letterSpacing: -0.5,
+                                      errorText: coordinateValidationError,
+                                      filled: true,
+                                      fillColor: const Color(0xFFF2F2F2),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        borderSide: BorderSide.none,
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        borderSide: BorderSide.none,
                                       ),
                                     ),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      formatCoordinate(
-                                        position.longitude,
-                                        latitude: false,
-                                        format: _settingsController.settings.coordinateFormat,
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  TextField(
+                                    controller: longitudeController,
+                                    keyboardType: const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                      signed: true,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                    decoration: InputDecoration(
+                                      labelText: AppText.of(
+                                        context,
+                                        'خط الطول (درجات عشرية)',
                                       ),
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w900,
-                                        letterSpacing: -0.5,
+                                      errorText: coordinateValidationError,
+                                      filled: true,
+                                      fillColor: const Color(0xFFF2F2F2),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        borderSide: BorderSide.none,
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        borderSide: BorderSide.none,
                                       ),
                                     ),
-                                  ],
-                                ),
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                             const SizedBox(height: 10),
@@ -655,11 +709,26 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                           });
                                           return;
                                         }
+                                        final editedPosition =
+                                            readEditedCoordinates();
+                                        if (editedPosition == null) {
+                                          setDialogState(() {
+                                            coordinateValidationError =
+                                                AppText.of(context, 'أدخل إحداثيات صحيحة');
+                                          });
+                                          return;
+                                        }
+                                        setDialogState(() {
+                                          validationError = null;
+                                          coordinateValidationError = null;
+                                        });
                                         Navigator.of(dialogContext).pop(
                                           _WaypointSaveDetails(
                                             name: name,
                                             note: noteController.text.trim(),
                                             createdAt: capturedAt,
+                                            latitude: editedPosition.latitude,
+                                            longitude: editedPosition.longitude,
                                             setAsDestination: true,
                                             markType: selectedMarkType,
                                           ),
@@ -700,11 +769,26 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                           });
                                           return;
                                         }
+                                        final editedPosition =
+                                            readEditedCoordinates();
+                                        if (editedPosition == null) {
+                                          setDialogState(() {
+                                            coordinateValidationError =
+                                                AppText.of(context, 'أدخل إحداثيات صحيحة');
+                                          });
+                                          return;
+                                        }
+                                        setDialogState(() {
+                                          validationError = null;
+                                          coordinateValidationError = null;
+                                        });
                                         Navigator.of(dialogContext).pop(
                                           _WaypointSaveDetails(
                                             name: name,
                                             note: noteController.text.trim(),
                                             createdAt: capturedAt,
+                                            latitude: editedPosition.latitude,
+                                            longitude: editedPosition.longitude,
                                             setAsDestination: false,
                                             markType: selectedMarkType,
                                           ),
@@ -761,6 +845,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
     await lastMarkTypeSave;
     nameController.dispose();
+    latitudeController.dispose();
+    longitudeController.dispose();
     noteController.dispose();
     return result;
   }
@@ -1460,8 +1546,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final waypoint = Waypoint(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       name: details.name,
-      latitude: position.latitude,
-      longitude: position.longitude,
+      latitude: details.latitude,
+      longitude: details.longitude,
       note: details.note,
       createdAt: details.createdAt,
       markType: details.markType,
@@ -1478,7 +1564,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (!mounted) return;
 
       if (details.setAsDestination) {
-        _homeController.setDestination(position, notify: false);
+        _homeController.setDestination(
+          LatLng(details.latitude, details.longitude),
+          notify: false,
+        );
       }
       setState(() {
         waypoints = updatedWaypoints;
