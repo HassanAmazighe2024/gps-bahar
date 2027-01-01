@@ -1,4 +1,3 @@
-import 'package:flutter_map/flutter_map.dart' show MarkerLayer;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_map_maplibre/flutter_map_maplibre.dart';
@@ -310,17 +309,6 @@ void main() {
           find.byKey(const ValueKey('savedWaypointMarkerLayer'));
       final liveMarkersFinder =
           find.byKey(const ValueKey('liveVesselMarkerLayer'));
-      // FlutterMapAdapter exposes each keyed MapLibre WidgetLayer; the
-      // original FlutterMap MarkerLayer is its descendant.
-      final savedMarkerLayerFinder = find.descendant(
-        of: savedMarkersFinder,
-        matching: find.byType(MarkerLayer),
-      );
-      final liveMarkerLayerFinder = find.descendant(
-        of: liveMarkersFinder,
-        matching: find.byType(MarkerLayer),
-      );
-
       expect(mapFinder, findsOneWidget);
       expect(
         tester.widget<ml.MapLibreMap>(mapFinder).options.movements.rotate,
@@ -332,15 +320,12 @@ void main() {
       expect(tileFinder, findsOneWidget);
       expect(savedMarkersFinder, findsOneWidget);
       expect(liveMarkersFinder, findsOneWidget);
-      expect(savedMarkerLayerFinder, findsOneWidget);
-      expect(liveMarkerLayerFinder, findsOneWidget);
-
       final mapBefore = tester.widget<ml.MapLibreMap>(mapFinder);
       final perspectiveBefore =
           tester.widget<MapPerspectiveSurface>(perspectiveFinder);
       final mapLibreLayerBefore = tester.widget<ml.MapLibreMap>(tileFinder);
       final savedMarkersBefore =
-          tester.widget<MarkerLayer>(savedMarkerLayerFinder);
+          tester.widget<ml.WidgetLayer>(savedMarkersFinder);
       expect(savedMarkersBefore.markers, hasLength(1));
       expect(
         savedMarkersBefore.markers.single.point,
@@ -363,7 +348,7 @@ void main() {
       await tester.pump();
 
       final liveMarkersAfter =
-          tester.widget<MarkerLayer>(liveMarkerLayerFinder);
+          tester.widget<ml.WidgetLayer>(liveMarkersFinder);
       expect(liveMarkersAfter.markers, hasLength(1));
       expect(
         liveMarkersAfter.markers.single.point,
@@ -389,7 +374,7 @@ void main() {
       expect(
         identical(
           savedMarkersBefore,
-          tester.widget<MarkerLayer>(savedMarkerLayerFinder),
+          tester.widget<ml.WidgetLayer>(savedMarkersFinder),
         ),
         isTrue,
       );
