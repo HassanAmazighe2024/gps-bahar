@@ -25,6 +25,7 @@ class _OfflineMapsPageState extends State<OfflineMapsPage> {
   StreamSubscription<ml.DownloadProgress>? _downloadSubscription;
   List<ml.OfflineRegion> _regions = const [];
   final Map<int, ml.OfflineRegionStatus> _statuses = {};
+  final Map<int, ml.OfflineRegionExpiry> _expiries = {};
   bool _loading = true;
   bool _downloading = false;
   int? _activeRegionId;
@@ -51,16 +52,23 @@ class _OfflineMapsPageState extends State<OfflineMapsPage> {
     }
   }
 
-  Future<void> _loadRegions() async {
+  Future<void> _loadRegions({bool clearError = true}) async {
     if (mounted) setState(() => _loading = true);
     try {
       final regions = await _service.listRegions();
       final statuses = <int, ml.OfflineRegionStatus>{};
+      final expiries = <int, ml.OfflineRegionExpiry>{};
       for (final region in regions) {
         try {
           statuses[region.id] = await _service.getRegionStatus(region.id);
         } catch (_) {
           // Keep the region listed when its status is temporarily unavailable.
+        }
+        try {
+          expiries[region.id] =
+              await _service.getRegionExpiry(region.id);
+        } catch (_) {
+          // Expiry is advisory; a missing value must not hide the saved map.
         }
       }
       if (!mounted) return;
@@ -69,8 +77,11 @@ class _OfflineMapsPageState extends State<OfflineMapsPage> {
         _statuses
           ..clear()
           ..addAll(statuses);
+        _expiries
+          ..clear()
+          ..addAll(expiries);
         _loading = false;
-        _error = null;
+        if (clearError) _error = null;
       });
     } catch (error) {
       if (!mounted) return;
@@ -214,7 +225,7 @@ class _OfflineMapsPageState extends State<OfflineMapsPage> {
           _downloading = false;
           _error = AppText.of(context, 'تعذّر تنزيل الخريطة');
         });
-        unawaited(_loadRegions());
+        unawaited(_loadRegions(clearError: false));
       },
       onDone: () {
         if (!mounted) return;
@@ -276,6 +287,24 @@ class _OfflineMapsPageState extends State<OfflineMapsPage> {
     return (bytes / (1024 * 1024)).toStringAsFixed(1) + ' MB';
   }
 
+  String _expiryText(int regionId) {
+    final expiry = _expiries[regionId];
+    final usableUntil = expiry?.usableOfflineUntil;
+    if (usableUntil == null) {
+      return AppText.of(context, 'صلاحية دون اتصال غير محددة');
+    }
+    final local = usableUntil.toLocal();
+    final date = local.year.toString() +
+        '-' +
+        local.month.toString().padLeft(2, '0') +
+        '-' +
+        local.day.toString().padLeft(2, '0');
+    if (!usableUntil.isAfter(DateTime.now())) {
+      return AppText.of(context, 'قد تحتاج المنطقة إلى تحديث قبل استعمالها دون اتصال');
+    }
+    return AppText.of(context, 'صالحة دون اتصال حتى') + ' ' + date;
+  }
+
   Widget _regionCard(ml.OfflineRegion region) {
     final status = _statuses[region.id];
     final complete = status?.complete ?? false;
@@ -322,6 +351,18 @@ class _OfflineMapsPageState extends State<OfflineMapsPage> {
               textDirection: TextDirection.ltr,
               style: const TextStyle(fontSize: 12, color: Colors.black54),
             ),
+            const SizedBox(height: 3),
+            Text(
+              _expiryText(region.id),
+              style: TextStyle(
+                fontSize: 11,
+                color: _expiries[region.id]?.usableOfflineUntil != null &&
+                        !_expiries[region.id]!.usableOfflineUntil!
+                            .isAfter(DateTime.now())
+                    ? Colors.deepOrange
+                    : Colors.black54,
+              ),
+            ),
             const SizedBox(height: 8),
             LinearProgressIndicator(
               value: complete ? 1 : progress,
@@ -338,11 +379,16 @@ class _OfflineMapsPageState extends State<OfflineMapsPage> {
                     style: const TextStyle(fontSize: 12),
                   ),
                 ),
-                if (!complete && !_downloading && status != null)
+                if (!_downloading && status != null)
                   TextButton.icon(
                     onPressed: () => _resume(region.id),
-                    icon: const Icon(Icons.play_arrow, size: 18),
-                    label: Text(AppText.of(context, 'استكمال')),
+                    icon: Icon(
+                      complete ? Icons.refresh : Icons.play_arrow,
+                      size: 18,
+                    ),
+                    label: Text(
+                      AppText.of(context, complete ? 'تحديث المنطقة' : 'استكمال'),
+                    ),
                   ),
                 if (_downloading && _activeRegionId == region.id)
                   Text(
