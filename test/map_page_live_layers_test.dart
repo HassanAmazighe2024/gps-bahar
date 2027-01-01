@@ -305,10 +305,18 @@ void main() {
       final perspectiveFinder = find.byType(MapPerspectiveSurface);
       // MapLibreMap is now the root renderer and also owns the camera.
       final tileFinder = mapFinder;
-      final savedMarkersFinder =
+      final savedMarkerChildFinder =
           find.byKey(const ValueKey('savedWaypointMarkerLayer'));
-      final liveMarkersFinder =
+      final liveMarkerChildFinder =
           find.byKey(const ValueKey('liveVesselMarkerLayer'));
+      final savedMarkersFinder = find.ancestor(
+        of: savedMarkerChildFinder,
+        matching: find.byType(ml.WidgetLayer),
+      );
+      final liveMarkersFinder = find.ancestor(
+        of: liveMarkerChildFinder,
+        matching: find.byType(ml.WidgetLayer),
+      );
       expect(mapFinder, findsOneWidget);
       expect(
         tester.widget<ml.MapLibreMap>(mapFinder).options.movements.rotate,
