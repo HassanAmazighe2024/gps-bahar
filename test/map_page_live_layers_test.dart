@@ -1,8 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show BuildContext, Offset, Widget;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_map_maplibre/flutter_map_maplibre.dart';
 import 'package:maplibre/maplibre.dart' as ml;
+import 'package:maplibre_platform_interface/maplibre_platform_interface.dart'
+    as mlpi;
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -10,6 +14,60 @@ import 'package:gps_bahar/models/waypoint.dart';
 import 'package:gps_bahar/pages/map_page.dart';
 import 'package:gps_bahar/utils/coordinate_formatter.dart';
 import 'package:gps_bahar/widgets/map/map_perspective.dart';
+
+/// A lightweight MapLibre platform for widget tests.
+///
+/// The production renderer uses native FFI and cannot run in Flutter's
+/// headless widget-test environment. This fake keeps MapLibre's widget tree
+/// and its FlutterMapAdapter children mounted so the app overlays remain
+/// testable without starting the native map engine.
+class _TestMapLibrePlatform extends mlpi.MapLibrePlatform
+    with MockPlatformInterfaceMixin {
+  @override
+  mlpi.MapLibreMapState createWidgetState() => _TestMapLibreMapState();
+}
+
+class _TestMapLibreMapState extends mlpi.MapLibreMapState {
+  @override
+  mlpi.StyleController? get style => null;
+
+  @override
+  void initState() {
+    super.initState();
+    isInitialized = true;
+    camera = mlpi.CameraPosition(
+      center: const mlpi.Geographic(lon: -15.9355, lat: 23.7136),
+      zoom: 13,
+      bearing: 0,
+      pitch: 0,
+    );
+  }
+
+  @override
+  void didUpdateCallbacks() {}
+
+  @override
+  mlpi.Geographic toLngLat(Offset screenLocation) => const mlpi.Geographic(
+    lon: -15.9355,
+    lat: 23.7136,
+  );
+
+  @override
+  Offset toScreenLocation(mlpi.Geographic lngLat) => Offset.zero;
+
+  @override
+  Future<List<mlpi.RenderedFeature>> queryRenderedFeatures(
+    mlpi.QueryGeometry geometry, {
+    List<String>? layerIds,
+    mlpi.Expression<bool>? filter,
+  }) async => const [];
+
+  @override
+  Widget buildPlatformWidget(BuildContext context) => const SizedBox.expand();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 Widget _buildMapPage({
   required MapController mapController,
@@ -52,6 +110,10 @@ Widget _buildMapPage({
 }
 
 void main() {
+  setUp(() {
+    mlpi.MapLibrePlatform.instance = _TestMapLibrePlatform();
+  });
+
   testWidgets(
     'tapping a saved waypoint opens its details callback',
     (tester) async {
