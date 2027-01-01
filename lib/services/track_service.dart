@@ -259,7 +259,9 @@ class TrackService extends ChangeNotifier {
         longitude > 180 ||
         !accuracyMeters.isFinite ||
         accuracyMeters <= 0 ||
-        accuracyMeters > 100) {
+        // Do not let low-confidence fixes (often network-assisted or
+        // multipath-affected near buildings) distort the recorded route.
+        accuracyMeters > 50) {
       return;
     }
 
@@ -274,6 +276,15 @@ class TrackService extends ChangeNotifier {
         latitude,
         longitude,
       );
+
+      // Reject only physically implausible GPS jumps. This is not map
+      // matching: accepted coordinates remain the device's measured fixes.
+      // The generous 40 m/s ceiling avoids imposing a road/route model and
+      // leaves headroom for fast vessels while filtering stale position jumps.
+      final elapsedSeconds = elapsed.inMilliseconds / 1000;
+      final maximumPlausibleJump =
+          math.max(100.0, elapsedSeconds * 40 + accuracyMeters * 2);
+      if (distance > maximumPlausibleJump) return;
 
       // Ignore rapid GPS jitter while keeping a useful sample interval.
       if (elapsed < const Duration(seconds: 5) && distance < 10) return;
