@@ -469,16 +469,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           final longitude = double.tryParse(
             longitudeController.text.trim().replaceAll(',', '.'),
           );
-          final isValid = latitude != null &&
-              longitude != null &&
-              latitude.isFinite &&
-              longitude.isFinite &&
-              latitude >= -90 &&
-              latitude <= 90 &&
-              longitude >= -180 &&
-              longitude <= 180;
-
-          if (!isValid) {
+          if (latitude == null ||
+              longitude == null ||
+              !latitude.isFinite ||
+              !longitude.isFinite ||
+              latitude < -90 ||
+              latitude > 90 ||
+              longitude < -180 ||
+              longitude > 180) {
             setDialogState(() {
               coordinateValidationError = AppText.of(
                 context,
