@@ -14,6 +14,7 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'package:gps_bahar/models/track.dart';
 import 'package:gps_bahar/models/waypoint.dart';
 import 'package:gps_bahar/pages/map_page.dart';
 import 'package:gps_bahar/utils/coordinate_formatter.dart';
@@ -115,6 +116,7 @@ Widget _buildMapPage({
   required ValueListenable<int> liveUpdates,
   required MapPageLiveState Function() liveState,
   required ValueChanged<Waypoint> onWaypointTap,
+  ValueChanged<Track>? onTrackTap,
 }) {
   return MaterialApp(
     locale: const Locale('en'),
@@ -135,7 +137,7 @@ Widget _buildMapPage({
         ],
         onToggleTrack: () {},
         onTrackColorChanged: (_) {},
-        onTrackTap: (_) {},
+        onTrackTap: onTrackTap ?? (_) {},
         onWaypointTap: onWaypointTap,
         valueForField: (field) => field == 'الاتجاه' ? '90°' : '—',
         coordinateFormat: CoordinateFormat.degreesDecimalMinutes,
@@ -200,6 +202,74 @@ void main() {
   );
 
   testWidgets(
+    'tapping a MapLibre-rendered track still opens its details callback',
+    (tester) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final mapController = MapController();
+      final liveUpdates = ValueNotifier<int>(0);
+      addTearDown(mapController.dispose);
+      addTearDown(liveUpdates.dispose);
+
+      final start = DateTime.utc(2027, 1, 1, 12);
+      final track = Track(
+        id: 'displayed-1',
+        name: 'Displayed route',
+        startedAt: start,
+        endedAt: start.add(const Duration(minutes: 1)),
+        colorValue: 0xFF197BBF,
+        points: [
+          TrackPoint(
+            latitude: 23.7136,
+            longitude: -15.9555,
+            recordedAt: start,
+          ),
+          TrackPoint(
+            latitude: 23.7136,
+            longitude: -15.9155,
+            recordedAt: start.add(const Duration(minutes: 1)),
+          ),
+        ],
+      );
+
+      Track? openedTrack;
+      final live = MapPageLiveState(
+        currentPos: null,
+        destinationPos: null,
+        heading: 0,
+        satellitesInUse: 0,
+        gpsAccuracyMeters: null,
+        activeTrack: null,
+        displayedTrack: track,
+        isTracking: false,
+        trackColorValue: track.colorValue,
+      );
+
+      await tester.pumpWidget(
+        _buildMapPage(
+          mapController: mapController,
+          liveUpdates: liveUpdates,
+          liveState: () => live,
+          onWaypointTap: (_) {},
+          onTrackTap: (value) => openedTrack = value,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // The track crosses the initial map center. The adapter renders its
+      // polyline through MapLibre; FlutterMap must still receive the tap and
+      // run GPS Bahar's distance-to-track callback.
+      await tester.tapAt(tester.getCenter(find.byType(FlutterMap)));
+      await tester.pump();
+
+      expect(openedTrack?.id, track.id);
+    },
+  );
+
+  testWidgets(
     'live GPS updates refresh only live layers and keep base map and saved markers stable',
     (tester) async {
       tester.view.physicalSize = const Size(412, 915);
@@ -243,6 +313,10 @@ void main() {
           find.byKey(const ValueKey('liveVesselMarkerLayer'));
 
       expect(mapFinder, findsOneWidget);
+      expect(
+        tester.widget<FlutterMap>(mapFinder).options.cameraConstraint,
+        isA<ContainCameraLatitude>(),
+      );
       expect(perspectiveFinder, findsOneWidget);
       expect(find.byType(MapLibreLayer), findsOneWidget);
       expect(find.byType(ml.SourceAttribution), findsOneWidget);
