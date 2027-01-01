@@ -64,6 +64,8 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   ml.MapController? _mapController;
   ml.CameraUpdate? _pendingMapCameraUpdate;
+  ml.CameraPosition? _savedMapCamera;
+  ml.GeoBox? _visibleMapBounds;
   AppSettingsController get _settingsController => widget.settingsController;
   final DownloadsBackupService _downloadsBackupService =
       DownloadsBackupService();
@@ -1782,9 +1784,25 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     return _fieldValue(field);
   }
 
+  void _onMapCameraChanged(ml.CameraPosition camera) {
+    _savedMapCamera = camera;
+  }
+
+  void _onVisibleMapBoundsChanged(ml.GeoBox? bounds) {
+    if (bounds != null) _visibleMapBounds = bounds;
+  }
+
   void _onMapControllerChanged(ml.MapController? controller) {
+    if (controller == null) {
+      final lastCamera = _mapController?.camera;
+      if (lastCamera != null) _savedMapCamera = lastCamera;
+      _mapController = null;
+      return;
+    }
+
     _mapController = controller;
-    if (controller == null) return;
+    final initialCamera = controller.camera;
+    if (initialCamera != null) _savedMapCamera = initialCamera;
 
     final pending = _pendingMapCameraUpdate;
     if (pending == null) return;
@@ -1812,14 +1830,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   ml.GeoBox? _readVisibleMapBounds() {
-    final controller = _mapController;
-    if (controller == null || controller.camera == null) return null;
-    try {
-      return controller.getVisibleBounds();
-    } catch (error) {
-      debugPrint('GPS Bahar: MapLibre bounds are not ready: ' + error.toString());
-      return null;
-    }
+    // MapPage computes the four actual clipped viewport corners after inverting
+    // MapPerspectiveSurface's transform; controller.getVisibleBounds() would
+    // include the off-screen overscan area.
+    return _visibleMapBounds;
   }
 
   void _openOfflineMapsPage() {
@@ -1932,6 +1946,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Widget _buildMapBody() {
     return MapPage(
       onMapControllerChanged: _onMapControllerChanged,
+      initialCamera: _savedMapCamera,
+      onMapCameraChanged: _onMapCameraChanged,
+      onVisibleMapBoundsChanged: _onVisibleMapBoundsChanged,
       liveUpdates: _mapLiveUpdates,
       liveState: _mapLiveState,
       waypoints: waypoints,
