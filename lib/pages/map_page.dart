@@ -129,6 +129,7 @@ class _MapPageState extends State<MapPage>
       if (!mounted) return;
       _mapReady = true;
       _animateMapToHeading(widget.liveState().heading, immediate: true);
+      setState(() {});
     });
   }
 
@@ -931,28 +932,29 @@ class _MapPageState extends State<MapPage>
                               Positioned(
                                 top: 10,
                                 left: 10,
-                                child: _liveBuilder(
-                                  (context, live) => Transform.rotate(
-                                    // The map turns into course-up; the north
-                                    // pointer counter-rotates to keep true north.
-                                    angle: -live.heading * math.pi / 180,
-                                    child: Column(
-                                      children: [
-                                        const Text(
-                                          'N',
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.bold,
-                                            color: Color(0xFF2F3A44),
-                                          ),
-                                        ),
-                                        CustomPaint(
-                                          size: const Size(18, 24),
+                                child: Column(
+                                  children: [
+                                    const Text(
+                                      'N',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.bold,
+                                        color: Color(0xFF2F3A44),
+                                      ),
+                                    ),
+                                    AnimatedBuilder(
+                                      animation: _mapRotationController,
+                                      builder: (context, _) => Transform.rotate(
+                                        // Counter-rotate the pointer with the
+                                        // live camera so it always marks north.
+                                        angle: -_mapRotation * math.pi / 180,
+                                        child: const CustomPaint(
+                                          size: Size(18, 24),
                                           painter: NorthTrianglePainter(),
                                         ),
-                                      ],
+                                      ),
                                     ),
-                                  ),
+                                  ],
                                 ),
                               ),
                               Positioned(
