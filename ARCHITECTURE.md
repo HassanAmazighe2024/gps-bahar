@@ -146,9 +146,9 @@ The compass retains four independently configurable fields. The selected saved G
 
 ### Current map screen
 
-- In the MapLibre migration branch, `FlutterMap` remains the root camera/gesture layer and its existing `MapController` remains owned by `HomePage`. A `MapLibreLayer` now renders the Open Waters Seamap style (`https://tiles.openwaters.io/seamap/style.json`) as the basemap.
-- The existing FlutterMap polyline and marker layers are nested in `FlutterMapAdapter` children of the MapLibre layer, so the current GPS/GOTO/waypoint/track overlays continue to use their existing data and callbacks while following the MapLibre frame.
-- The Seamap style requires network access for tiles not already held by MapLibre. The prior OSM `MapTileCacheService` is no longer attached to the live map; MapLibre offline-region support has not yet been configured.
+- In the MapLibre migration branch, `MapLibreMap` is now the map root and owns the native camera and gestures. `HomePage` keeps its MapLibre controller reference and sends camera moves for the user's location and a selected saved track.
+- The current FlutterMap polyline and marker layers remain nested in `FlutterMapAdapter` children of `MapLibreMap`. Their live GPS state, GOTO values, waypoint models, track records, tap callbacks and MARK long-press callback remain owned by GPS Bahar; they have not yet been converted into native GeoJSON/Style Layers.
+- `MapOfflineService` uses MapLibre's `OfflineManager` and the same native database as the map. Users can download the visible Seamap area (bounded to 0.20° per dimension, zoom 8–14, pixel ratio 1), pause/resume/delete regions, and inspect progress. The ambient cache is capped at 256 MiB. The old OSM `MapTileCacheService` and cache dependencies remain in the repository only for rollback and are not connected to the live map.
 - The map shows the current position marker when a GPS reading is available.
 - Saved `waypoints` are rendered as markers; their names appear as marker tooltips.
 - When both current position and a selected destination exist, a straight red polyline is drawn between them. It does not calculate a safe route.
