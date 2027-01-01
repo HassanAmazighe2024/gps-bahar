@@ -37,6 +37,8 @@ class Waypoint {
     final longitudeValue = json['longitude'];
     final noteValue = json['note'];
     final createdAtValue = json['createdAt'];
+    // Missing and unknown marker types remain untyped for backward compatibility.
+    // The map UI may choose a visual fallback without mutating saved waypoint data.
     final markType = markTypeFromJson(json['markType']);
 
     if (id is! String || id.isEmpty) {
