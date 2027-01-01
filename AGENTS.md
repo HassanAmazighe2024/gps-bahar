@@ -76,7 +76,7 @@ These are approved product requirements, not proof that the features already exi
 
 ## 5. Flutter and Dart implementation discipline
 
-- Follow the Dart and Flutter versions and dependency constraints currently declared or used by CI. The documented successful Android workflow uses Flutter 3.27.4 stable and Java 17; verify the workflow before changing these.
+- Follow the Dart and Flutter versions and dependency constraints currently declared or used by CI. The Android build workflow is being upgraded to Flutter 3.50.4 (Dart 3.14.4), Java 17, AGP 9.5.3, Gradle 9.9.4, and KGP 2.4.20. Verify the latest workflow run before describing the upgrade as successful.
 - Keep UI widgets, state updates, GPS services, persistence, and map/track logic understandable and testable. Introduce separate files only when the feature or requested change justifies it.
 - Handle asynchronous work safely: check `mounted` before UI updates after awaits or stream callbacks; handle permission denial, disabled location services, stream errors, and disposal.
 - Retain and cancel stream subscriptions when their owning State is disposed or the stream is no longer needed.
@@ -100,7 +100,7 @@ Do not create a test suite result by inference. If no tests exist, say so and re
 
 ## 7. CI and generated Android files
 
-The current workflow is `.github/workflows/build.yml`. It uses Java 17 and Flutter 3.27.4 stable, runs `flutter pub get`, builds `flutter build apk --release`, and uploads `gps-bahar-apk`.
+The current workflow is `.github/workflows/build.yml`. Its approved target is Java 17, Flutter 3.50.4 / Dart 3.14.4, AGP 9.5.3, Gradle 9.9.4, and KGP 2.4.20 (with AGP built-in Kotlin and the new DSL held in compatibility mode for the current plugins). It runs `flutter pub get`, builds `flutter build apk --release`, then runs `flutter analyze` and `flutter test`. Verify CI before claiming the upgrade is successful.
 
 The workflow currently runs `flutter create --platforms=android ... --overwrite .` before the build and explicitly preserves/restores only `lib/main.dart` and `pubspec.yaml`. Therefore:
 - Inspect this workflow before making Android-specific configuration changes.
@@ -191,7 +191,7 @@ This section records the owner's approved target behavior. It is a requirement, 
 - The intended services are Firebase Authentication with Google as the provider and Cloud Firestore for per-user data, unless the owner explicitly approves a different backend.
 - Do not invent Firebase project identifiers, OAuth client IDs, SHA fingerprints, Firebase options, or configuration files. Obtain the owner's real Firebase project configuration before claiming end-to-end authentication or synchronization works.
 - This repository generates its Android project in GitHub Actions. Any required Google Services/Firebase Android configuration must be integrated with that actual workflow; do not rely on an untracked local generated Android folder.
-- Verify every package version against the repository's Flutter 3.27.4 / Dart toolchain before adding or upgrading dependencies. Do not upgrade Flutter, Gradle, or the build workflow as an unapproved side effect.
+- Verify every package version against the repository's configured Flutter 3.50.4 / Dart 3.14.4, AGP 9.5.3, Gradle 9.9.4, and Java 17 toolchain; confirm a successful CI build before treating it as the verified baseline. Do not upgrade Flutter, Gradle, or the build workflow as an unapproved side effect.
 - Add tests for account cancellation, explicit add-account availability, local-first writes, first-sync merging, UID switching/isolation, conflict/deletion handling, offline retry, and ensuring live GPS/active-track samples are not uploaded.
 - Do not describe this feature as implemented until real Firebase configuration, Android account selection, Firestore Security Rules, CI build, automated tests, and on-device sign-in/sync/offline/account-switch checks have all been verified.
 
@@ -222,7 +222,7 @@ The plan is an approved migration direction, not proof of implementation. Until 
 - Change only the map-rendering/integration layer. Preserve the existing GPS stream, COG semantics, waypoint/GOTO state, track recording and JSON/JSONL formats, settings, synchronization, UI layout, Arabic/English behavior, and all map interactions.
 - Do not create a second GPS stream inside MapLibre. `HomeController` and `GpsService` remain the single source of live GPS and navigation values.
 - Preserve boat/destination markers, waypoint details, long-press MARK, the rule that an ordinary map tap does not set GOTO, straight-line GOTO overlay, active/saved track lines, track colors, gaps, endpoint markers, and tap callbacks.
-- Verify the chosen MapLibre package against the repository's actual Flutter/Dart/Java/Gradle/Android toolchain and CI. Do not upgrade the toolchain or alter CI as an incidental side effect; propose a separate change when required.
+- Verify the chosen MapLibre package against the repository's actual Flutter/Dart/Java/Gradle/Android toolchain and CI. The owner has approved the dedicated Flutter/Android toolchain upgrade in the current migration work. Do not make additional toolchain changes as an incidental side effect; any further version change requires a separate compatibility review and approval.
 - Do not assume `flutter_map_cache` can serve MapLibre. Keep current cache behavior until a MapLibre-compatible cache/PMTiles/MBTiles strategy is implemented and tested.
 - Treat Open Waters Seamap/Seascape as auxiliary map data, not official navigation charts. Do not invent bathymetry, depth labels, coverage, datum, buoy locations, or offline availability.
 - Keep all required upstream attribution visible. Review CC BY 4.0, ODbL, OpenStreetMap and individual source terms; do not claim that every source is CC BY 4.0 exclusively.
