@@ -1,3 +1,12 @@
+## 2027-01-01 — نقل الكاميرا إلى MapLibre وإضافة تنزيل مناطق Offline
+
+- نُقل جذر الخريطة في الفرع `feature/maplibre-seamap-bridge` من حاوية `FlutterMap` الهجينة إلى `MapLibreMap` مباشرة؛ أصبحت MapLibre تملك الكاميرا والتحريك والتكبير وإيماءات النقر والضغط المطوّل.
+- استُبدلت مراجع `MapController.move` في `HomePage` بأوامر `MapController.moveCamera`، مع تخزين أمر الكاميرا مؤقتاً إذا لم يكن MapLibre قد أنشأ controller بعد.
+- بقيت تراكبات القارب والوجهة والنقاط والمسارات والخطوط في طبقات FlutterMap عبر `FlutterMapAdapter` للحفاظ على النماذج وcallbacks القائمة. لم تُحوّل بعد إلى GeoJSON/Style Layers أصلية.
+- أضيفت `MapOfflineService` و`OfflineMapsPage`: تستخدم `OfflineManager` لتنزيل إطار الخريطة المرئي من Seamap، مع حدود 0.20° لكل بُعد ومستويات 8–14، وتعرض التقدم والحجم وتدعم الإيقاف والاستكمال والحذف.
+- حُدد ambient cache عند 256 MiB، بينما تُخزن المناطق المحفوظة في قاعدة MapLibre المشتركة مع الخريطة. بقي cache القديم في المستودع للتراجع ولم يعد متصلاً بالخريطة الجديدة.
+- أضيف User-Agent للتطبيق قبل إنشاء أول خريطة أو OfflineManager. لم يتم تشغيل CI أو اختبار جهاز حقيقي ضمن هذه الدفعة؛ حالة الوظائف الأصلية على Android والتغطية البحرية والعمل بعد إعادة التشغيل ما زالت pending.
+
 ## 2027-01-01 — بدء الانتقال التجريبي إلى MapLibre / Open Waters Seamap
 
 - أنشئ الفرع `feature/maplibre-seamap-bridge` من `main` بعد نجاح ترقية Flutter/Android.
