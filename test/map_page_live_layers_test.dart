@@ -310,6 +310,16 @@ void main() {
           find.byKey(const ValueKey('savedWaypointMarkerLayer'));
       final liveMarkersFinder =
           find.byKey(const ValueKey('liveVesselMarkerLayer'));
+      // FlutterMapAdapter exposes each keyed MapLibre WidgetLayer; the
+      // original FlutterMap MarkerLayer is its descendant.
+      final savedMarkerLayerFinder = find.descendant(
+        of: savedMarkersFinder,
+        matching: find.byType(MarkerLayer),
+      );
+      final liveMarkerLayerFinder = find.descendant(
+        of: liveMarkersFinder,
+        matching: find.byType(MarkerLayer),
+      );
 
       expect(mapFinder, findsOneWidget);
       expect(
@@ -322,13 +332,15 @@ void main() {
       expect(tileFinder, findsOneWidget);
       expect(savedMarkersFinder, findsOneWidget);
       expect(liveMarkersFinder, findsOneWidget);
+      expect(savedMarkerLayerFinder, findsOneWidget);
+      expect(liveMarkerLayerFinder, findsOneWidget);
 
       final mapBefore = tester.widget<ml.MapLibreMap>(mapFinder);
       final perspectiveBefore =
           tester.widget<MapPerspectiveSurface>(perspectiveFinder);
       final mapLibreLayerBefore = tester.widget<ml.MapLibreMap>(tileFinder);
       final savedMarkersBefore =
-          tester.widget<MarkerLayer>(savedMarkersFinder);
+          tester.widget<MarkerLayer>(savedMarkerLayerFinder);
       expect(savedMarkersBefore.markers, hasLength(1));
       expect(
         savedMarkersBefore.markers.single.point,
@@ -351,7 +363,7 @@ void main() {
       await tester.pump();
 
       final liveMarkersAfter =
-          tester.widget<MarkerLayer>(liveMarkersFinder);
+          tester.widget<MarkerLayer>(liveMarkerLayerFinder);
       expect(liveMarkersAfter.markers, hasLength(1));
       expect(
         liveMarkersAfter.markers.single.point,
