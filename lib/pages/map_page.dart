@@ -123,8 +123,13 @@ class _MapPageState extends State<MapPage>
   }
 
   void _onMapReady() {
-    _mapReady = true;
-    _animateMapToHeading(widget.liveState().heading, immediate: true);
+    // Wait until FlutterMap has completed its first layout before issuing a
+    // camera command; the controller is attached during the ready callback.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _mapReady = true;
+      _animateMapToHeading(widget.liveState().heading, immediate: true);
+    });
   }
 
   void _onLiveUpdate() {
@@ -140,14 +145,15 @@ class _MapPageState extends State<MapPage>
         ? _mapRotationAnimation!.value
         : _mapRotation;
     final delta = _shortestRotationDelta(_normalizeDegrees(current), target);
-    if (delta.abs() < 0.8) return;
-
-    _mapRotationController.stop();
     if (immediate) {
+      _mapRotationController.stop();
       _mapRotation = target;
       widget.mapController.rotate(target);
       return;
     }
+    if (delta.abs() < 0.8) return;
+
+    _mapRotationController.stop();
 
     _mapRotationAnimation = Tween<double>(
       begin: current,
