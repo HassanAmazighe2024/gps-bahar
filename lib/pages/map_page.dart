@@ -916,6 +916,8 @@ class _MapPageState extends State<MapPage> {
                                     ),
                                   ),
                                   onMapCreated: _handleMapControllerChanged,
+                                  onStyleLoaded: (_) =>
+                                      _scheduleVisibleBoundsUpdate(),
                                   onCameraMoveEnd: (event) {
                                     widget.onMapCameraChanged?.call(event.camera);
                                     _scheduleVisibleBoundsUpdate();
