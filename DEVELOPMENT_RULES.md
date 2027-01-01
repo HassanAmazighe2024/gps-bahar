@@ -222,3 +222,14 @@ Before an optimization or structural cleanup:
 - A performance item is fully complete only when its stated acceptance checks pass. A CI pass is not a real-device performance test.
 - Update `CHANGELOG.md` for meaningful improvements. Update `ARCHITECTURE.md` only when the actual code structure/data flow changes; update `DEVELOPMENT_HISTORY.md` for important root causes, decisions, or verified findings.
 
+## 9. MapLibre / Open Waters migration
+
+Read `MAPLIBRE_MIGRATION_PLAN.md` before modifying the map engine, tile providers, marine styles/data, attribution, or offline map storage.
+
+The migration must be incremental and map-layer-only. Preserve the existing GPS stream and calculations, COG meaning, waypoint/GOTO persistence, track recording and JSON/JSONL formats, settings, sync, screen design, controls, and map gestures/callbacks. Do not add a second GPS stream or let MapLibre own navigation/business logic.
+
+Keep `flutter_map` available until MapLibre reaches functional parity and passes CI plus real-Android-device checks. Validate the exact package release against the repository's Flutter 3.27.4 / Java 17 CI toolchain before adding it. Do not upgrade Flutter, Dart, Gradle, Kotlin, Java, Android Gradle Plugin, or workflow implicitly; raise any necessary toolchain migration as a separately approved decision.
+
+The current `flutter_map_cache` provider is not automatically reusable by MapLibre. Do not remove it until a compatible cache/offline design is implemented and tested. Do not promise labelled depth contours, detailed Morocco bathymetry, complete buoy coverage, or offline regions without direct tests of the intended coast and zoom levels.
+
+Open Waters data is supplementary and explicitly not a replacement for official nautical charts. Preserve all TileJSON/source attribution and review the CC BY 4.0 / ODbL discrepancy and each underlying source's terms before distribution. Follow the complete phases and acceptance checklist in `MAPLIBRE_MIGRATION_PLAN.md`.
