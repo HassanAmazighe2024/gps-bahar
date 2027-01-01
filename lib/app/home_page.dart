@@ -32,18 +32,20 @@ class _WaypointSaveDetails {
   const _WaypointSaveDetails({
     required this.name,
     required this.note,
-    required this.position,
+    required this.latitude,
+    required this.longitude,
     required this.createdAt,
     required this.setAsDestination,
-    this.markType,
+    required this.markType,
   });
 
   final String name;
   final String note;
-  final LatLng position;
+  final double latitude;
+  final double longitude;
   final DateTime createdAt;
   final bool setAsDestination;
-  final MarkType? markType;
+  final MarkType markType;
 }
 
 class HomePage extends StatefulWidget {
@@ -451,12 +453,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       format: coordinateFormat,
     );
     final initialCoordinatesText =
-        '$initialLatitudeText ; $initialLongitudeText';
+        '$initialLatitudeText\n$initialLongitudeText';
     final coordinatesController = TextEditingController(
       text: initialCoordinatesText,
     );
     final capturedAt = DateTime.now();
-    MarkType? selectedMarkType = _settingsController.settings.lastMarkType;
+    MarkType selectedMarkType =
+        _settingsController.settings.lastMarkType ?? MarkType.flagRed;
     Future<void> lastMarkTypeSave = Future<void>.value();
 
     String twoDigits(int value) => value.toString().padLeft(2, '0');
@@ -472,9 +475,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         String? validationError;
         String? coordinateValidationError;
 
-        LatLng? readEditedPosition(StateSetter setDialogState) {
-          final coordinateParts =
-              coordinatesController.text.split(';');
+        ({double latitude, double longitude})? readEditedCoordinates(
+          StateSetter setDialogState,
+        ) {
+          final coordinateParts = coordinatesController.text
+              .split(RegExp(r'[\n;]'))
+              .map((coordinate) => coordinate.trim())
+              .where((coordinate) => coordinate.isNotEmpty)
+              .toList(growable: false);
           final latitude = coordinateParts.length == 2
               ? parseCoordinate(coordinateParts[0], latitude: true)
               : null;
@@ -495,7 +503,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           setDialogState(() {
             coordinateValidationError = null;
           });
-          return LatLng(latitude, longitude);
+          return (latitude: latitude, longitude: longitude);
         }
 
         return StatefulBuilder(
@@ -533,7 +541,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                             const SizedBox(height: 12),
                             TextField(
                               controller: nameController,
-                              autofocus: true,
                               maxLength: 35,
                               textAlign: TextAlign.center,
                               textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
@@ -571,7 +578,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                               width: double.infinity,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 10,
-                                vertical: 3,
+                                vertical: 12,
                               ),
                               decoration: BoxDecoration(
                                 color: const Color(0xFFF2F2F2),
@@ -579,21 +586,20 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                               ),
                               child: TextField(
                                 controller: coordinatesController,
-                                keyboardType: TextInputType.text,
+                                keyboardType: TextInputType.multiline,
                                 textCapitalization: TextCapitalization.characters,
                                 autocorrect: false,
                                 enableSuggestions: false,
-                                maxLines: 1,
+                                maxLines: 2,
                                 textAlign: TextAlign.center,
                                 textDirection: TextDirection.ltr,
                                 style: const TextStyle(
-                                  fontSize: 14.5,
+                                  fontSize: 18,
                                   fontWeight: FontWeight.w900,
                                   letterSpacing: -0.2,
                                 ),
                                 decoration: InputDecoration(
-                                  hintText:
-                                      '$initialLatitudeText ; $initialLongitudeText',
+                                  hintText: 'Latitude\nLongitude',
                                   isDense: true,
                                   border: InputBorder.none,
                                   contentPadding: const EdgeInsets.symmetric(
@@ -623,28 +629,31 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                 color: const Color(0xFFF2F2F2),
                                 borderRadius: BorderRadius.circular(14),
                               ),
-                              child: Column(
-                                children: [
-                                  Text(
-                                    dateText,
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w900,
-                                      letterSpacing: -0.5,
+                              child: Directionality(
+                                textDirection: TextDirection.ltr,
+                                child: Column(
+                                  children: [
+                                    Text(
+                                      dateText,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: -0.5,
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    timeText,
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w900,
-                                      letterSpacing: -0.5,
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      timeText,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: -0.5,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                             const SizedBox(height: 10),
@@ -704,14 +713,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                           });
                                           return;
                                         }
-                                        final editedPosition =
-                                            readEditedPosition(setDialogState);
-                                        if (editedPosition == null) return;
+                                        final editedCoordinates =
+                                            readEditedCoordinates(setDialogState);
+                                        if (editedCoordinates == null) return;
                                         Navigator.of(dialogContext).pop(
                                           _WaypointSaveDetails(
                                             name: name,
                                             note: noteController.text.trim(),
-                                            position: editedPosition,
+                                            latitude: editedCoordinates.latitude,
+                                            longitude: editedCoordinates.longitude,
                                             createdAt: capturedAt,
                                             setAsDestination: true,
                                             markType: selectedMarkType,
@@ -753,14 +763,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                           });
                                           return;
                                         }
-                                        final editedPosition =
-                                            readEditedPosition(setDialogState);
-                                        if (editedPosition == null) return;
+                                        final editedCoordinates =
+                                            readEditedCoordinates(setDialogState);
+                                        if (editedCoordinates == null) return;
                                         Navigator.of(dialogContext).pop(
                                           _WaypointSaveDetails(
                                             name: name,
                                             note: noteController.text.trim(),
-                                            position: editedPosition,
+                                            latitude: editedCoordinates.latitude,
+                                            longitude: editedCoordinates.longitude,
                                             createdAt: capturedAt,
                                             setAsDestination: false,
                                             markType: selectedMarkType,
@@ -1518,8 +1529,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final waypoint = Waypoint(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       name: details.name,
-      latitude: details.position.latitude,
-      longitude: details.position.longitude,
+      latitude: details.latitude,
+      longitude: details.longitude,
       note: details.note,
       createdAt: details.createdAt,
       markType: details.markType,
@@ -1536,7 +1547,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (!mounted) return;
 
       if (details.setAsDestination) {
-        _homeController.setDestination(details.position, notify: false);
+        _homeController.setDestination(
+          LatLng(details.latitude, details.longitude),
+          notify: false,
+        );
       }
       setState(() {
         waypoints = updatedWaypoints;
