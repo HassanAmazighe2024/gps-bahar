@@ -31,6 +31,9 @@ class MapOfflineService {
   Future<ml.OfflineRegionStatus> getRegionStatus(int regionId) async =>
       (await _manager).getRegionStatus(regionId: regionId);
 
+  Future<ml.OfflineRegionExpiry> getRegionExpiry(int regionId) async =>
+      (await _manager).getRegionExpiry(regionId: regionId);
+
   Future<Stream<ml.DownloadProgress>> downloadRegion({
     required ml.GeoBox bounds,
     required String name,
