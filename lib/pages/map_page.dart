@@ -422,9 +422,10 @@ class _MapPageState extends State<MapPage>
           width: 36,
           height: 50,
           child: MapPerspectiveMarker(
-            // Counter the fixed map perspective only. Course-up rotates
-            // the map camera, so the vessel itself remains screen-up.
-            rotation: 0,
+            // The map camera rotates by -COG in Course-Up mode. Rotate the
+            // vessel marker by +COG so its bow follows the actual GPS course
+            // on the map, independently of the north indicator.
+            rotation: live.heading * math.pi / 180,
             child: const CustomPaint(
               size: Size(36, 50),
               painter: ShipPainter(),
