@@ -837,20 +837,20 @@ jobs:
 
           app_gradle, ndk_count = re.subn(
               r"ndkVersion\s*=\s*flutter\.ndkVersion",
-              'ndkVersion = "27.0.12077973"',
+              'ndkVersion = "28.2.13676358"',
               app_gradle,
               count=1,
           )
           if ndk_count == 0:
               app_gradle, ndk_count = re.subn(
                   r"ndkVersion\s+flutter\.ndkVersion",
-                  'ndkVersion = "27.0.12077973"',
+                  'ndkVersion = "28.2.13676358"',
                   app_gradle,
                   count=1,
               )
           if ndk_count != 1:
               raise SystemExit(
-                  f"Could not pin generated app NDK to 27.0.12077973 in {app_gradle_path}"
+                  f"Could not pin generated app NDK to 28.2.13676358 in {app_gradle_path}"
               )
           app_gradle_path.write_text(app_gradle)
 
