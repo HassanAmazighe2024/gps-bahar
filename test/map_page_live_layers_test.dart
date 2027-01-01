@@ -389,7 +389,7 @@ void main() {
       expect(
         identical(
           savedMarkersBefore,
-          tester.widget<MarkerLayer>(savedMarkersFinder),
+          tester.widget<MarkerLayer>(savedMarkerLayerFinder),
         ),
         isTrue,
       );
