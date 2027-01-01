@@ -153,6 +153,7 @@ firebase deploy --only firestore:rules
 - [DEVELOPMENT_HISTORY.md](DEVELOPMENT_HISTORY.md) — سجل التطوير والأخطاء والإصلاحات ومتطلبات صاحب المشروع المعتمدة.
 - [CHANGELOG.md](CHANGELOG.md) — ملخص التغييرات حسب التاريخ.
 - [MAPLIBRE_MIGRATION_PLAN.md](MAPLIBRE_MIGRATION_PLAN.md) — خطة انتقال محرك الخريطة إلى MapLibre وفحص Open Waters Seamap/Seascape؛ الخطة ليست تنفيذاً بعد.
+- إعدادات سلسلة البناء المستهدفة في GitHub Actions: Flutter 3.50.4 / Dart 3.14.4، Java 17، AGP 9.5.3، Gradle 9.9.4، وKGP 2.4.20. لا تُعد الترقية مثبتة حتى ينجح بناء CI.
 - [ANDROID_RENDERING_FIX.md](ANDROID_RENDERING_FIX.md) — سجل تشخيص الشاشة السوداء والحل المؤكد على جهاز المستخدم بتعطيل Impeller.
 
 ## مهارات Flutter وDart للمساعدات البرمجية
