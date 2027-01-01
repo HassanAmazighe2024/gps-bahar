@@ -5,6 +5,11 @@ import 'package:flutter_map_maplibre/flutter_map_maplibre.dart';
 import 'package:maplibre/maplibre.dart' as ml;
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart'
     as mlpi;
+// The same test-only inherited model seam is used by flutter_map_maplibre's
+// own widget tests to mount MapLibreMap children without the native renderer.
+// ignore: implementation_imports
+import 'package:maplibre_platform_interface/src/widget/inherited_model.dart'
+    show MapLibreInheritedModel;
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
@@ -17,16 +22,22 @@ import 'package:gps_bahar/widgets/map/map_perspective.dart';
 /// A lightweight MapLibre platform for widget tests.
 ///
 /// The production renderer uses native FFI and cannot run in Flutter's
-/// headless widget-test environment. This fake keeps MapLibre's widget tree
-/// and its FlutterMapAdapter children mounted so the app overlays remain
-/// testable without starting the native map engine.
+/// headless widget-test environment. This fake follows the test harness used
+/// by flutter_map_maplibre itself: it supplies the inherited map controller,
+/// tracks the current camera and projects marker coordinates into the same
+/// flat Web Mercator frame as the surrounding FlutterMap.
 class _TestMapLibrePlatform extends mlpi.MapLibrePlatform
     with MockPlatformInterfaceMixin {
+  _TestMapLibreMapState? lastState;
+
   @override
-  mlpi.MapLibreMapState createWidgetState() => _TestMapLibreMapState();
+  mlpi.MapLibreMapState createWidgetState() =>
+      lastState = _TestMapLibreMapState();
 }
 
 class _TestMapLibreMapState extends mlpi.MapLibreMapState {
+  BoxConstraints _constraints = const BoxConstraints();
+
   @override
   mlpi.StyleController? get style => null;
 
@@ -34,25 +45,47 @@ class _TestMapLibreMapState extends mlpi.MapLibreMapState {
   void initState() {
     super.initState();
     isInitialized = true;
-    camera = mlpi.CameraPosition(
-      center: const mlpi.Geographic(lon: -15.9355, lat: 23.7136),
-      zoom: 13,
-      bearing: 0,
-      pitch: 0,
-    );
+    camera = widget.camera ??
+        const mlpi.CameraPosition(
+          center: mlpi.Geographic(lon: -15.9355, lat: 23.7136),
+          zoom: 13,
+          bearing: 0,
+          pitch: 0,
+        );
   }
 
   @override
   void didUpdateCallbacks() {}
 
   @override
-  mlpi.Geographic toLngLat(Offset screenLocation) => const mlpi.Geographic(
-    lon: -15.9355,
-    lat: 23.7136,
-  );
+  void applyCamera(mlpi.CameraPosition nextCamera) {
+    camera = nextCamera;
+  }
 
   @override
-  Offset toScreenLocation(mlpi.Geographic lngLat) => Offset.zero;
+  mlpi.Geographic toLngLat(Offset screenLocation) =>
+      const mlpi.Geographic(lon: -15.9355, lat: 23.7136);
+
+  @override
+  Offset toScreenLocation(mlpi.Geographic lngLat) =>
+      toScreenLocations([lngLat]).single;
+
+  @override
+  List<Offset> toScreenLocations(List<mlpi.Geographic> lngLats) {
+    final currentCamera = camera;
+    if (currentCamera == null || !_constraints.hasBoundedWidth ||
+        !_constraints.hasBoundedHeight) {
+      return List<Offset>.filled(lngLats.length, Offset.zero);
+    }
+
+    // MapLibre uses 512px tiles; flutter_map uses 256px tiles. This public
+    // adapter extension converts the same camera into flutter_map's frame.
+    final mapCamera = currentCamera.toFlutterMapCamera(_constraints);
+    return [
+      for (final point in lngLats)
+        mapCamera.latLngToScreenOffset(LatLng(point.lat, point.lon)),
+    ];
+  }
 
   @override
   Future<List<mlpi.RenderedFeature>> queryRenderedFeatures(
@@ -62,7 +95,16 @@ class _TestMapLibreMapState extends mlpi.MapLibreMapState {
   }) async => const [];
 
   @override
-  Widget buildPlatformWidget(BuildContext context) => const SizedBox.expand();
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      _constraints = constraints;
+      return MapLibreInheritedModel(
+        mapController: this,
+        cameraPosition: camera,
+        child: Stack(children: widget.children),
+      );
+    },
+  );
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -149,6 +191,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      expect(find.byKey(const ValueKey('savedWaypointMarker-saved-1')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('savedWaypointMarker-saved-1')));
       await tester.pump();
 
@@ -212,8 +255,12 @@ void main() {
           tester.widget<MapPerspectiveSurface>(perspectiveFinder);
       final mapLibreLayerBefore = tester.widget<MapLibreLayer>(tileFinder);
       final savedMarkersBefore =
-          tester.widget<MarkerLayer>(savedMarkersFinder);
+          tester.widget<ml.WidgetLayer>(savedMarkersFinder);
       expect(savedMarkersBefore.markers, hasLength(1));
+      expect(
+        savedMarkersBefore.markers.single.point,
+        const ml.Geographic(lon: -15.93, lat: 23.71),
+      );
 
       const nextPosition = LatLng(23.705, -15.905);
       live = const MapPageLiveState(
@@ -231,9 +278,12 @@ void main() {
       await tester.pump();
 
       final liveMarkersAfter =
-          tester.widget<MarkerLayer>(liveMarkersFinder);
+          tester.widget<ml.WidgetLayer>(liveMarkersFinder);
       expect(liveMarkersAfter.markers, hasLength(1));
-      expect(liveMarkersAfter.markers.single.point, nextPosition);
+      expect(
+        liveMarkersAfter.markers.single.point,
+        const ml.Geographic(lon: -15.905, lat: 23.705),
+      );
 
       expect(identical(mapBefore, tester.widget<FlutterMap>(mapFinder)), isTrue);
       expect(
@@ -254,7 +304,7 @@ void main() {
       expect(
         identical(
           savedMarkersBefore,
-          tester.widget<MarkerLayer>(savedMarkersFinder),
+          tester.widget<ml.WidgetLayer>(savedMarkersFinder),
         ),
         isTrue,
       );
