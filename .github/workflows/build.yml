@@ -18,11 +18,11 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      # geolocator_android 4.6.2 uses Flutter's plugin-level Gradle
-      # extension, which is not available in Flutter 3.24.x.
+      # Flutter 3.50.4 / Dart 3.14.4 stable. Keep the Android build JDK
+      # at 17, the supported baseline for Flutter 3.50 and AGP 9.5.
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.27.4'
+          flutter-version: '3.50.4'
           channel: 'stable'
           cache: true
 
@@ -714,49 +714,88 @@ jobs:
           }
           KOTLIN
 
-      # screen_brightness_android 2.1.7 uses Kotlin compilerOptions and
-      # Android API 36. Match the Android toolchain required by that plugin.
-      - name: Configure Android Gradle toolchain for screen brightness
+      # Pin the generated Android project to the approved Flutter 3.50.4
+      # toolchain: AGP 9.5.3, Gradle 9.9.4 and Kotlin Gradle Plugin 2.4.20.
+      # Keep builtInKotlin/newDsl in compatibility mode until every Android
+      # dependency is verified against those AGP 9 migration switches.
+      - name: Configure Android Gradle toolchain (Groovy and Kotlin DSL)
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
 
-          settings_path = Path("android/settings.gradle")
+          def gradle_file(stem):
+              for suffix in (".gradle", ".gradle.kts"):
+                  candidate = Path("android") / (stem + suffix)
+                  if candidate.is_file():
+                      return candidate
+              raise SystemExit(
+                  f"Generated Android Gradle file not found for {stem}; "
+                  "the Flutter template may have changed"
+              )
+
+          # Flutter 3.50 generates Kotlin DSL files (.gradle.kts).
+          # Keep support for Groovy files so the workflow remains explicit.
+          settings_path = gradle_file("settings")
           settings = settings_path.read_text()
 
+          agp_pattern = (
+              r"""(id\s*\(?\s*["']com\.android\.application["']\s*\)?\s+version\s+["'])[^"']+(["']\s+apply false)"""
+          )
+          kotlin_pattern = (
+              r"""(id\s*\(?\s*["']org\.jetbrains\.kotlin\.android["']\s*\)?\s+version\s+["'])[^"']+(["']\s+apply false)"""
+          )
           settings, agp_count = re.subn(
-              r"""(id\s+["']com\.android\.application["']\s+version\s+["'])[^"']+(["']\s+apply false)""",
-              r"\g<1>8.13.2\2",
+              agp_pattern,
+              r"\g<1>9.5.3\2",
               settings,
               count=1,
           )
           settings, kotlin_count = re.subn(
-              r"""(id\s+["']org\.jetbrains\.kotlin\.android["']\s+version\s+["'])[^"']+(["']\s+apply false)""",
-              r"\g<1>2.2.21\2",
+              kotlin_pattern,
+              r"\g<1>2.4.20\2",
               settings,
               count=1,
           )
           if agp_count != 1 or kotlin_count != 1:
               raise SystemExit(
-                  "Unexpected Flutter settings.gradle template: "
-                  f"AGP matches={agp_count}, Kotlin matches={kotlin_count}"
+                  "Unexpected Flutter settings Gradle template: "
+                  f"AGP matches={agp_count}, Kotlin matches={kotlin_count}, "
+                  f"file={settings_path}"
               )
           settings_path.write_text(settings)
+
+          # Keep the legacy KGP and DSL integration enabled while existing
+          # Android plugins are validated against the AGP 9 built-in Kotlin DSL.
+          gradle_properties_path = Path("android/gradle.properties")
+          gradle_properties = gradle_properties_path.read_text()
+          for key, value in (
+              ("android.builtInKotlin", "false"),
+              ("android.newDsl", "false"),
+          ):
+              gradle_properties, count = re.subn(
+                  rf"(?m)^{re.escape(key)}=.*$",
+                  f"{key}={value}",
+                  gradle_properties,
+                  count=1,
+              )
+              if count == 0:
+                  gradle_properties += f"\n{key}={value}"
+          gradle_properties_path.write_text(gradle_properties)
 
           wrapper_path = Path("android/gradle/wrapper/gradle-wrapper.properties")
           wrapper = wrapper_path.read_text()
           wrapper, wrapper_count = re.subn(
               r"(distributionUrl=.*gradle-)[0-9.]+(-all\.zip|-bin\.zip)",
-              r"\g<1>8.14.4\2",
+              r"\g<1>9.9.4\2",
               wrapper,
               count=1,
           )
           if wrapper_count != 1:
-              raise SystemExit("Could not update generated Gradle wrapper to 8.14.4")
+              raise SystemExit("Could not update generated Gradle wrapper to 9.9.4")
           wrapper_path.write_text(wrapper)
 
-          app_gradle_path = Path("android/app/build.gradle")
+          app_gradle_path = gradle_file("app/build")
           app_gradle = app_gradle_path.read_text()
           app_gradle, sdk_count = re.subn(
               r"compileSdk\s*=\s*flutter\.compileSdkVersion",
@@ -772,10 +811,12 @@ jobs:
                   count=1,
               )
           if sdk_count != 1:
-              raise SystemExit("Could not set generated app compileSdk to 36")
+              raise SystemExit(
+                  f"Could not set generated app compileSdk to 36 in {app_gradle_path}"
+              )
 
           # Firebase Cloud Firestore 6.x declares Android minSdk 23.
-          # Keep the generated app's minimum aligned with this requirement.
+          # Preserve the project's existing Android 6.0 support for now.
           app_gradle, min_sdk_count = re.subn(
               r"minSdk\s*=\s*flutter\.minSdkVersion",
               "minSdk = 23",
@@ -791,8 +832,7 @@ jobs:
               )
           if min_sdk_count != 1:
               raise SystemExit(
-                  "Could not set generated app minSdk to 23; "
-                  "the Flutter Android Gradle template may have changed"
+                  f"Could not set generated app minSdk to 23 in {app_gradle_path}"
               )
 
           app_gradle, ndk_count = re.subn(
@@ -809,21 +849,31 @@ jobs:
                   count=1,
               )
           if ndk_count != 1:
-              raise SystemExit("Could not pin generated app NDK to 27.0.12077973")
+              raise SystemExit(
+                  f"Could not pin generated app NDK to 27.0.12077973 in {app_gradle_path}"
+              )
           app_gradle_path.write_text(app_gradle)
 
-          # Flutter plugins are separate Android Gradle projects. Some of them
-          # keep their own compileSdkVersion instead of inheriting the app value.
-          # Align every Android module so AAR metadata checks use API 36 too.
-          root_gradle_path = Path("android/build.gradle")
-          if not root_gradle_path.is_file():
-              raise SystemExit("Generated android/build.gradle was not found")
-          root_gradle = root_gradle_path.read_text()
-          root_gradle += """
+          # Ensure all Android library plugins compile against API 36.
+          root_gradle_path = gradle_file("build")
+          if root_gradle_path.suffix == ".kts":
+              root_gradle = root_gradle_path.read_text()
+              root_gradle += """
 
           // GPS_BAHAR_ALL_ANDROID_MODULES_COMPILE_SDK
-          // Override plugin-level defaults after their build scripts configure Android,
-          // but before AGP creates variants and AAR metadata tasks.
+          subprojects {
+              plugins.withId("com.android.library") {
+                  extensions.configure<com.android.build.api.dsl.LibraryExtension> {
+                      compileSdk = 36
+                  }
+              }
+          }
+          """
+          else:
+              root_gradle = root_gradle_path.read_text()
+              root_gradle += """
+
+          // GPS_BAHAR_ALL_ANDROID_MODULES_COMPILE_SDK
           subprojects { subproject ->
               subproject.plugins.withId("com.android.library") {
                   def androidComponents = subproject.extensions.findByName("androidComponents")

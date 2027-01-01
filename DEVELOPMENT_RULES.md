@@ -116,7 +116,7 @@ Before changing a dependency:
 5. Run analysis, relevant tests, and the Android release build.
 6. Inspect lockfile and dependency changes; avoid unrelated upgrades.
 
-The documented successful workflow uses Flutter 3.27.4 stable and Java 17. The current CI regenerates the Android project with `flutter create --overwrite` and restores only `lib/main.dart` and `pubspec.yaml`. Any Android-specific change must be checked against this behavior and made persistent in the repository/workflow where needed.
+The toolchain-upgrade branch configures Flutter 3.50.4 / Dart 3.14.4, Java 17, AGP 9.5.3, Gradle 9.9.4, and KGP 2.4.20. The current CI regenerates the Android project with `flutter create --overwrite` and restores only `lib/main.dart` and `pubspec.yaml`. Any Android-specific change must be made persistent in the workflow and validated by CI. Do not describe the new versions as verified until the workflow run succeeds.
 
 ## 8. Verification checklist
 
@@ -228,7 +228,7 @@ Read `MAPLIBRE_MIGRATION_PLAN.md` before modifying the map engine, tile provider
 
 The migration must be incremental and map-layer-only. Preserve the existing GPS stream and calculations, COG meaning, waypoint/GOTO persistence, track recording and JSON/JSONL formats, settings, sync, screen design, controls, and map gestures/callbacks. Do not add a second GPS stream or let MapLibre own navigation/business logic.
 
-Keep `flutter_map` available until MapLibre reaches functional parity and passes CI plus real-Android-device checks. Validate the exact package release against the repository's Flutter 3.27.4 / Java 17 CI toolchain before adding it. Do not upgrade Flutter, Dart, Gradle, Kotlin, Java, Android Gradle Plugin, or workflow implicitly; raise any necessary toolchain migration as a separately approved decision.
+Keep `flutter_map` available until MapLibre reaches functional parity and passes CI plus real-Android-device checks. Validate the exact package release against the configured Flutter 3.50.4 / Dart 3.14.4, Java 17, AGP 9.5.3, Gradle 9.9.4, and KGP 2.4.20 CI toolchain before adding it. The owner has approved this dedicated toolchain upgrade; further upgrades to Flutter, Dart, Gradle, Kotlin, Java, AGP, or workflow require a separate compatibility review and approval.
 
 The current `flutter_map_cache` provider is not automatically reusable by MapLibre. Do not remove it until a compatible cache/offline design is implemented and tested. Do not promise labelled depth contours, detailed Morocco bathymetry, complete buoy coverage, or offline regions without direct tests of the intended coast and zoom levels.
 

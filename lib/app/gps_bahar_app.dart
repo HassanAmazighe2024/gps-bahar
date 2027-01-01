@@ -1,7 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/app_settings.dart';
 import '../services/account_sync_controller.dart';
@@ -51,11 +50,7 @@ class _GpsBaharAppState extends State<GpsBaharApp> {
               : 'en',
         ),
         supportedLocales: const [Locale('ar'), Locale('en')],
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         title: 'GPS Bahar',
         theme: ThemeData(primarySwatch: Colors.teal, useMaterial3: true),
         home: HomePage(

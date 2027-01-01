@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _gpsBarColor = Color(0xFF7A8A99);
 const _gpsDarkColor = Color(0xFF2F3A44);
