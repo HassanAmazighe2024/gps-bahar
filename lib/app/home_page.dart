@@ -450,11 +450,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       latitude: false,
       format: coordinateFormat,
     );
-    final latitudeController = TextEditingController(
-      text: initialLatitudeText,
-    );
-    final longitudeController = TextEditingController(
-      text: initialLongitudeText,
+    final initialCoordinatesText =
+        '$initialLatitudeText ; $initialLongitudeText';
+    final coordinatesController = TextEditingController(
+      text: initialCoordinatesText,
     );
     final capturedAt = DateTime.now();
     MarkType? selectedMarkType = _settingsController.settings.lastMarkType;
@@ -474,26 +473,20 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         String? coordinateValidationError;
 
         LatLng? readEditedPosition(StateSetter setDialogState) {
-          final latitudeText = latitudeController.text.trim();
-          final longitudeText = longitudeController.text.trim();
-          final latitude = latitudeText == initialLatitudeText
-              ? position.latitude
-              : parseCoordinate(latitudeText, latitude: true);
-          final longitude = longitudeText == initialLongitudeText
-              ? position.longitude
-              : parseCoordinate(longitudeText, latitude: false);
-          if (latitude == null ||
-              longitude == null ||
-              !latitude.isFinite ||
-              !longitude.isFinite ||
-              latitude < -90 ||
-              latitude > 90 ||
-              longitude < -180 ||
-              longitude > 180) {
+          final coordinateParts =
+              coordinatesController.text.split(';');
+          final latitude = coordinateParts.length == 2
+              ? parseCoordinate(coordinateParts[0], latitude: true)
+              : null;
+          final longitude = coordinateParts.length == 2
+              ? parseCoordinate(coordinateParts[1], latitude: false)
+              : null;
+
+          if (latitude == null || longitude == null) {
             setDialogState(() {
               coordinateValidationError = AppText.of(
                 context,
-                'إحداثيات غير صحيحة؛ خط العرض بين -90 و90 وخط الطول بين -180 و180',
+                'إحداثيات غير صحيحة؛ افصل بين الإحداثيين واستخدم N أو S وE أو W',
               );
             });
             return null;
@@ -577,82 +570,52 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                             Container(
                               width: double.infinity,
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
+                                horizontal: 10,
+                                vertical: 3,
                               ),
                               decoration: BoxDecoration(
                                 color: const Color(0xFFF2F2F2),
                                 borderRadius: BorderRadius.circular(14),
                               ),
-                              child: Column(
-                                children: [
-                                  TextField(
-                                    controller: latitudeController,
-                                    keyboardType: TextInputType.text,
-                                    textAlign: TextAlign.center,
-                                    textDirection: TextDirection.ltr,
-                                    decoration: InputDecoration(
-                                      labelText: AppText.of(context, 'خط العرض'),
-                                      hintText: formatCoordinate(
-                                        24.123456,
-                                        latitude: true,
-                                        format: coordinateFormat,
-                                      ),
-                                      isDense: true,
-                                      border: InputBorder.none,
-                                      contentPadding: const EdgeInsets.symmetric(
-                                        vertical: 8,
-                                      ),
-                                    ),
-                                    style: const TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w900,
-                                      letterSpacing: -0.5,
-                                    ),
+                              child: TextField(
+                                controller: coordinatesController,
+                                keyboardType: TextInputType.text,
+                                textCapitalization: TextCapitalization.characters,
+                                autocorrect: false,
+                                enableSuggestions: false,
+                                maxLines: 1,
+                                textAlign: TextAlign.center,
+                                textDirection: TextDirection.ltr,
+                                style: const TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: -0.2,
+                                ),
+                                decoration: InputDecoration(
+                                  hintText:
+                                      '$initialLatitudeText ; $initialLongitudeText',
+                                  isDense: true,
+                                  border: InputBorder.none,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    vertical: 6,
                                   ),
-                                  const Divider(height: 1),
-                                  TextField(
-                                    controller: longitudeController,
-                                    keyboardType: TextInputType.text,
-                                    textAlign: TextAlign.center,
-                                    textDirection: TextDirection.ltr,
-                                    decoration: InputDecoration(
-                                      labelText: AppText.of(context, 'خط الطول'),
-                                      hintText: formatCoordinate(
-                                        -15.123456,
-                                        latitude: false,
-                                        format: coordinateFormat,
-                                      ),
-                                      isDense: true,
-                                      border: InputBorder.none,
-                                      contentPadding: const EdgeInsets.symmetric(
-                                        vertical: 8,
-                                      ),
-                                    ),
-                                    style: const TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w900,
-                                      letterSpacing: -0.5,
-                                    ),
-                                  ),
-                                  if (coordinateValidationError != null) ...[
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      coordinateValidationError!,
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        color: Color(0xFFB3261E),
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ],
-                                ],
+                                ),
                               ),
                             ),
+                            if (coordinateValidationError != null) ...[
+                              const SizedBox(height: 5),
+                              Text(
+                                coordinateValidationError!,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Color(0xFFB3261E),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
                             const SizedBox(height: 10),
-                            Container(
-                              width: double.infinity,
+             width: double.infinity,
                               padding:
                                   const EdgeInsets.symmetric(vertical: 12),
                               decoration: BoxDecoration(
@@ -855,8 +818,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     await lastMarkTypeSave;
     nameController.dispose();
     noteController.dispose();
-    latitudeController.dispose();
-    longitudeController.dispose();
+    coordinatesController.dispose();
     return result;
   }
 
