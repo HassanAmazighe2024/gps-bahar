@@ -422,9 +422,8 @@ class _MapPageState extends State<MapPage>
           width: 36,
           height: 50,
           child: MapPerspectiveMarker(
-            // Combine inverse map-tilt correction and heading rotation into
-            // one centered matrix to prevent nested transforms skewing the hull.
-            // Course-up rotates the map, so the vessel itself stays pointed up.
+            // Counter the fixed map perspective only. Course-up rotates
+            // the map camera, so the vessel itself remains screen-up.
             rotation: 0,
             child: const CustomPaint(
               size: Size(36, 50),
