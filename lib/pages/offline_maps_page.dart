@@ -360,7 +360,7 @@ class _OfflineMapsPageState extends State<OfflineMapsPage> {
             ),
             const SizedBox(height: 8),
             LinearProgressIndicator(
-              value: complete ? 1 : progress,
+              value: progress,
               minHeight: 5,
             ),
             const SizedBox(height: 6),
