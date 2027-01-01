@@ -92,6 +92,7 @@ class AppText {
     'التقويم': 'Calendar',
     'الإصدار': 'Version',
     'خرائط دون اتصال': 'Offline maps',
+    'تنزيل': 'Download',
     'صلاحية دون اتصال غير محددة': 'No offline expiry is reported',
     'قد تحتاج المنطقة إلى تحديث قبل استعمالها دون اتصال': 'This area may need refreshing before offline use',
     'صالحة دون اتصال حتى': 'Usable offline until',
