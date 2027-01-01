@@ -11,9 +11,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -26,12 +26,26 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - run: cp lib/main.dart /tmp/main.dart
-      - run: cp pubspec.yaml /tmp/pubspec.yaml
+      - name: Preserve application sources and dependency lock
+        run: |
+          cp lib/main.dart /tmp/main.dart
+          cp pubspec.yaml /tmp/pubspec.yaml
+          if [ -f pubspec.lock ]; then
+            cp pubspec.lock /tmp/pubspec.lock
+          else
+            rm -f /tmp/pubspec.lock
+          fi
 
-      - run: flutter create --platforms=android --org=com.bahar.gps --project-name=gps_bahar --overwrite .
-      - run: cp /tmp/main.dart lib/main.dart
-      - run: cp /tmp/pubspec.yaml pubspec.yaml
+      # Android project files are regenerated, but dependency resolution must
+      # run only once after restoring the app's pubspec and lockfile.
+      - run: flutter create --platforms=android --org=com.bahar.gps --project-name=gps_bahar --overwrite --no-pub .
+      - name: Restore application sources and dependency lock
+        run: |
+          cp /tmp/main.dart lib/main.dart
+          cp /tmp/pubspec.yaml pubspec.yaml
+          if [ -f /tmp/pubspec.lock ]; then
+            cp /tmp/pubspec.lock pubspec.lock
+          fi
 
       # Android's GNSS callback reports satellites actually used in the fix.
       # The Android project is generated above, so install the bridge here.
@@ -815,42 +829,42 @@ jobs:
                   f"Could not set generated app compileSdk to 36 in {app_gradle_path}"
               )
 
-          # Firebase Cloud Firestore 6.x declares Android minSdk 23.
-          # Preserve the project's existing Android 6.0 support for now.
+          # MapLibre 0.5 requires Android 7.0 (API 24) and OpenGL ES 3.0.
+          # This experimental branch therefore no longer supports Android 6.0.
           app_gradle, min_sdk_count = re.subn(
               r"minSdk\s*=\s*flutter\.minSdkVersion",
-              "minSdk = 23",
+              "minSdk = 24",
               app_gradle,
               count=1,
           )
           if min_sdk_count == 0:
               app_gradle, min_sdk_count = re.subn(
                   r"minSdkVersion\s+flutter\.minSdkVersion",
-                  "minSdkVersion 23",
+                  "minSdkVersion 24",
                   app_gradle,
                   count=1,
               )
           if min_sdk_count != 1:
               raise SystemExit(
-                  f"Could not set generated app minSdk to 23 in {app_gradle_path}"
+                  f"Could not set generated app minSdk to 24 in {app_gradle_path}"
               )
 
           app_gradle, ndk_count = re.subn(
               r"ndkVersion\s*=\s*flutter\.ndkVersion",
-              'ndkVersion = "27.0.12077973"',
+              'ndkVersion = "28.2.13676358"',
               app_gradle,
               count=1,
           )
           if ndk_count == 0:
               app_gradle, ndk_count = re.subn(
                   r"ndkVersion\s+flutter\.ndkVersion",
-                  'ndkVersion = "27.0.12077973"',
+                  'ndkVersion = "28.2.13676358"',
                   app_gradle,
                   count=1,
               )
           if ndk_count != 1:
               raise SystemExit(
-                  f"Could not pin generated app NDK to 27.0.12077973 in {app_gradle_path}"
+                  f"Could not pin generated app NDK to 28.2.13676358 in {app_gradle_path}"
               )
           app_gradle_path.write_text(app_gradle)
 
@@ -1026,6 +1040,16 @@ jobs:
           PY
 
       - run: flutter pub get
+
+      # Temporary hand-off so the resolved application lockfile can be
+      # committed to source control; remove this snapshot step afterwards.
+      - name: Upload resolved dependency lock snapshot
+        uses: actions/upload-artifact@v7
+        with:
+          name: gps-bahar-pubspec-lock-snapshot
+          path: pubspec.lock
+          if-no-files-found: error
+          retention-days: 3
       # Supply real Firebase app values as GitHub Actions repository variables.
       # Missing values keep account/cloud features disabled while the local app builds.
       - name: Build release APK
@@ -1048,7 +1072,7 @@ jobs:
       - name: Run unit tests
         run: flutter test
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: gps-bahar-apk
           path: build/app/outputs/flutter-apk/app-release.apk

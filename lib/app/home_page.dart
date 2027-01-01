@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_map/flutter_map.dart';
+import 'package:maplibre/maplibre.dart' as ml;
 import 'package:latlong2/latlong.dart' hide Path;
 
 import '../models/mark_type.dart';
@@ -12,6 +12,7 @@ import '../pages/compass_page.dart';
 import '../pages/general_page.dart';
 import '../pages/locations_page.dart';
 import '../pages/map_page.dart';
+import '../pages/offline_maps_page.dart';
 import '../pages/tracks_page.dart';
 import '../services/account_sync_controller.dart';
 import '../services/app_settings_service.dart';
@@ -63,7 +64,10 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
-  final MapController mapController = MapController();
+  ml.MapController? _mapController;
+  ml.CameraUpdate? _pendingMapCameraUpdate;
+  ml.CameraPosition? _savedMapCamera;
+  ml.GeoBox? _visibleMapBounds;
   AppSettingsController get _settingsController => widget.settingsController;
   final DownloadsBackupService _downloadsBackupService =
       DownloadsBackupService();
@@ -369,7 +373,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _homeController.dispose();
     unawaited(_trackService.flush());
     _trackService.dispose();
-    mapController.dispose();
     super.dispose();
   }
 
@@ -1135,7 +1138,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               : span < 0.2
                   ? 10.0
                   : 8.0;
-      mapController.move(center, zoom);
+      _moveMapCamera(center, zoom);
     });
   }
 
@@ -1758,6 +1761,69 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     return _fieldValue(field);
   }
 
+  void _onMapCameraChanged(ml.CameraPosition camera) {
+    _savedMapCamera = camera;
+  }
+
+  void _onVisibleMapBoundsChanged(ml.GeoBox? bounds) {
+    _visibleMapBounds = bounds;
+  }
+
+  void _onMapControllerChanged(ml.MapController? controller) {
+    if (controller == null) {
+      final lastCamera = _mapController?.camera;
+      if (lastCamera != null) _savedMapCamera = lastCamera;
+      _mapController = null;
+      _visibleMapBounds = null;
+      return;
+    }
+
+    _mapController = controller;
+    final initialCamera = controller.camera;
+    if (initialCamera != null) _savedMapCamera = initialCamera;
+
+    final pending = _pendingMapCameraUpdate;
+    if (pending == null) return;
+    _pendingMapCameraUpdate = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !identical(_mapController, controller)) return;
+      unawaited(controller.moveCamera(pending));
+    });
+  }
+
+  void _moveMapCamera(LatLng center, double zoom) {
+    final update = ml.CameraUpdate.position(
+      center: ml.Geographic(
+        lon: center.longitude,
+        lat: center.latitude,
+      ),
+      zoom: zoom,
+    );
+    final controller = _mapController;
+    if (controller == null || controller.camera == null) {
+      _pendingMapCameraUpdate = update;
+      return;
+    }
+    unawaited(controller.moveCamera(update));
+  }
+
+  ml.GeoBox? _readVisibleMapBounds() {
+    // MapPage computes the four actual clipped viewport corners after inverting
+    // MapPerspectiveSurface's transform; controller.getVisibleBounds() would
+    // include the off-screen overscan area.
+    return _visibleMapBounds;
+  }
+
+  void _openOfflineMapsPage() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => OfflineMapsPage(
+          readVisibleMapBounds: _readVisibleMapBounds,
+        ),
+      ),
+    );
+  }
+
   void _openGeneralPage() {
     Navigator.of(context)
         .push(
@@ -1769,6 +1835,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               onExportData: _exportDataToDownloads,
               onOpenCompass: _openCompass,
               onOpenMap: _openMap,
+              onOpenOfflineMaps: _openOfflineMapsPage,
             ),
           ),
         )
@@ -1856,7 +1923,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Widget _buildMapBody() {
     return MapPage(
-      mapController: mapController,
+      onMapControllerChanged: _onMapControllerChanged,
+      initialCamera: _savedMapCamera,
+      onMapCameraChanged: _onMapCameraChanged,
+      onVisibleMapBoundsChanged: _onVisibleMapBoundsChanged,
       liveUpdates: _mapLiveUpdates,
       liveState: _mapLiveState,
       waypoints: waypoints,
@@ -1874,7 +1944,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       onMyLocation: () {
         final position = currentPos;
         if (position != null) {
-          mapController.move(position, 13);
+          _moveMapCamera(position, 13);
         } else {
           _homeController.onGpsStatusTap();
         }

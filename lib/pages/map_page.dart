@@ -2,16 +2,16 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_map_maplibre/flutter_map_maplibre.dart';
+import 'package:maplibre/maplibre.dart' as ml;
 
 import '../utils/app_text.dart';
 import 'package:latlong2/latlong.dart' hide Path;
-import 'package:url_launcher/url_launcher.dart';
 
 import '../models/track.dart';
 import '../models/waypoint.dart';
 import '../utils/coordinate_formatter.dart';
 import '../utils/track_polyline_cache.dart';
-import '../services/map_tile_cache_service.dart';
 import '../widgets/map/map_perspective.dart';
 import '../widgets/map_markers/mark_icon.dart';
 import '../widgets/gps_bar.dart';
@@ -46,7 +46,7 @@ class MapPageLiveState {
 class MapPage extends StatefulWidget {
   const MapPage({
     super.key,
-    required this.mapController,
+    required this.onMapControllerChanged,
     required this.liveUpdates,
     required this.liveState,
     required this.waypoints,
@@ -63,9 +63,15 @@ class MapPage extends StatefulWidget {
     required this.onMark,
     required this.onMyLocation,
     this.onUserTap,
+    this.initialCamera,
+    this.onMapCameraChanged,
+    this.onVisibleMapBoundsChanged,
   });
 
-  final MapController mapController;
+  final ValueChanged<ml.MapController?> onMapControllerChanged;
+  final ml.CameraPosition? initialCamera;
+  final ValueChanged<ml.CameraPosition>? onMapCameraChanged;
+  final ValueChanged<ml.GeoBox?>? onVisibleMapBoundsChanged;
   final Listenable liveUpdates;
   final MapPageLiveState Function() liveState;
   final List<Waypoint> waypoints;
@@ -88,9 +94,9 @@ class MapPage extends StatefulWidget {
 }
 
 class _MapPageState extends State<MapPage> {
-  late final Future<TileProvider> _tileProviderFuture =
-      MapTileCacheService.tileProvider;
-
+  final GlobalKey _mapViewportKey = GlobalKey();
+  final GlobalKey _mapLibreMapKey = GlobalKey();
+  ml.MapController? _mapController;
   Track? _cachedDisplayedTrack;
   List<Polyline> _cachedDisplayedTrackPolylines = const [];
   final TrackPolylineCache _activeTrackPolylineCache = TrackPolylineCache();
@@ -179,6 +185,117 @@ class _MapPageState extends State<MapPage> {
       animation: widget.liveUpdates,
       builder: (context, _) => builder(context, widget.liveState()),
     );
+  }
+
+  void _handleMapControllerChanged(ml.MapController? controller) {
+    _mapController = controller;
+    widget.onMapControllerChanged(controller);
+    if (controller != null) _scheduleVisibleBoundsUpdate();
+  }
+
+  void _scheduleVisibleBoundsUpdate() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _updateVisibleMapBounds();
+    });
+  }
+
+  double _normalizeLongitude(double longitude) {
+    final wrapped = ((longitude + 180) % 360 + 360) % 360;
+    return wrapped - 180;
+  }
+
+  ml.GeoBox? _visibleMapBoundsFromViewport() {
+    final controller = _mapController;
+    final viewportContext = _mapViewportKey.currentContext;
+    final mapContext = _mapLibreMapKey.currentContext;
+    if (controller == null || viewportContext == null || mapContext == null) {
+      return null;
+    }
+
+    final viewport = viewportContext.findRenderObject();
+    final mapBox = mapContext.findRenderObject();
+    if (viewport is! RenderBox ||
+        mapBox is! RenderBox ||
+        !viewport.hasSize ||
+        !mapBox.hasSize) {
+      return null;
+    }
+
+    // MapPerspectiveSurface scales and tilts the MapLibre widget. Convert the
+    // four visible clip corners back into MapLibre's local screen coordinates
+    // before asking its camera for geographic coordinates. This avoids
+    // downloading the oversized off-screen part of the perspective surface.
+    final width = viewport.size.width;
+    final height = viewport.size.height;
+    final globalCorners = <Offset>[
+      viewport.localToGlobal(Offset.zero),
+      viewport.localToGlobal(Offset(width, 0)),
+      viewport.localToGlobal(Offset(width, height)),
+      viewport.localToGlobal(Offset(0, height)),
+    ];
+    final mapCorners = globalCorners
+        .map(mapBox.globalToLocal)
+        .toList(growable: false);
+
+    final coordinates = controller.toLngLats(mapCorners);
+    if (coordinates.length != 4 ||
+        coordinates.any(
+          (point) =>
+              !point.lon.isFinite ||
+              !point.lat.isFinite ||
+              point.lat < -90 ||
+              point.lat > 90,
+        )) {
+      return null;
+    }
+
+    final latitudes = coordinates.map((point) => point.lat).toList();
+    final south = latitudes.reduce((a, b) => a < b ? a : b);
+    final north = latitudes.reduce((a, b) => a > b ? a : b);
+
+    // Use the smallest circular longitude interval. This also handles areas
+    // crossing the antimeridian (east < west), as GeoBox expects.
+    final longitudes = coordinates
+        .map((point) => ((point.lon + 180) % 360 + 360) % 360)
+        .toList()
+      ..sort();
+    var largestGap = -1.0;
+    var largestGapIndex = 0;
+    for (var i = 0; i < longitudes.length; i++) {
+      final next = i + 1 < longitudes.length
+          ? longitudes[i + 1]
+          : longitudes.first + 360;
+      final gap = next - longitudes[i];
+      if (gap > largestGap) {
+        largestGap = gap;
+        largestGapIndex = i;
+      }
+    }
+    final west = _normalizeLongitude(
+      longitudes[(largestGapIndex + 1) % longitudes.length] - 180,
+    );
+    final east = _normalizeLongitude(longitudes[largestGapIndex] - 180);
+
+    if (!west.isFinite || !east.isFinite || !south.isFinite || !north.isFinite) {
+      return null;
+    }
+    return ml.GeoBox(west: west, south: south, east: east, north: north);
+  }
+
+  void _updateVisibleMapBounds() {
+    try {
+      widget.onVisibleMapBoundsChanged?.call(_visibleMapBoundsFromViewport());
+    } catch (error) {
+      debugPrint('GPS Bahar: could not read visible map bounds: $error');
+      widget.onVisibleMapBoundsChanged?.call(null);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.onMapControllerChanged(null);
+    super.dispose();
   }
 
   String _value(String field, MapPageLiveState live) {
@@ -771,66 +888,98 @@ class _MapPageState extends State<MapPage> {
                           border: Border.all(color: Colors.grey.shade300),
                         ),
                         child: ClipRRect(
+                          key: _mapViewportKey,
                           borderRadius: BorderRadius.circular(8),
                           child: Stack(
                             children: [
                               MapPerspectiveSurface(
-                                child: FutureBuilder<TileProvider>(
-                                  future: _tileProviderFuture,
-                                  builder: (context, snapshot) {
-                                    // Render the live map immediately while
-                                    // the persistent cache directory initializes.
-                                    // The provider is replaced once, after the
-                                    // cache is ready, without delaying GPS/markers.
-                                    final tileProvider =
-                                        snapshot.data ?? NetworkTileProvider();
-
-                                    return FlutterMap(
-                                      mapController: widget.mapController,
-                                      options: MapOptions(
-                                        initialCenter:
-                                            widget.liveState().currentPos ??
-                                                const LatLng(23.7136, -15.9355),
-                                        initialZoom: 13,
-                                        onLongPress: (tapPosition, point) =>
-                                            widget.onMapLongPress(point),
-                                        onTap: (tapPosition, point) =>
-                                            _handleMapTap(point),
-                                      ),
-                                      children: [
-                                        TileLayer(
-                                          key: const ValueKey('baseMapTileLayer'),
-                                          urlTemplate:
-                                              'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                                          tileProvider: tileProvider,
-                                          userAgentPackageName:
-                                              'com.bahar.gps.gps_bahar',
-                                        ),
-                                        _liveBuilder(
-                                          (context, live) => PolylineLayer(
-                                            key: const ValueKey('livePolylineLayer'),
-                                            polylines: _mapPolylines(live),
+                                child: ml.MapLibreMap(
+                                  key: _mapLibreMapKey,
+                                  options: ml.MapOptions(
+                                    style: ml.MapStyle.url(
+                                      'https://tiles.openwaters.io/seamap/style.json',
+                                    ),
+                                    initCamera: widget.initialCamera?.toCameraUpdate() ??
+                                        ml.CameraUpdate.position(
+                                          center: ml.Geographic(
+                                            lon: widget.liveState().currentPos?.longitude ??
+                                                -15.9355,
+                                            lat: widget.liveState().currentPos?.latitude ??
+                                                23.7136,
                                           ),
+                                          zoom: 13,
                                         ),
-                                        MarkerLayer(
-                                          key: const ValueKey('savedWaypointMarkerLayer'),
-                                          markers: _waypointMarkers(),
-                                        ),
-                                        _liveBuilder(
-                                          (context, live) => MarkerLayer(
-                                            key: const ValueKey('trackEndpointMarkerLayer'),
-                                            markers: _trackEndpointMarkers(live),
-                                          ),
-                                        ),
-                                        _liveBuilder(
-                                          (context, live) => MarkerLayer(
-                                            key: const ValueKey('liveVesselMarkerLayer'),
-                                            markers: _liveMarkers(live),
-                                          ),
-                                        ),
-                                      ],
-                                    );
+                                    maxPitch: const ml.PitchLimit.fixed(0),
+                                    movements: const ml.MapMovements(
+                                      rotate: false,
+                                      pitch: false,
+                                    ),
+                                  ),
+                                  onMapCreated: _handleMapControllerChanged,
+                                  onStyleLoaded: (_) =>
+                                      _scheduleVisibleBoundsUpdate(),
+                                  onCameraMoveEnd: (event) {
+                                    widget.onMapCameraChanged?.call(event.camera);
+                                    _scheduleVisibleBoundsUpdate();
                                   },
+                                  onResize: (_) => _scheduleVisibleBoundsUpdate(),
+                                  onClick: (event) {
+                                    _handleMapTap(
+                                      LatLng(event.point.lat, event.point.lon),
+                                    );
+                                    _scheduleVisibleBoundsUpdate();
+                                  },
+                                  onLongClick: (event) => widget.onMapLongPress(
+                                    LatLng(event.point.lat, event.point.lon),
+                                  ),
+                                  onError: (event) => debugPrint(
+                                    'GPS Bahar MapLibre: ${event.kind}: ${event.message}',
+                                  ),
+                                  children: [
+                                    FlutterMapAdapter(
+                                      child: _liveBuilder(
+                                        (context, live) => PolylineLayer(
+                                          key: const ValueKey('livePolylineLayer'),
+                                          polylines: _mapPolylines(live),
+                                        ),
+                                      ),
+                                    ),
+                                    FlutterMapAdapter(
+                                      child: MarkerLayer(
+                                        key: const ValueKey(
+                                          'savedWaypointMarkerLayer',
+                                        ),
+                                        markers: _waypointMarkers(),
+                                      ),
+                                    ),
+                                    FlutterMapAdapter(
+                                      child: _liveBuilder(
+                                        (context, live) => MarkerLayer(
+                                          key: const ValueKey(
+                                            'trackEndpointMarkerLayer',
+                                          ),
+                                          markers: _trackEndpointMarkers(live),
+                                        ),
+                                      ),
+                                    ),
+                                    FlutterMapAdapter(
+                                      child: _liveBuilder(
+                                        (context, live) => MarkerLayer(
+                                          key: const ValueKey(
+                                            'liveVesselMarkerLayer',
+                                          ),
+                                          markers: _liveMarkers(live),
+                                        ),
+                                      ),
+                                    ),
+                                    const ml.SourceAttribution(
+                                      alignment: Alignment.bottomRight,
+                                      padding: EdgeInsets.only(
+                                        right: 122,
+                                        bottom: 6,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                               Positioned(
@@ -873,46 +1022,6 @@ class _MapPageState extends State<MapPage> {
                                       Icons.my_location,
                                       size: 22,
                                       color: Color(0xFF2F3A44),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Positioned(
-                               bottom: 1,
-                               left: 1,
-                                child: Center(
-                                  child: GestureDetector(
-                                    onTap: () => launchUrl(
-                                      Uri.parse(
-                                        'https://www.openstreetmap.org/copyright',
-                                      ),
-                                      mode: LaunchMode.externalApplication,
-                                    ),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 5.5,
-                                        vertical: 1,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white.withValues(
-                                          alpha: 0.92,
-                                        ),
-                                        borderRadius: BorderRadius.circular(5),
-                                        border: Border.all(
-                                          color: Colors.grey.shade300,
-                                        ),
-                                      ),
-                                      child: const FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Text(
-                                          '© OpenStreetMap contributors',
-                                          style: TextStyle(
-                                            fontSize: 6,
-                                            color: Color(0xFF2F3A44),
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                        ),
-                                      ),
                                     ),
                                   ),
                                 ),
