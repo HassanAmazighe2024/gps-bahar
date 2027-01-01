@@ -26,12 +26,26 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - run: cp lib/main.dart /tmp/main.dart
-      - run: cp pubspec.yaml /tmp/pubspec.yaml
+      - name: Preserve application sources and dependency lock
+        run: |
+          cp lib/main.dart /tmp/main.dart
+          cp pubspec.yaml /tmp/pubspec.yaml
+          if [ -f pubspec.lock ]; then
+            cp pubspec.lock /tmp/pubspec.lock
+          else
+            rm -f /tmp/pubspec.lock
+          fi
 
-      - run: flutter create --platforms=android --org=com.bahar.gps --project-name=gps_bahar --overwrite .
-      - run: cp /tmp/main.dart lib/main.dart
-      - run: cp /tmp/pubspec.yaml pubspec.yaml
+      # Android project files are regenerated, but dependency resolution must
+      # run only once after restoring the app's pubspec and lockfile.
+      - run: flutter create --platforms=android --org=com.bahar.gps --project-name=gps_bahar --overwrite --no-pub .
+      - name: Restore application sources and dependency lock
+        run: |
+          cp /tmp/main.dart lib/main.dart
+          cp /tmp/pubspec.yaml pubspec.yaml
+          if [ -f /tmp/pubspec.lock ]; then
+            cp /tmp/pubspec.lock pubspec.lock
+          fi
 
       # Android's GNSS callback reports satellites actually used in the fix.
       # The Android project is generated above, so install the bridge here.
